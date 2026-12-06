@@ -6,6 +6,7 @@ const { wowParse } = require("../lib/extract.js");
 
 const ROOT = path.join(__dirname, "..");
 const FILE = path.join(ROOT, "data", "history.json");
+const ROSTER = path.join(ROOT, "data", "roster.json"); // 專業名冊，給 LINE 機器人派單用
 const KEEP_DAYS = 400; // 每個角色最多保留約一年多的紀錄
 
 const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
@@ -21,6 +22,9 @@ function pageUrl(u) {
   let hist = { updated: null, chars: {} };
   try { hist = JSON.parse(fs.readFileSync(FILE, "utf8")); } catch (e) {}
   hist.chars = hist.chars || {};
+  let oldRoster = [];
+  try { oldRoster = JSON.parse(fs.readFileSync(ROSTER, "utf8")).chars || []; } catch (e) {}
+  const roster = [];
   let ok = 0, fail = 0;
   for (const entry of members) {
     const page = pageUrl(entry.url);
@@ -42,10 +46,17 @@ function pageUrl(u) {
       list.push(row);
       list.sort((a, b) => (a.d < b.d ? -1 : 1));
       if (list.length > KEEP_DAYS) list.splice(0, list.length - KEEP_DAYS);
+      roster.push({
+        key: m.key, name: m.name, player: entry.player || "", main: entry.main === true,
+        className: m.className, level: m.level,
+        profs: (m.professions || []).map((p) => ({ name: p.name, skill: p.skill, max: p.max, secondary: !!p.secondary })),
+      });
       ok++;
       console.log("✓", m.key, "Lv", row.lv, "iLv", row.il);
     } catch (e) {
       fail++;
+      const prev = oldRoster.find((c) => pageUrl(entry.url).endsWith("/" + String(c.key).split("/").pop()));
+      if (prev) roster.push(prev); // 抓不到時沿用昨天的資料
       console.log("✗", page, String((e && e.message) || e));
     }
     await sleep(1500); // 對 MetaForge 客氣一點
@@ -53,5 +64,6 @@ function pageUrl(u) {
   hist.updated = new Date().toISOString();
   fs.mkdirSync(path.dirname(FILE), { recursive: true });
   fs.writeFileSync(FILE, JSON.stringify(hist) + "\n");
+  fs.writeFileSync(ROSTER, JSON.stringify({ updated: hist.updated, chars: roster }) + "\n");
   console.log(`完成：成功 ${ok}、失敗 ${fail}`);
 })();

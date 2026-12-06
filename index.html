@@ -55,6 +55,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .help code{background:#0f0c09;padding:1px 5px;border-radius:4px;color:var(--text);word-break:break-all}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 .x{margin-left:auto}
+.st{display:inline-block;font-size:12px;border-radius:20px;padding:1px 8px;border:1px solid var(--line)}
+.st.open{color:var(--gold);border-color:var(--gold)}.st.doing{color:#8788ee;border-color:#8788ee}.st.done{color:var(--green);border-color:var(--green)}.st.cancelled{color:var(--muted)}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 12px;border-bottom:1px solid var(--line)}
 .tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 12px;white-space:nowrap;color:var(--muted);min-height:44px}
 .tabs button.on{color:var(--gold);border-bottom-color:var(--gold)}
@@ -82,7 +84,7 @@ a.btn{text-decoration:none;display:inline-block}
 <main>
   <section class="kpis" id="kpis"></section>
   <nav class="tabs">
-    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button>
+    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button><button data-tab="orders">委託單</button>
   </nav>
   <div data-pane="members">
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
@@ -108,6 +110,7 @@ a.btn{text-decoration:none;display:inline-block}
   </div>
   <div data-pane="profs" hidden><div id="profsBody"></div></div>
   <div data-pane="feed" hidden><div id="feedBody"></div></div>
+  <div data-pane="orders" hidden><div id="ordersBody"></div></div>
   <div data-pane="ranks" hidden>
     <div class="toolbar"><select id="rankDays"><option value="7">最近 7 天</option><option value="30">最近 30 天</option><option value="90">最近 90 天</option></select></div>
     <div id="ranksBody"></div>

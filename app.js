@@ -122,8 +122,27 @@ function renderExtras(){
   if (currentTab === "profs") renderProfs();
   else if (currentTab === "feed") renderFeed();
   else if (currentTab === "ranks") renderRanks();
+  else if (currentTab === "orders") loadOrders();
 }
 const nameCell = (m)=>{ const [,color]=cls(m); return `<span class="link" data-open="${esc(m.key)}" style="color:${color}">${esc(m.name)}</span>${!m._isMain?` <span class="meta">（${esc(m.player || m._mainName)} 的小號）</span>`:""}`; };
+
+// ===== 委託單（由 LINE 機器人建立） =====
+const ST = { open: "待接單", doing: "製作中", done: "已完成", cancelled: "已取消" };
+async function loadOrders(){
+  const box = $("#ordersBody");
+  if (!box.innerHTML) box.innerHTML = '<div class="empty">載入中…</div>';
+  let j;
+  try { const r = await fetch("/api/orders", {cache:"no-store"}); j = await r.json(); if (!j.ok) throw new Error(j.error || "讀取失敗"); }
+  catch(e){ box.innerHTML = `<div class="empty">讀不到委託單：${esc(e.message)}</div>`; return; }
+  if (!j.configured){ box.innerHTML = '<div class="panel"><h2>委託單尚未啟用</h2><p class="help">完成 LINE 機器人與資料庫設定後，大家在 LINE 群組打「!下單 附魔 胸甲耐力+4」就會出現在這裡。</p></div>'; return; }
+  const row = (o)=>`<tr><td class="n" style="text-align:left;width:40px">#${o.id}</td><td><b>【${esc(o.prof)}】</b>${esc(o.item)}<div class="meta">下單 ${esc(o.requesterName||"")}${o.assigneeName?" · 接單 "+esc(o.assigneeName):""} · ${esc(ago(o.updatedAt))}</div></td><td class="n"><span class="st ${esc(o.status)}">${esc(ST[o.status]||o.status)}</span></td></tr>`;
+  const group = (title, list, empty)=>`<div class="panel"><h2>${title} <span class="meta">· ${list.length}</span></h2>${list.length?`<table>${list.map(row).join("")}</table>`:`<p class="help">${empty}</p>`}</div>`;
+  const os = j.orders || [];
+  box.innerHTML = group("待接單", os.filter((o)=>o.status==="open"), "沒有待接的委託")
+    + group("製作中", os.filter((o)=>o.status==="doing"), "沒有製作中的委託")
+    + group("最近完成", os.filter((o)=>o.status==="done").slice(0,20), "還沒有完成的委託")
+    + '<p class="help">在 LINE 群組打「!說明」查看所有指令。</p>';
+}
 
 // ===== 專業技能名冊 =====
 const SECONDARY = new Set(["烹飪","急救","釣魚","Cooking","First Aid","Fishing"]);

@@ -63,3 +63,41 @@
 ## 注意
 
 `__data.json` 是 MetaForge 網站內部使用的資料，不是公開 API。MetaForge 改版時可能需要調整 `lib/extract.js`。某位成員讀取失敗時，儀表板會顯示紅色卡片和錯誤原因。
+
+## LINE 委託單機器人
+
+公會成員在 LINE 群組用指令互相委託做裝備、附魔，儀表板的「委託單」分頁會同步顯示。
+
+| 指令 | 用途 |
+|---|---|
+| `!下單 附魔 胸甲耐力+4 材料自備` | 建立委託，機器人會列出誰會做 |
+| `!接單 12` | 工匠接下 #12 |
+| `!完成 12` | 結案（接單者或下單者） |
+| `!取消 12` | 取消（接單者或下單者） |
+| `!訂單` | 看進行中的委託 |
+| `!工匠 附魔` | 誰會附魔、技能幾點 |
+| `!綁定 角色名` | 把自己的 LINE 綁到遊戲角色，有人下單你會做的專業時會私訊你 |
+| `!說明` | 指令列表 |
+
+群組裡的指令都用「回覆」處理，不計 LINE 免費額度；只有私訊通知工匠時每人算 1 則（免費方案每月 200 則）。
+
+### 設定步驟
+
+1. **建立 LINE 官方帳號**：到 [LINE Official Account Manager](https://manager.line.biz) 建立帳號（免費方案）。
+2. **開啟 Messaging API**：官方帳號後台 → 設定 → Messaging API → 啟用，選擇或建立一個 Provider。
+3. **官方帳號後台設定**：
+   - 設定 → 帳號設定 → 功能切換 → 「加入群組或多人聊天室」→ 接受邀請
+   - 設定 → 回應設定 → 「Webhook」開啟；「自動回應訊息」「加入好友的歡迎訊息」可關閉，避免干擾
+4. **取得金鑰**：到 [LINE Developers](https://developers.line.biz/console/) 打開這個頻道
+   - Basic settings → **Channel secret**
+   - Messaging API → **Channel access token** → Issue
+5. **建立資料庫**：Vercel 專案 → Storage → Create Database → Upstash for Redis（Free）→ 連到這個專案（會自動加上 `KV_REST_API_URL`、`KV_REST_API_TOKEN`）。
+6. **Vercel 環境變數**：專案 → Settings → Environment Variables，新增
+   - `LINE_CHANNEL_SECRET`：步驟 4 的 Channel secret
+   - `LINE_CHANNEL_ACCESS_TOKEN`：步驟 4 的 Channel access token
+   - `SITE_URL`：儀表板網址，例如 `https://guild-dashboard.vercel.app`
+   然後到 Deployments 對最新一次部署按 Redeploy。
+7. **設定 Webhook**：LINE Developers → Messaging API → Webhook URL 填 `https://你的網址/api/line`，按 Verify 應顯示 Success，並開啟 Use webhook。
+8. **邀請機器人進群組**：用官方帳號的 QR Code 加好友，再邀進公會群組，打 `!說明` 測試。
+
+金鑰只放在 Vercel 的環境變數，不要貼到群組或公開的地方。
