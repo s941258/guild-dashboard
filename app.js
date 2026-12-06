@@ -95,6 +95,8 @@ function showDetail(k){
     ${kv([["最後上線",fmtDate(m.lastLogin)],["資料更新",fmtDate(m.updatedAt)],["公會",m.guild||"—"],["裝備等級",m.itemLevel],["擊殺總數",t.kills],["死亡",t.deaths],["完成任務",t.quests],["成就數",m.achievements&&m.achievements.total]])}
     <h3>裝備</h3><table>${gear||'<tr><td class="help">無資料</td></tr>'}</table>
     <h3>天賦 ${trees?`<span class="meta">（${trees}）</span>`:""}</h3><div>${tal||'<span class="help">無資料</span>'}</div>
+    <h3>和熱門配點比較</h3><div id="talentCmp">${talentCompare(m) || '<span class="help">無資料</span>'}</div>
+    <h3>成長曲線</h3><div id="growth"></div>
     <h3>屬性</h3>${kv([["生命",st.health],[m.powerType==="Mana"?"法力":"能量",st.power],["力量",st.strength],["敏捷",st.agility],["耐力",st.stamina],["智力",st.intellect],["精神",st.spirit],["護甲",st.armor],["法術能量",st.spellPower],["法術爆擊 %",st.spellCrit],["近戰爆擊 %",st.meleeCrit],["攻擊強度",st.attackPower]])}
     <h3>專業技能</h3><table>${prof||'<tr><td class="help">無資料</td></tr>'}</table>
     <h3>聲望</h3><table>${rep||'<tr><td class="help">無資料</td></tr>'}</table>
@@ -103,8 +105,143 @@ function showDetail(k){
     <div class="row" style="margin-top:18px"><a class="btn" href="${esc(m.pageUrl||"")}" target="_blank" rel="noopener">在 MetaForge 開啟</a></div>
   </div>`;
   $("#dlgDetail").showModal();
+  $("#growth").innerHTML = growthHtml(m);
+  const pp = $("#popPick"); if (pp) pp.onchange = function onPick(){ $("#talentCmp").innerHTML = talentCompare(m, +this.value); const n=$("#popPick"); if(n) n.onchange = onPick; };
 }
 
+
+// ===== 分頁 =====
+let history = { chars: {} }, currentTab = "members";
+function setTab(t){
+  currentTab = t;
+  for (const b of document.querySelectorAll("[data-tab]")) b.classList.toggle("on", b.dataset.tab === t);
+  for (const p of document.querySelectorAll("[data-pane]")) p.hidden = p.dataset.pane !== t;
+  renderExtras();
+}
+function renderExtras(){
+  if (currentTab === "profs") renderProfs();
+  else if (currentTab === "feed") renderFeed();
+  else if (currentTab === "ranks") renderRanks();
+}
+const nameCell = (m)=>{ const [,color]=cls(m); return `<span class="link" data-open="${esc(m.key)}" style="color:${color}">${esc(m.name)}</span>${!m._isMain?` <span class="meta">（${esc(m.player || m._mainName)} 的小號）</span>`:""}`; };
+
+// ===== 專業技能名冊 =====
+const SECONDARY = new Set(["烹飪","急救","釣魚","Cooking","First Aid","Fishing"]);
+function renderProfs(){
+  tagPlayers();
+  const by = {};
+  for (const m of members) for (const p of m.professions||[]) (by[p.name] = by[p.name] || {sec: p.secondary || SECONDARY.has(p.name), rows: []}).rows.push({m, p});
+  const names = Object.keys(by).sort((a,b)=> (by[a].sec - by[b].sec) || (by[b].rows.length - by[a].rows.length));
+  $("#profsBody").innerHTML = names.length ? names.map((n)=>{
+    const rows = by[n].rows.sort((a,b)=>(b.p.skill||0)-(a.p.skill||0));
+    return `<div class="panel"><h2>${esc(n)}${by[n].sec?' <span class="meta">次要技能</span>':""} <span class="meta">· ${rows.length} 人</span></h2>
+      <table>${rows.map(({m,p})=>`<tr><td>${nameCell(m)}</td><td style="width:40%"><div class="mini"><div style="width:${p.max?Math.min(100,p.skill/p.max*100):0}%"></div></div></td><td class="n">${p.skill}/${p.max}</td></tr>`).join("")}</table></div>`;
+  }).join("") : '<div class="empty">還沒有成員資料</div>';
+}
+
+// ===== 最新成就動態 =====
+function renderFeed(){
+  tagPlayers();
+  const items = [];
+  for (const m of members) for (const a of (m.achievements && m.achievements.recent) || []) if (a && a.at) items.push({m, a});
+  items.sort((x,y)=>y.a.at - x.a.at);
+  $("#feedBody").innerHTML = items.length ? `<div class="panel"><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 達成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
+    <p class="help">MetaForge 只提供每位角色最近 3 個成就。</p></div>` : '<div class="empty">還沒有成就紀錄</div>';
+}
+
+// ===== 歷史：升級排行榜 =====
+function taipeiDate(d){ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(d); }
+function seriesOf(m){
+  // 歷史快照 + 目前即時資料（今天）
+  const rows = ((history.chars||{})[m.key] || []).map((r)=>({d:r.d, lv:r.lv, il:r.il}));
+  const today = taipeiDate(new Date());
+  const live = {d: today, lv: m.level, il: m.itemLevel};
+  const i = rows.findIndex((r)=>r.d === today); if (i >= 0) rows[i] = live; else rows.push(live);
+  return rows.filter((r)=>r.lv != null).sort((a,b)=>a.d<b.d?-1:1);
+}
+function renderRanks(){
+  tagPlayers();
+  const days = +$("#rankDays").value || 7;
+  const cutoff = taipeiDate(new Date(Date.now() - days*86400e3));
+  const rows = [];
+  let earliest = null;
+  for (const m of members){
+    const s = seriesOf(m); if (s.length < 2) continue;
+    let base = null; for (const r of s) if (r.d <= cutoff) base = r;
+    if (!base) base = s[0];
+    const cur = s[s.length-1];
+    if (base === cur) continue;
+    if (!earliest || base.d < earliest) earliest = base.d;
+    rows.push({m, base, cur, dLv: (cur.lv||0)-(base.lv||0), dIl: +(((cur.il||0)-(base.il||0)).toFixed(1))});
+  }
+  const board = (title, key, unit) => {
+    const list = rows.filter((r)=>r[key] > 0).sort((a,b)=>b[key]-a[key] || (b.cur.lv||0)-(a.cur.lv||0)).slice(0,10);
+    return `<div class="panel"><h2>${title}</h2>${list.length ? `<table>${list.map((r,i)=>`<tr><td class="n" style="width:28px;text-align:left;color:${i<3?"var(--gold)":"var(--muted)"}">${i+1}</td><td>${nameCell(r.m)}</td><td class="n">${key==="dLv"?`${r.base.lv} → ${r.cur.lv}`:`${r.base.il} → ${r.cur.il}`}</td><td class="n" style="color:var(--green);width:64px">+${r[key]} ${unit}</td></tr>`).join("")}</table>` : '<p class="help">這段期間還沒有人有進展。</p>'}</div>`;
+  };
+  const nHist = Object.keys(history.chars||{}).length;
+  $("#ranksBody").innerHTML = (nHist ? "" : '<p class="help">歷史資料從第一次每日快照開始累積（每天台灣時間清晨 4 點），之後就會出現排名。</p>')
+    + board("升級排行","dLv","級") + board("裝等提升","dIl","")
+    + (earliest && earliest > cutoff ? `<p class="help">歷史資料最早到 ${esc(earliest)}，排名以這天為起點計算。</p>` : "");
+}
+
+// ===== 角色詳情：天賦比較 =====
+function decodeBuild(build, trees){
+  return String(build).split("-").map((s,i)=>((trees[i]||{}).talents||[]).map((t,j)=>+(s[j]||0)));
+}
+function talentCompare(m, pick){
+  const trees = m.talentTrees || [], pops = m.popular || [];
+  if (!trees.length || !pops.length) return "";
+  const spentBy = trees.map((t)=>t.talents.reduce((a,x)=>a+(x.rank||0),0));
+  const spent = spentBy.reduce((a,b)=>a+b,0);
+  const mainTree = trees[spentBy.indexOf(Math.max(...spentBy))].name;
+  let idx = pick != null ? pick : pops.findIndex((p)=>p.name === mainTree); if (idx < 0) idx = 0;
+  const pop = decodeBuild(pops[idx].build, trees);
+  const avail = Math.max(0, (m.level||0) - 9);
+  let match = 0; const next = [];
+  const rowsHtml = trees.map((t,ti)=>{
+    const lines = t.talents.map((x,j)=>({x, p: pop[ti][j]||0})).filter((r)=>r.x.rank || r.p);
+    for (const r of lines){ match += Math.min(r.x.rank, r.p); if (r.x.rank < r.p) next.push({tree:t.name, ...r}); }
+    if (!lines.length) return "";
+    return `<tr><td colspan="3" class="meta" style="padding-top:10px">${esc(t.name)}（你 ${spentBy[ti]} 點／熱門 ${pop[ti].reduce((a,b)=>a+b,0)} 點）</td></tr>` + lines.map((r)=>{
+      const st = r.x.rank === r.p ? ["相同","var(--green)"] : r.x.rank > r.p ? ["你多點","var(--gold)"] : r.x.rank ? ["還差","var(--muted)"] : ["沒點","var(--muted)"];
+      return `<tr><td>${esc(r.x.name)}</td><td class="n">${r.x.rank}/${r.p}</td><td class="n" style="color:${st[1]};width:56px">${st[0]}</td></tr>`;
+    }).join("");
+  }).join("");
+  // 先建議熱門配點主系的天賦，再依層數由淺到深
+  next.sort((a,b)=>((a.tree===pops[idx].name)?0:1)-((b.tree===pops[idx].name)?0:1) || a.x.tier-b.x.tier);
+  const sel = `<select id="popPick">${pops.map((p,i)=>`<option value="${i}" ${i===idx?"selected":""}>${esc(p.name)} 熱門配點</option>`).join("")}</select>`;
+  return `<div class="row" style="margin:4px 0 8px">${sel}</div>
+    <div class="grid2"><div><span>已用點數</span><span>${spent} / ${avail}</span></div><div><span>和熱門配點相同</span><span>${match} 點</span></div></div>
+    ${next.length ? `<p style="margin:10px 0 4px">下一步可以考慮：${next.slice(0,3).map((r)=>`<span class="tag">${esc(r.x.name)}（${esc(r.tree)}）</span>`).join("")}</p>` : ""}
+    <table>${rowsHtml}</table>
+    <p class="help">熱門配點是 60 級的完整點法（51 點），等級還沒到時「還差」是正常的。</p>`;
+}
+
+// ===== 角色詳情：成長曲線（等級、裝等各一張，不用雙軸） =====
+function lineChart(points, key, label, color){
+  const pts = points.filter((p)=>p[key] != null);
+  if (pts.length < 2) return "";
+  const W = Math.max(260, Math.min(680, (($("#dlgDetail")||{}).clientWidth || 360) - 40)), H = 120, L = 34, R = 10, T = 12, B = 22;
+  const vals = pts.map((p)=>+p[key]); let lo = Math.min(...vals), hi = Math.max(...vals); if (hi === lo){ hi += 1; lo = Math.max(0, lo-1); }
+  const t0 = Date.parse(pts[0].d), t1 = Date.parse(pts[pts.length-1].d), span = Math.max(1, t1 - t0);
+  const x = (p)=> L + (Date.parse(p.d)-t0)/span*(W-L-R), y = (v)=> T + (1-(v-lo)/(hi-lo))*(H-T-B);
+  const path = pts.map((p,i)=>`${i?"L":"M"}${x(p).toFixed(1)},${y(+p[key]).toFixed(1)}`).join("");
+  const dots = pts.length <= 40 ? pts.map((p)=>`<circle cx="${x(p).toFixed(1)}" cy="${y(+p[key]).toFixed(1)}" r="4" fill="${color}" stroke="var(--panel)" stroke-width="2"><title>${esc(p.d)}：${label} ${esc(p[key])}</title></circle>`).join("") : "";
+  return `<div class="meta" style="margin-top:8px">${label}</div>
+  <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}變化">
+    <line x1="${L}" x2="${W-R}" y1="${y(lo)}" y2="${y(lo)}" stroke="#3d3324"/><line x1="${L}" x2="${W-R}" y1="${y(hi)}" y2="${y(hi)}" stroke="#2c2419" stroke-dasharray="3 3"/>
+    <text x="${L-6}" y="${y(hi)+4}" text-anchor="end" fill="#a8997e" font-size="11">${esc(+hi.toFixed(1))}</text>
+    <text x="${L-6}" y="${y(lo)+4}" text-anchor="end" fill="#a8997e" font-size="11">${esc(+lo.toFixed(1))}</text>
+    <text x="${L}" y="${H-6}" fill="#a8997e" font-size="11">${esc(pts[0].d.slice(5))}</text>
+    <text x="${W-R}" y="${H-6}" text-anchor="end" fill="#a8997e" font-size="11">${esc(pts[pts.length-1].d.slice(5))}</text>
+    <path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}
+  </svg>`;
+}
+function growthHtml(m){
+  const s = seriesOf(m);
+  if (s.length < 2) return '<p class="help">每日快照累積兩天以上就會出現曲線。</p>';
+  return lineChart(s, "lv", "等級", "#e8b84a") + lineChart(s, "il", "裝備等級", "#8788ee");
+}
 
 function readCache(){ try{ const v = JSON.parse(localStorage.getItem(CACHE_KEY)); if (v && Array.isArray(v.members)) return v; }catch(e){} return null; }
 function writeCache(){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify({members, at: Date.now()})); }catch(e){} }
@@ -115,6 +252,7 @@ async function loadAll(){
   let list;
   try{ const r = await fetch("/members.json", {cache:"no-store"}); list = await r.json(); }
   catch(e){ $("#status").textContent = "讀不到 members.json"; loading=false; $("#btnRefresh").disabled=false; render(); return; }
+  try{ const h = await fetch("/data/history.json", {cache:"no-store"}); if (h.ok) history = await h.json(); }catch(e){}
   const results = [], errs = [];
   let i = 0, done = 0;
   const worker = async ()=>{
@@ -131,6 +269,7 @@ async function loadAll(){
   };
   await Promise.all(Array.from({length: Math.min(4, list.length)}, worker));
   members = results; failed = errs; loading = false; writeCache();
+  renderExtras();
   $("#btnRefresh").disabled = false;
   $("#status").textContent = `${new Date().toLocaleTimeString("zh-TW",{hour12:false,hour:"2-digit",minute:"2-digit"})} 更新 · 共 ${list.length} 位` + (errs.length ? `，${errs.length} 位讀取失敗` : "");
   render();
@@ -139,10 +278,15 @@ async function loadAll(){
 document.addEventListener("click",(e)=>{
   const c = e.target.closest("[data-close]"); if (c) c.closest("dialog").close();
   const card = e.target.closest(".card[data-key]"); if (card) showDetail(card.dataset.key);
+  const lk = e.target.closest("[data-open]"); if (lk) showDetail(lk.dataset.open);
+  const tb = e.target.closest("[data-tab]"); if (tb) setTab(tb.dataset.tab);
 });
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click",(e)=>{ if(e.target===d) d.close(); });
 $("#q").oninput = render; $("#fClass").onchange = render; $("#fMain").onchange = render; $("#sort").onchange = render;
 $("#btnRefresh").onclick = loadAll;
+$("#rankDays").onchange = renderRanks;
+// 開著頁面時每 30 分鐘自動更新
+setInterval(()=>{ if (!document.hidden) loadAll(); }, 30*60*1000);
 const cached = readCache(); if (cached){ members = cached.members; loading = false; render(); $("#status").textContent = "顯示上次的資料，正在更新…"; }
 render();
 loadAll();

@@ -55,6 +55,12 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .help code{background:#0f0c09;padding:1px 5px;border-radius:4px;color:var(--text);word-break:break-all}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 .x{margin-left:auto}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 12px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:3px solid transparent;border-radius:0;background:none;padding:10px 12px;white-space:nowrap;color:var(--muted);min-height:44px}
+.tabs button.on{color:var(--gold);border-bottom-color:var(--gold)}
+.link{cursor:pointer;font-weight:700}
+.mini{background:#0f0c09;height:8px;border-radius:4px;overflow:hidden}.mini>div{height:100%;background:var(--gold);border-radius:4px}
+[hidden]{display:none!important}
 .tag.alt{color:var(--muted);border-style:dashed}
 .card.is-alt{opacity:.85}
 .card.err{border-left-color:var(--red);cursor:default}
@@ -75,6 +81,10 @@ a.btn{text-decoration:none;display:inline-block}
 </header>
 <main>
   <section class="kpis" id="kpis"></section>
+  <nav class="tabs">
+    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button>
+  </nav>
+  <div data-pane="members">
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
     <div class="panel"><h2>職業分布</h2><div class="bars" id="classBars"></div></div>
     <div class="panel"><h2>等級分布</h2><div class="bars" id="lvBars"></div></div>
@@ -95,7 +105,14 @@ a.btn{text-decoration:none;display:inline-block}
   </div>
   <section id="errors"></section>
   <section class="cards" id="cards"></section>
-  <p class="help" style="margin-top:24px">資料約每 30 分鐘向 MetaForge 更新一次；成員登出遊戲後，MetaForge 才會同步到最新狀態。新增成員請編輯 GitHub 上的 members.json；同一位玩家的角色填相同的 player，大號加上 "main": true。</p>
+  </div>
+  <div data-pane="profs" hidden><div id="profsBody"></div></div>
+  <div data-pane="feed" hidden><div id="feedBody"></div></div>
+  <div data-pane="ranks" hidden>
+    <div class="toolbar"><select id="rankDays"><option value="7">最近 7 天</option><option value="30">最近 30 天</option><option value="90">最近 90 天</option></select></div>
+    <div id="ranksBody"></div>
+  </div>
+  <p class="help" style="margin-top:24px">資料約每 30 分鐘向 MetaForge 更新一次（頁面開著也會自動更新）；每天清晨 4 點存一次歷史快照，用於排行榜與成長曲線；成員登出遊戲後，MetaForge 才會同步到最新狀態。新增成員請編輯 GitHub 上的 members.json；同一位玩家的角色填相同的 player，大號加上 "main": true。</p>
 </main>
 
 <dialog id="dlgDetail"><div id="detail"></div></dialog>

@@ -2,12 +2,21 @@
 
 從 [MetaForge](https://metaforge.app/wow-forever) 讀取公會成員的角色資料，整合成一頁儀表板：等級、職業、裝等、最後上線、裝備、天賦、專業、聲望、PvP。
 
+## 功能
+
+- **成員**：等級、職業、裝等、最後上線；大號／小號分開統計。
+- **專業名冊**：每項專業有誰、技能幾點。
+- **成就動態**：大家最近達成的成就（MetaForge 每人只提供最近 3 個）。
+- **升級排行**：最近 7／30／90 天升級最多、裝等提升最多。
+- **角色詳情**：裝備、天賦（可和 MetaForge 三系熱門配點比較）、成長曲線、屬性、專業、聲望、PvP。
+
 ## 運作方式
 
 - `members.json`：成員名單，每位成員一行 MetaForge 角色頁網址。
 - `api/member.js`：Vercel 伺服器函式，代替瀏覽器去 MetaForge 抓角色資料並解析。只接受 `members.json` 裡登記過的網址。
 - 每位成員的資料在 Vercel CDN 快取 30 分鐘，大家同時打開也只會向 MetaForge 抓一次。
-- `index.html` + `app.js`：儀表板頁面。
+- `index.html` + `app.js`：儀表板頁面，開著時每 30 分鐘自動更新。
+- `.github/workflows/snapshot.yml` + `scripts/snapshot.cjs`：每天台灣時間 04:17 由 GitHub Actions 抓一次所有成員，存進 `data/history.json`，供排行榜與成長曲線使用。修改 `members.json` 時也會自動多跑一次。要手動執行：GitHub 程式庫 → Actions → 每日快照 → Run workflow。
 
 ## 第一次部署
 
