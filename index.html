@@ -55,6 +55,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .help code{background:#0f0c09;padding:1px 5px;border-radius:4px;color:var(--text);word-break:break-all}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 .x{margin-left:auto}
+.tag.alt{color:var(--muted);border-style:dashed}
+.card.is-alt{opacity:.85}
 .card.err{border-left-color:var(--red);cursor:default}
 #errors{display:grid;gap:10px;margin-bottom:10px}
 button:disabled{opacity:.5}
@@ -81,7 +83,9 @@ a.btn{text-decoration:none;display:inline-block}
   <div class="toolbar">
     <input id="q" placeholder="搜尋角色名稱" style="flex:1;min-width:140px">
     <select id="fClass"><option value="">全部職業</option></select>
+    <select id="fMain"><option value="">大號＋小號</option><option value="main">只看大號</option></select>
     <select id="sort">
+      <option value="player">依玩家（小號跟大號）</option>
       <option value="level">依等級</option>
       <option value="ilvl">依裝等</option>
       <option value="login">依最後上線</option>
@@ -91,7 +95,7 @@ a.btn{text-decoration:none;display:inline-block}
   </div>
   <section id="errors"></section>
   <section class="cards" id="cards"></section>
-  <p class="help" style="margin-top:24px">資料約每 30 分鐘向 MetaForge 更新一次；成員登出遊戲後，MetaForge 才會同步到最新狀態。新增成員請編輯 GitHub 上的 members.json。</p>
+  <p class="help" style="margin-top:24px">資料約每 30 分鐘向 MetaForge 更新一次；成員登出遊戲後，MetaForge 才會同步到最新狀態。新增成員請編輯 GitHub 上的 members.json；同一位玩家的角色填相同的 player，大號加上 "main": true。</p>
 </main>
 
 <dialog id="dlgDetail"><div id="detail"></div></dialog>

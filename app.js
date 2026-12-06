@@ -19,35 +19,54 @@ function bars(el, entries, colorOf){
 }
 
 
-function render(){
-  const n = members.length, now = Date.now();
-  const avgLv = n ? (members.reduce((a,m)=>a+(m.level||0),0)/n).toFixed(1) : "—";
-  const a1 = members.filter((m)=>m.lastLogin && now-m.lastLogin<86400e3).length;
-  const a7 = members.filter((m)=>m.lastLogin && now-m.lastLogin<7*86400e3).length;
-  const maxLv = members.filter((m)=>m.level>=60).length;
-  $("#kpis").innerHTML = [[n,"成員人數"],[avgLv,"平均等級"],[a1,"24 小時內上線"],[a7,"7 天內上線"],[maxLv,"60 級人數"]].map(([v,t])=>`<div class="kpi"><b>${v}</b><span>${t}</span></div>`).join("");
+// 玩家／大小號：members.json 的 player 相同即為同一人；main:true 為大號，沒標就以最高等角色當大號
+function tagPlayers(){
+  const groups = {};
+  for (const m of members){ m._player = (m.player || "").trim() || ("#" + m.key); (groups[m._player] = groups[m._player] || []).push(m); }
+  for (const g of Object.values(groups)){
+    const main = g.find((m)=>m.main) || g.slice().sort((a,b)=>(b.level||0)-(a.level||0))[0];
+    for (const m of g){ m._isMain = (m === main); m._mainName = main.name; m._alts = g.length - 1; }
+  }
+  return Object.keys(groups).length;
+}
 
-  const cc = {}; for (const m of members){ const k=cls(m)[0]; cc[k]=(cc[k]||0)+1; }
+function render(){
+  const players = tagPlayers(), now = Date.now();
+  const mainsOnly = $("#fMain").value === "main";
+  const base = mainsOnly ? members.filter((m)=>m._isMain) : members;
+  const n = members.length;
+  const mains = members.filter((m)=>m._isMain);
+  const avgLv = mains.length ? (mains.reduce((a,m)=>a+(m.level||0),0)/mains.length).toFixed(1) : "—";
+  const onlineSet = (ms)=>new Set(members.filter((m)=>m.lastLogin && now-m.lastLogin<ms).map((m)=>m._player)).size;
+  const maxLv = base.filter((m)=>m.level>=60).length;
+  $("#kpis").innerHTML = [[players,"玩家人數"],[n,"角色總數"],[avgLv,"大號平均等級"],[onlineSet(86400e3),"24 小時內上線（人）"],[onlineSet(7*86400e3),"7 天內上線（人）"],[maxLv,"60 級角色"]].map(([v,t])=>`<div class="kpi"><b>${v}</b><span>${t}</span></div>`).join("");
+
+  const cc = {}; for (const m of base){ const k=cls(m)[0]; cc[k]=(cc[k]||0)+1; }
   const colorByName = Object.fromEntries(Object.values(CLASSES).map(([a,b])=>[a,b]));
   bars($("#classBars"), Object.entries(cc).sort((a,b)=>b[1]-a[1]), (k)=>colorByName[k]||"#888");
   const lv = {"1–19 級":0,"20–39 級":0,"40–59 級":0,"60 級":0};
-  for (const m of members){ const l=m.level||0; lv[l>=60?"60 級":l>=40?"40–59 級":l>=20?"20–39 級":"1–19 級"]++; }
+  for (const m of base){ const l=m.level||0; lv[l>=60?"60 級":l>=40?"40–59 級":l>=20?"20–39 級":"1–19 級"]++; }
   bars($("#lvBars"), Object.entries(lv), ()=>"var(--gold)");
-  const pc = {}; for (const m of members) for (const p of m.professions||[]) if(!p.secondary) pc[p.name]=(pc[p.name]||0)+1;
+  const pc = {}; for (const m of base) for (const p of m.professions||[]) if(!p.secondary) pc[p.name]=(pc[p.name]||0)+1;
   bars($("#profBars"), Object.entries(pc).sort((a,b)=>b[1]-a[1]), ()=>"#7a5a2e");
 
   const sel = $("#fClass"), cur = sel.value;
   sel.innerHTML = '<option value="">全部職業</option>' + Object.keys(cc).map((k)=>`<option ${k===cur?"selected":""}>${esc(k)}</option>`).join("");
 
   const q = $("#q").value.trim().toLowerCase(), s = $("#sort").value;
-  const list = members.filter((m)=>(!q || (m.name||"").toLowerCase().includes(q)) && (!sel.value || cls(m)[0]===sel.value));
-  const key = {level:(m)=>-(m.level||0), ilvl:(m)=>-(m.itemLevel||0), login:(m)=>-(m.lastLogin||0), hk:(m)=>-(m.honorableKills||0), name:(m)=>m.name||""}[s];
-  list.sort((a,b)=>{ const x=key(a), y=key(b); return x<y?-1:x>y?1:0; });
+  const list = base.filter((m)=>(!q || (m.name||"").toLowerCase().includes(q) || (m.player||"").toLowerCase().includes(q)) && (!sel.value || cls(m)[0]===sel.value));
+  const key = {player:(m)=>0, level:(m)=>-(m.level||0), ilvl:(m)=>-(m.itemLevel||0), login:(m)=>-(m.lastLogin||0), hk:(m)=>-(m.honorableKills||0), name:(m)=>m.name||""}[s];
+  const cmp = (a,b)=>{ const x=key(a), y=key(b); return x<y?-1:x>y?1:0; };
+  if (s === "player"){
+    // 依玩家：大號排序，小號緊跟在自己大號後面
+    const lvl = (m)=>-(m.level||0); const mainOf = {}; for (const m of members) if (m._isMain) mainOf[m._player] = m;
+    list.sort((a,b)=>{ const ma=mainOf[a._player], mb=mainOf[b._player]; if (ma!==mb) return lvl(ma)-lvl(mb) || (ma.name<mb.name?-1:1); if (a._isMain!==b._isMain) return a._isMain?-1:1; return lvl(a)-lvl(b); });
+  } else list.sort(cmp);
   $("#cards").innerHTML = list.length ? list.map((m)=>{
     const [cn,color]=cls(m), online = m.lastLogin && now-m.lastLogin<86400e3;
-    return `<div class="card" style="--cc:${color}" data-key="${esc(m.key)}">
+    return `<div class="card${m._isMain?"":" is-alt"}" style="--cc:${color}" data-key="${esc(m.key)}">
       <div class="avatar" style="background:${color}22;border-color:${color};color:${color}">${esc(cn.slice(0,1))}</div>
-      <div><div class="name" style="color:${color}">${esc(m.name)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}</div>
+      <div><div class="name" style="color:${color}">${esc(m.name)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
       <div class="meta">${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")}</div>
       <div class="meta"><span class="dot" style="background:${online?"var(--green)":"#555"}"></span>${ago(m.lastLogin)} · 裝等 ${m.itemLevel ?? "—"}</div></div>
       <div class="lv">${m.level ?? "?"}<div class="meta" style="text-align:right">級</div></div></div>`;
@@ -105,7 +124,7 @@ async function loadAll(){
         const r = await fetch("/api/member?u=" + encodeURIComponent(entry.url));
         const j = await r.json();
         if (!j.ok) throw new Error(j.error || ("HTTP " + r.status));
-        results.push(Object.assign(j.member, { note: entry.note || "", pageUrl: entry.url, fetchedAt: j.fetchedAt }));
+        results.push(Object.assign(j.member, { note: entry.note || "", player: entry.player || "", main: entry.main === true, pageUrl: entry.url, fetchedAt: j.fetchedAt }));
       }catch(e){ errs.push({ url: entry.url, label: labelOf(entry.url), error: String(e.message || e) }); }
       done++; $("#status").textContent = `正在讀取 ${done}/${list.length}…`;
     }
@@ -122,7 +141,7 @@ document.addEventListener("click",(e)=>{
   const card = e.target.closest(".card[data-key]"); if (card) showDetail(card.dataset.key);
 });
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click",(e)=>{ if(e.target===d) d.close(); });
-$("#q").oninput = render; $("#fClass").onchange = render; $("#sort").onchange = render;
+$("#q").oninput = render; $("#fClass").onchange = render; $("#fMain").onchange = render; $("#sort").onchange = render;
 $("#btnRefresh").onclick = loadAll;
 const cached = readCache(); if (cached){ members = cached.members; loading = false; render(); $("#status").textContent = "顯示上次的資料，正在更新…"; }
 render();
