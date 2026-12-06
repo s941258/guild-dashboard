@@ -19,13 +19,13 @@
 
 ## 新增或移除成員
 
-1. 在 MetaForge 打開成員的角色頁，複製瀏覽器網址列的網址（不要加 `/__data.json`）。
+1. 在 MetaForge 打開成員的角色頁，複製瀏覽器網址列的網址（不要加 `/__data.json`）。網址裡的中文被轉成 `%E8%B7...` 這類編碼也沒關係，直接貼上即可。
 2. 在 GitHub 打開 `members.json`，按鉛筆圖示編輯，照格式加一行：
 
 ```json
 [
-  { "url": "https://metaforge.app/wow-forever/character/tw/角色名-伺服器", "note": "" },
-  { "url": "https://metaforge.app/wow-forever/character/tw/另一位-伺服器", "note": "坦克" }
+  { "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/角色名-伺服器", "note": "" },
+  { "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/另一位-伺服器", "note": "坦克" }
 ]
 ```
 
