@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公會成員儀表板</title>
+<style>
+:root{--bg:#14110d;--panel:#1f1a14;--panel2:#2a231a;--line:#3d3324;--text:#efe6d4;--muted:#a8997e;--gold:#e8b84a;--red:#b8352d;--green:#4caf50;--radius:10px;
+--q0:#9d9d9d;--q1:#ffffff;--q2:#1eff00;--q3:#3d8cff;--q4:#b45cff;--q5:#ff8000}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#2a1f13 0,var(--bg) 60%);color:var(--text);font:15px/1.5 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh}
+header{padding:20px 16px 8px;max-width:1100px;margin:auto;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
+h1{margin:0;font-size:24px;color:var(--gold);letter-spacing:1px;font-family:"Songti TC","Noto Serif TC",serif}
+.sub{color:var(--muted);font-size:13px}
+main{max-width:1100px;margin:auto;padding:0 16px 60px}
+button,.btn{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button.primary{background:linear-gradient(#8a2a22,#5e1a15);border-color:#c0473c;color:#fff}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin:14px 0}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.kpi b{display:block;font-size:26px;color:var(--gold);font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:13px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:12px 0}
+.panel h2{font-size:15px;margin:0 0 10px;color:var(--gold)}
+.bars .bar{display:grid;grid-template-columns:80px 1fr 28px;gap:8px;align-items:center;margin:5px 0;font-size:13px}
+.bars .track{background:#0f0c09;border-radius:4px;height:12px;overflow:hidden}
+.bars .fill{height:100%;border-radius:4px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+select,input,textarea{background:#0f0c09;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--cc,#888);border-radius:var(--radius);padding:12px;cursor:pointer;display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center}
+.card:hover{background:var(--panel2)}
+.avatar{width:48px;height:48px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;flex:none}
+.name{font-weight:700;font-size:16px}
+.meta{color:var(--muted);font-size:12px}
+.lv{font-size:22px;font-weight:700;text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.empty{text-align:center;color:var(--muted);padding:30px}
+dialog{color-scheme:dark;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:0;width:min(720px,96vw);max-height:90vh}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.dlg-head{position:sticky;top:0;background:var(--panel);padding:14px 16px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:center;z-index:1}
+.dlg-body{padding:6px 16px 18px}
+.dlg-body h3{color:var(--gold);font-size:14px;margin:16px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:4px 6px;border-bottom:1px solid #2c2419;vertical-align:top}
+td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;font-size:13px}
+.grid2 div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid #2c2419;padding:2px 0}
+.grid2 div span:first-child{white-space:nowrap}
+.grid2 div span:last-child{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.tag{display:inline-block;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:1px 8px;font-size:12px;margin:2px}
+.help{font-size:13px;color:var(--muted)}
+.help code{background:#0f0c09;padding:1px 5px;border-radius:4px;color:var(--text);word-break:break-all}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90vw}
+.x{margin-left:auto}
+.card.err{border-left-color:var(--red);cursor:default}
+#errors{display:grid;gap:10px;margin-bottom:10px}
+button:disabled{opacity:.5}
+a.btn{text-decoration:none;display:inline-block}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>⚔ 公會成員儀表板</h1>
+    <div class="sub">魔獸世界：永恆 · 資料來源 MetaForge · <span id="status">讀取中…</span></div>
+  </div>
+  <div class="row">
+    <button class="primary" id="btnRefresh">重新整理</button>
+  </div>
+</header>
+<main>
+  <section class="kpis" id="kpis"></section>
+  <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
+    <div class="panel"><h2>職業分布</h2><div class="bars" id="classBars"></div></div>
+    <div class="panel"><h2>等級分布</h2><div class="bars" id="lvBars"></div></div>
+    <div class="panel"><h2>專業技能</h2><div class="bars" id="profBars"></div></div>
+  </section>
+  <div class="toolbar">
+    <input id="q" placeholder="搜尋角色名稱" style="flex:1;min-width:140px">
+    <select id="fClass"><option value="">全部職業</option></select>
+    <select id="sort">
+      <option value="level">依等級</option>
+      <option value="ilvl">依裝等</option>
+      <option value="login">依最後上線</option>
+      <option value="hk">依榮譽擊殺</option>
+      <option value="name">依名稱</option>
+    </select>
+  </div>
+  <section id="errors"></section>
+  <section class="cards" id="cards"></section>
+  <p class="help" style="margin-top:24px">資料約每 30 分鐘向 MetaForge 更新一次；成員登出遊戲後，MetaForge 才會同步到最新狀態。新增成員請編輯 GitHub 上的 members.json。</p>
+</main>
+
+<dialog id="dlgDetail"><div id="detail"></div></dialog>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
