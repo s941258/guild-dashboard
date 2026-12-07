@@ -1,4 +1,4 @@
-# 公會成員儀表板（魔獸世界：永恆）
+# 天崩開局穿越整頓聯盟｜公會成員儀表板（魔獸世界：永恆）
 
 **網址：https://guild-dashboard-pearl.vercel.app/**
 
