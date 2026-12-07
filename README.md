@@ -1,5 +1,7 @@
 # 公會成員儀表板（魔獸世界：永恆）
 
+**網址：https://guild-dashboard-pearl.vercel.app/**
+
 從 [MetaForge](https://metaforge.app/wow-forever) 讀取公會成員的角色資料，整合成一頁儀表板：等級、職業、裝等、最後上線、裝備、天賦、專業、聲望、PvP。
 
 ## 功能
@@ -95,9 +97,9 @@
 6. **Vercel 環境變數**：專案 → Settings → Environment Variables，新增
    - `LINE_CHANNEL_SECRET`：步驟 4 的 Channel secret
    - `LINE_CHANNEL_ACCESS_TOKEN`：步驟 4 的 Channel access token
-   - `SITE_URL`：儀表板網址，例如 `https://guild-dashboard.vercel.app`
+   - `SITE_URL`：儀表板網址，`https://guild-dashboard-pearl.vercel.app`
    然後到 Deployments 對最新一次部署按 Redeploy。
-7. **設定 Webhook**：LINE Developers → Messaging API → Webhook URL 填 `https://你的網址/api/line`，按 Verify 應顯示 Success，並開啟 Use webhook。
+7. **設定 Webhook**：LINE Developers → Messaging API → Webhook URL 填 `https://guild-dashboard-pearl.vercel.app/api/line`，按 Verify 應顯示 Success，並開啟 Use webhook。
 8. **邀請機器人進群組**：用官方帳號的 QR Code 加好友，再邀進公會群組，打 `!說明` 測試。
 
 金鑰只放在 Vercel 的環境變數，不要貼到群組或公開的地方。
