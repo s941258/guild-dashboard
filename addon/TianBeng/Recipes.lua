@@ -29,7 +29,7 @@ function Recipes.Store(owner, prof, r, m, tu, ids)
 end
 
 function Recipes.Knows(owner, recipeID)
-  local c = store()[ns.Full(owner)]
+  local c = store()[ns.Canon(owner) or ""]
   if not c then return false end
   for _, p in pairs(c.profs) do
     for _, id in ipairs(p.ids) do if id == recipeID then return true end end
@@ -38,7 +38,7 @@ function Recipes.Knows(owner, recipeID)
 end
 
 function Recipes.HasProf(owner, prof)
-  local c = store()[ns.Full(owner)]
+  local c = store()[ns.Canon(owner) or ""]
   return c ~= nil and c.profs[prof] ~= nil
 end
 
@@ -50,7 +50,7 @@ end
 Recipes.Encode = encode
 
 local function decode(f)
-  local owner, prof = ns.Full(f[1]), ns.Clean(f[2], 30)
+  local owner, prof = ns.Canon(f[1]), ns.Clean(f[2], 30)
   local r, m, tu = tonumber(f[3]) or 0, tonumber(f[4]) or 0, tonumber(f[5]) or 0
   if not owner or prof == "" then return nil end
   local ids = {}
@@ -264,6 +264,7 @@ end
 ns.Comm.Handle("R", function(sender, f)
   local owner, prof, r, m, tu, ids = decode(f)
   if owner and ns.SamePlayer(owner, sender) then
+    owner = sender
     Recipes.Store(owner, prof, r, m, tu, ids)
     ns.Debug(("收到 %s 的 %s：%d 個配方"):format(ns.Short(owner), prof, #ids))
   else

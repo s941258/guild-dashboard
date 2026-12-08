@@ -51,7 +51,7 @@ ns.Comm.Handle("HI", function(sender, f)
 end)
 
 ns.Comm.Handle("SY", function(sender, f)
-  local requester = ns.Full(f[1])
+  local requester = ns.Canon(f[1])
   if requester then pending[requester] = nil end
 end)
 

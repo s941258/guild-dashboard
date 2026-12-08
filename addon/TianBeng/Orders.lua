@@ -181,11 +181,17 @@ function Orders.MaxUpdated()
   return m
 end
 
-ns.Comm.Handle("O", function(sender, f)
+-- 名字一律轉成公會名單上的寫法；和發送者是同一人時直接用發送者
+local function canon(name, sender)
+  if not name then return nil end
+  if ns.SamePlayer(name, sender) then return sender end
+  return ns.Canon(name) or name
+end
+local function receive(sender, f, relay)
   local o = Orders.Decode(f)
-  if o then Orders.Apply(o, sender, false) end
-end)
-ns.Comm.Handle("OR", function(sender, f) -- 同步補傳
-  local o = Orders.Decode(f)
-  if o then Orders.Apply(o, sender, true) end
-end)
+  if not o then return end
+  o.req, o.asg, o.tgt = canon(o.req, sender), canon(o.asg, sender), canon(o.tgt, sender)
+  Orders.Apply(o, sender, relay)
+end
+ns.Comm.Handle("O", function(sender, f) receive(sender, f, false) end)
+ns.Comm.Handle("OR", function(sender, f) receive(sender, f, true) end) -- 同步補傳

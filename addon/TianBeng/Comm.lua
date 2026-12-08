@@ -74,8 +74,8 @@ end
 
 function Comm.OnMessage(prefix, msg, channel, sender)
   if prefix ~= ns.PREFIX then return end
-  sender = ns.Full(sender)
-  if not sender or sender == ns.Me() then return end
+  sender = ns.Canon(sender)
+  if not sender or ns.SamePlayer(sender, ns.Me()) then return end
   -- 只接受公會成員（公會名單還沒載入時先放行）
   if next(ns.roster) and not ns.InGuild(sender) then
     ns.stats.rejected = ns.stats.rejected + 1

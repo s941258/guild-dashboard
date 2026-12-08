@@ -1,6 +1,6 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.1.1"
+ns.VERSION = "0.1.2"
 ns.PREFIX = "TianBeng"
 ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 
@@ -60,17 +60,51 @@ end
 function ns.Realm()
   return (GetNormalizedRealmName and GetNormalizedRealmName()) or (GetRealmName() or ""):gsub("%s", "")
 end
--- 一律用「角色-伺服器」當作身分
+-- ---------- 名字 ----------
+-- 永恆版的角色名是「名 姓」（中間有空格），而且伺服器名稱可能是空的。
+-- 所以一律以「公會名單上的寫法」當作身分，不自己硬加「-伺服器」。
+local function bare(name)
+  -- 去掉結尾的「-伺服器」或單獨的「-」（伺服器名稱不含空白）
+  return (tostring(name or ""):gsub("%-[^%s%-]*$", ""))
+end
+ns.Bare = bare
+
+-- 補上伺服器名稱（伺服器名稱是空的就不補）
 function ns.Full(name)
   if not name or name == "" then return nil end
-  if name:find("-", 1, true) then return name end
-  return name .. "-" .. ns.Realm()
+  local b = bare(name)
+  if b ~= name and not name:match("%-$") then return name end -- 已經有伺服器名稱
+  local realm = ns.Realm()
+  if realm and realm ~= "" then return b .. "-" .. realm end
+  return b
 end
-function ns.Me() return ns.Full(UnitName("player")) end
+
+-- 是不是同一個人：去掉伺服器後相同；或其中一邊只有「名」、另一邊是「名 姓」
+function ns.SamePlayer(a, b)
+  if not a or not b then return false end
+  local x, y = bare(a), bare(b)
+  if x == "" or y == "" then return false end
+  if x == y then return true end
+  local fx, fy = x:match("^(%S+)"), y:match("^(%S+)")
+  return fx == fy and (not x:find(" ", 1, true) or not y:find(" ", 1, true))
+end
+
+-- 轉成公會名單上的寫法（找不到就用補完的名字）
+function ns.Canon(name)
+  if not name or name == "" then return nil end
+  if ns.roster[name] then return name end
+  local full = ns.Full(name)
+  if full and ns.roster[full] then return full end
+  for key in pairs(ns.roster) do
+    if ns.SamePlayer(key, name) then return key end
+  end
+  return full
+end
+
+function ns.Me() return ns.Canon(UnitName("player")) end
 function ns.Short(full)
   if not full then return "" end
-  if Ambiguate then return Ambiguate(full, "short") end
-  return (full:gsub("%-.*$", ""))
+  return bare(full)
 end
 
 -- 外來文字的清理：只保留物品連結，其餘 | 控制碼一律跳脫，避免竄改介面
@@ -124,37 +158,54 @@ ns.On("GUILD_ROSTER_UPDATE", function()
     end
   end
   ns.roster = roster
+  ns.Migrate()
   if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
 end)
--- 名字比對：先比全名，再比短名（避免伺服器名稱格式不同而對不上）
-function ns.SamePlayer(a, b)
-  if not a or not b then return false end
-  if a == b or ns.Full(a) == ns.Full(b) then return true end
-  return ns.Short(a) == ns.Short(b)
-end
-function ns.InGuild(full)
-  if ns.roster[ns.Full(full)] then return true end
-  local short = ns.Short(full)
-  for name in pairs(ns.roster) do if ns.Short(name) == short then return true end end
-  return false
-end
-function ns.IsOnline(full) local r = ns.roster[ns.Full(full)]; return r and r.online end
+function ns.InGuild(name) return ns.roster[ns.Canon(name) or ""] ~= nil end
+function ns.IsOnline(full) local r = ns.roster[ns.Canon(full) or ""]; return r and r.online end
 function ns.IsOfficer(full)
-  local r = ns.roster[ns.Full(full)]
+  local r = ns.roster[ns.Canon(full) or ""]
   return r ~= nil and r.rankIndex ~= nil and r.rankIndex <= (ns.db.settings.officerRank or 1)
 end
 function ns.ClassColor(full)
-  local r = ns.roster[ns.Full(full)]
+  local r = ns.roster[ns.Canon(full) or ""]
   local c = r and r.classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[r.classFile]
   if c and c.colorStr then return "|c" .. c.colorStr end
   return "|cffffffff"
+end
+
+-- 舊版存下的名字（例如「路易士-」）轉成公會名單上的寫法
+function ns.Migrate()
+  if not ns.db or not next(ns.roster) then return end
+  local recipes = ns.db.recipes
+  for key, c in pairs(recipes) do
+    local canon = ns.Canon(key)
+    if canon and canon ~= key then
+      local target = recipes[canon]
+      if not target then
+        recipes[canon] = c
+      else
+        for prof, p in pairs(c.profs) do
+          local t = target.profs[prof]
+          if not t or (p.tu or 0) > (t.tu or 0) then target.profs[prof] = p end
+        end
+      end
+      recipes[key] = nil
+    end
+  end
+  for _, o in pairs(ns.db.orders) do
+    o.req = ns.Canon(o.req) or o.req
+    if o.asg then o.asg = ns.Canon(o.asg) or o.asg end
+    if o.tgt then o.tgt = ns.Canon(o.tgt) or o.tgt end
+  end
 end
 
 -- ---------- 診斷 ----------
 ns.stats = { sent = 0, recv = 0, rejected = 0, lastFrom = nil, lastKind = nil }
 function ns.Status()
   local me = ns.Me()
-  ns.Print("版本 " .. ns.VERSION .. (ns.IsForever and "（永恆版）" or "（非永恆版？）") .. "　我是 " .. tostring(me))
+  ns.Print("版本 " .. ns.VERSION .. (ns.IsForever and "（永恆版）" or "（非永恆版？）") .. "　我是「" .. tostring(me) .. "」"
+    .. "（遊戲回報：「" .. tostring(UnitName("player")) .. "」，伺服器：「" .. tostring(ns.Realm()) .. "」）")
   local mine = ns.db.recipes[me]
   if mine and next(mine.profs) then
     for prof, p in pairs(mine.profs) do
