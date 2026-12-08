@@ -55,6 +55,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .help code{background:#0f0c09;padding:1px 5px;border-radius:4px;color:var(--text);word-break:break-all}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 .x{margin-left:auto}
+.panel.addon{display:flex;flex-direction:column;margin:0}.panel.addon .btn{align-self:flex-start;margin-top:auto}
+code{background:#0f0c09;padding:1px 5px;border-radius:4px}
 .st{display:inline-block;font-size:12px;border-radius:20px;padding:1px 8px;border:1px solid var(--line)}
 .st.open{color:var(--gold);border-color:var(--gold)}.st.doing{color:#8788ee;border-color:#8788ee}.st.done{color:var(--green);border-color:var(--green)}.st.cancelled{color:var(--muted)}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin:4px 0 12px;border-bottom:1px solid var(--line)}
@@ -84,7 +86,7 @@ a.btn{text-decoration:none;display:inline-block}
 <main>
   <section class="kpis" id="kpis"></section>
   <nav class="tabs">
-    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button><button data-tab="orders">委託單</button>
+    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
   </nav>
   <div data-pane="members">
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
@@ -110,6 +112,37 @@ a.btn{text-decoration:none;display:inline-block}
   </div>
   <div data-pane="profs" hidden><div id="profsBody"></div></div>
   <div data-pane="feed" hidden><div id="feedBody"></div></div>
+  <div data-pane="addons" hidden>
+    <div class="panel"><h2>公會推薦插件</h2>
+      <p class="help" style="margin:0">以下插件都支援魔獸世界：永恆。建議用 CurseForge App 安裝，會自動更新；手動安裝則把 zip 解壓縮到遊戲資料夾的 <code>Interface\AddOns</code>。<br>
+      安全提醒：插件只會有 .lua、.toc、.xml 等文字檔與圖片，<b>看到 .exe 或安裝程式就是假的</b>，只從 CurseForge 官方頁面下載。</p></div>
+    <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+      <div class="panel addon"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">地圖搜尋</h2><span class="tag">探索</span></div>
+        <div class="meta" style="margin:2px 0 8px">EzWoW - Map Finder</div>
+        <p style="margin:0 0 10px">在世界地圖上用名字搜尋怪物、稀有菁英、可馴服野獸、NPC、採集點、任務和物品，不用連網。還有稀有怪提醒、城鎮 NPC 圖示，以及草藥、採礦輔助。</p>
+        <a class="btn" href="https://www.curseforge.com/wow/addons/ezwow-map-finder" target="_blank" rel="noopener">到 CurseForge 下載</a></div>
+      <div class="panel addon"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">最短路徑</h2><span class="tag">探索</span></div>
+        <div class="meta" style="margin:2px 0 8px">Shortest Path Forever</div>
+        <p style="margin:0 0 10px">從世界地圖或任務日誌選目的地，自動規劃步行、飛行點、船和傳送門的最短路線，並在任務追蹤、世界地圖和小地圖上指路。</p>
+        <a class="btn" href="https://www.curseforge.com/wow/addons/shortest-path-forever" target="_blank" rel="noopener">到 CurseForge 下載</a></div>
+      <div class="panel addon"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">任務助手</h2><span class="tag">練等</span></div>
+        <div class="meta" style="margin:2px 0 8px">Questie</div>
+        <p style="margin:0 0 10px">在地圖和滑鼠提示上標出任務給予者、交任務的地方和任務目標，並追蹤已接的任務。練等必備。</p>
+        <a class="btn" href="https://www.curseforge.com/wow/addons/questie" target="_blank" rel="noopener">到 CurseForge 下載</a></div>
+      <div class="panel addon"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">無限副本手冊</h2><span class="tag">練等</span></div>
+        <div class="meta" style="margin:2px 0 8px">WOW Handbook</div>
+        <p style="margin:0 0 10px">依等級推薦副本，附任務鏈和首領掉落；還有天賦模擬器、各等級技能、訓練師與採集點地圖標記、自動接交任務、自動賣灰色物品。輸入 /wh 開啟。</p>
+        <a class="btn" href="https://www.curseforge.com/wow/addons/wow-handbook" target="_blank" rel="noopener">到 CurseForge 下載</a></div>
+      <div class="panel addon"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">拍賣場助手</h2><span class="tag">交易</span></div>
+        <div class="meta" style="margin:2px 0 8px">Auctionator</div>
+        <p style="margin:0 0 10px">讓拍賣場更好用：快速搜尋、記錄物品行情、一鍵依市價上架。一般玩家用這個就夠了。</p>
+        <a class="btn" href="https://www.curseforge.com/wow/addons/auctionator" target="_blank" rel="noopener">到 CurseForge 下載</a></div>
+      <div class="panel addon"><div class="row" style="justify-content:space-between;gap:8px"><h2 style="margin:0">TSM 專業交易管理</h2><span class="tag">交易</span></div>
+        <div class="meta" style="margin:2px 0 8px">TradeSkillMaster</div>
+        <p style="margin:0 0 10px">進階的拍賣、製作、郵件和庫存管理，適合想認真賺金的人。功能多但學習門檻高，和 Auctionator 功能重疊，建議二選一。</p>
+        <a class="btn" href="https://www.curseforge.com/wow/addons/tradeskill-master" target="_blank" rel="noopener">到 CurseForge 下載</a></div>
+    </div>
+  </div>
   <div data-pane="orders" hidden><div id="ordersBody"></div></div>
   <div data-pane="ranks" hidden>
     <div class="toolbar"><select id="rankDays"><option value="7">最近 7 天</option><option value="30">最近 30 天</option><option value="90">最近 90 天</option></select></div>
