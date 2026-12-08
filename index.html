@@ -55,6 +55,8 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .help code{background:#0f0c09;padding:1px 5px;border-radius:4px;color:var(--text);word-break:break-all}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 .x{margin-left:auto}
+.steps{margin:0 0 12px;padding-left:22px;line-height:1.7}.steps li{margin:2px 0}
+a.btn.primary{background:linear-gradient(#8a2a22,#5e1a15);border-color:#c0473c;color:#fff;font-weight:700}
 .c-guild{--cat:#ff6b5b}.c-explore{--cat:#4fc3d9}.c-pvp{--cat:#d97be0}.c-level{--cat:#7bd16a}.c-trade{--cat:#e8b84a}
 .tag.cat{color:var(--cat);border-color:var(--cat);background:color-mix(in srgb,var(--cat) 14%,transparent);font-weight:700;white-space:nowrap}
 .panel.addon{border-top:3px solid var(--cat)}
@@ -120,8 +122,16 @@ a.btn{text-decoration:none;display:inline-block}
   <div data-pane="feed" hidden><div id="feedBody"></div></div>
   <div data-pane="addons" hidden>
     <div class="panel"><h2>公會推薦插件</h2>
-      <p class="help" style="margin:0">以下插件都支援魔獸世界：永恆。建議用 CurseForge App 安裝，會自動更新；手動安裝則把 zip 解壓縮到遊戲資料夾的 <code>Interface\AddOns</code>。<br>
-      安全提醒：插件只會有 .lua、.toc、.xml 等文字檔與圖片，<b>看到 .exe 或安裝程式就是假的</b>，只從 CurseForge 官方頁面下載。</p>
+      <p class="help" style="margin:0 0 10px">以下插件都支援魔獸世界：永恆。建議先安裝 CurseForge App，之後裝插件、更新插件都是點一下就好。</p>
+      <ol class="steps">
+        <li><b>下載 CurseForge App</b>：點下面的按鈕，下載後安裝（Windows、Mac 都有）。</li>
+        <li><b>選擇遊戲</b>：打開 App，選 World of Warcraft，App 會自動找到遊戲資料夾。上方的版本選單切到 <b>Forever（永恆）</b>。</li>
+        <li><b>安裝插件</b>：到「Browse／瀏覽」搜尋下方卡片上的英文名稱（例如 Questie），按 Install。</li>
+        <li><b>自動更新</b>：之後打開 App 按「Update All」就能一次更新全部插件。</li>
+      </ol>
+      <a class="btn primary" href="https://www.curseforge.com/download/app" target="_blank" rel="noopener">下載 CurseForge App</a>
+      <p class="help" style="margin:10px 0 0">「天崩助手」是公會自製插件，還沒上架 CurseForge，請用卡片上的「下載 zip」手動安裝：解壓縮到永恆版的 <code>Interface\AddOns</code>（和 Questie 放在同一層）。<br>
+      安全提醒：插件只會有 .lua、.toc、.xml 等文字檔與圖片，<b>看到 .exe 或安裝程式就是假的</b>；CurseForge App 請只從上面的官方連結下載。</p>
       <div class="row" style="margin-top:8px;gap:6px"><span class="tag cat c-guild">公會</span><span class="tag cat c-explore">探索</span><span class="tag cat c-level">練等</span><span class="tag cat c-pvp">PvP</span><span class="tag cat c-trade">交易</span></div></div>
     <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
       <div class="panel addon c-guild"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap">
