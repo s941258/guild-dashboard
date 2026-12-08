@@ -3,7 +3,7 @@
 ## Notes: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、升級播報
 ## Notes-zhTW: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、升級播報
 ## Author: 天崩開局穿越整頓聯盟
-## Version: 0.1.0
+## Version: 0.1.1
 ## SavedVariables: TianBengDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 

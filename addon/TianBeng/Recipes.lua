@@ -81,8 +81,18 @@ function Recipes.Scan()
   if not (T and T.GetAllRecipeIDs and T.GetRecipeInfo) then return end
   if T.IsTradeSkillReady and not T.IsTradeSkillReady() then return end
   if not viewingOwn() then return end
-  local info = (T.GetBaseProfessionInfo and T.GetBaseProfessionInfo()) or (T.GetChildProfessionInfo and T.GetChildProfessionInfo())
-  if not info or not info.professionName or info.professionName == "" then return end
+  local base = T.GetBaseProfessionInfo and select(2, pcall(T.GetBaseProfessionInfo))
+  local child = T.GetChildProfessionInfo and select(2, pcall(T.GetChildProfessionInfo))
+  if type(base) ~= "table" then base = nil end
+  if type(child) ~= "table" then child = nil end
+  local info = base or child
+  if not info or not info.professionName or info.professionName == "" then
+    ns.Debug("讀不到專業名稱，略過掃描")
+    return
+  end
+  if child and (child.skillLevel or 0) > (info.skillLevel or 0) then
+    info = { professionName = info.professionName, skillLevel = child.skillLevel, maxSkillLevel = child.maxSkillLevel }
+  end
   local ids = {}
   for _, id in ipairs(T.GetAllRecipeIDs() or {}) do
     local ok, r = pcall(T.GetRecipeInfo, id)
@@ -98,6 +108,7 @@ function Recipes.Scan()
   if not changed then
     for i, id in ipairs(ids) do if old.ids[i] ~= id then changed = true; break end end
   end
+  ns.Debug(("掃描 %s：%d 個已學配方%s"):format(prof, #ids, changed and "（有變動，已同步）" or "（沒有變動）"))
   if changed then
     Recipes.Store(me, prof, info.skillLevel or 0, info.maxSkillLevel or 0, ns.Now(), ids)
     Recipes.Broadcast(me, prof)
@@ -112,6 +123,69 @@ local function scanSoon()
   C_Timer.After(1, function() scanPending = false; Recipes.Scan() end)
 end
 ns.On("TRADE_SKILL_SHOW", scanSoon)
+-- 永恆版的專業視窗：視窗一打開就掃描（不只靠事件）
+local hooked = {}
+local function hookFrames()
+  for _, name in ipairs({ "ProfessionsFrame", "TradeSkillFrame", "CraftFrame" }) do
+    local f = _G[name]
+    if f and not hooked[name] and f.HookScript then
+      f:HookScript("OnShow", scanSoon)
+      hooked[name] = true
+    end
+  end
+end
+ns.On("ADDON_LOADED", hookFrames)
+ns.On("PLAYER_LOGIN", hookFrames)
+
+-- ---------- 不開視窗也能讀：專業名稱與技能點數 ----------
+local PROF_NAMES = {
+  ["附魔"] = true, ["裁縫"] = true, ["鍛造"] = true, ["製皮"] = true, ["工程學"] = true, ["鍊金術"] = true, ["煉金術"] = true,
+  ["珠寶設計"] = true, ["銘文學"] = true, ["草藥學"] = true, ["採礦"] = true, ["剝皮"] = true, ["烹飪"] = true, ["急救"] = true, ["釣魚"] = true,
+  ["Enchanting"] = true, ["Tailoring"] = true, ["Blacksmithing"] = true, ["Leatherworking"] = true, ["Engineering"] = true, ["Alchemy"] = true,
+  ["Jewelcrafting"] = true, ["Inscription"] = true, ["Herbalism"] = true, ["Mining"] = true, ["Skinning"] = true, ["Cooking"] = true,
+  ["First Aid"] = true, ["Fishing"] = true,
+}
+local function readSkills()
+  local out = {}
+  if GetProfessions and GetProfessionInfo then
+    for _, idx in ipairs({ GetProfessions() }) do
+      if idx then
+        local name, _, rank, max = GetProfessionInfo(idx)
+        if name then out[name] = { rank or 0, max or 0 } end
+      end
+    end
+  end
+  if next(out) == nil and GetNumSkillLines and GetSkillLineInfo then
+    for i = 1, GetNumSkillLines() do
+      local name, isHeader, _, rank, _, _, max = GetSkillLineInfo(i)
+      if name and not isHeader and PROF_NAMES[name] then out[name] = { rank or 0, max or 0 } end
+    end
+  end
+  return out
+end
+Recipes._readSkills = readSkills
+
+function Recipes.ScanSkills(force)
+  local me = ns.Me()
+  if not me then return end
+  local c = store()[me]
+  for name, v in pairs(readSkills()) do
+    local p = c and c.profs[name]
+    if force or not p or p.r ~= v[1] or p.m ~= v[2] then
+      local ids = p and p.ids or {}
+      Recipes.Store(me, name, v[1], v[2], ns.Now(), ids)
+      Recipes.Broadcast(me, name)
+      c = store()[me]
+      ns.Debug(("技能點數 %s：%d/%d"):format(name, v[1], v[2]))
+    end
+  end
+end
+ns.On("PLAYER_LOGIN", function() C_Timer.After(8, function() Recipes.ScanSkills() end) end)
+ns.On("SKILL_LINES_CHANGED", function()
+  if Recipes._skillTimer then return end
+  Recipes._skillTimer = true
+  C_Timer.After(5, function() Recipes._skillTimer = nil; Recipes.ScanSkills() end)
+end)
 ns.On("TRADE_SKILL_LIST_UPDATE", scanSoon)
 ns.On("TRADE_SKILL_DATA_SOURCE_CHANGED", scanSoon)
 
@@ -189,7 +263,12 @@ end
 -- 收到別人的配方：即時廣播只接受本人；同步補傳只比時間
 ns.Comm.Handle("R", function(sender, f)
   local owner, prof, r, m, tu, ids = decode(f)
-  if owner and owner == sender then Recipes.Store(owner, prof, r, m, tu, ids) end
+  if owner and ns.SamePlayer(owner, sender) then
+    Recipes.Store(owner, prof, r, m, tu, ids)
+    ns.Debug(("收到 %s 的 %s：%d 個配方"):format(ns.Short(owner), prof, #ids))
+  else
+    ns.Debug(("拒收配方：發送者 %s，資料屬於 %s"):format(tostring(sender), tostring(owner)))
+  end
 end)
 ns.Comm.Handle("RR", function(sender, f)
   local owner, prof, r, m, tu, ids = decode(f)

@@ -28,6 +28,7 @@ local function pump()
   while tokens >= 1 and #queue > 0 do
     local item = table.remove(queue, 1)
     rawSend(item[1], item[2], item[3])
+    if ns.stats then ns.stats.sent = ns.stats.sent + 1 end
     tokens = tokens - 1
   end
 end
@@ -63,6 +64,7 @@ end
 local function dispatch(sender, channel, body)
   local f = split(body)
   local kind = table.remove(f, 1)
+  ns.stats.lastKind = kind
   local fn = handlers[kind]
   if fn then
     local ok, err = pcall(fn, sender, f, channel)
@@ -75,7 +77,13 @@ function Comm.OnMessage(prefix, msg, channel, sender)
   sender = ns.Full(sender)
   if not sender or sender == ns.Me() then return end
   -- 只接受公會成員（公會名單還沒載入時先放行）
-  if next(ns.roster) and not ns.InGuild(sender) then return end
+  if next(ns.roster) and not ns.InGuild(sender) then
+    ns.stats.rejected = ns.stats.rejected + 1
+    ns.Debug("忽略非公會成員的訊息：" .. sender)
+    return
+  end
+  ns.stats.recv = ns.stats.recv + 1
+  ns.stats.lastFrom = sender
   local head, rest = msg:match("^([^\t]*)\t(.*)$")
   if not head then return end
   if head == "1" then

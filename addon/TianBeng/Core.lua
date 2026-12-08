@@ -1,6 +1,6 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.1.0"
+ns.VERSION = "0.1.1"
 ns.PREFIX = "TianBeng"
 ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 
@@ -126,7 +126,18 @@ ns.On("GUILD_ROSTER_UPDATE", function()
   ns.roster = roster
   if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
 end)
-function ns.InGuild(full) return ns.roster[ns.Full(full)] ~= nil end
+-- 名字比對：先比全名，再比短名（避免伺服器名稱格式不同而對不上）
+function ns.SamePlayer(a, b)
+  if not a or not b then return false end
+  if a == b or ns.Full(a) == ns.Full(b) then return true end
+  return ns.Short(a) == ns.Short(b)
+end
+function ns.InGuild(full)
+  if ns.roster[ns.Full(full)] then return true end
+  local short = ns.Short(full)
+  for name in pairs(ns.roster) do if ns.Short(name) == short then return true end end
+  return false
+end
 function ns.IsOnline(full) local r = ns.roster[ns.Full(full)]; return r and r.online end
 function ns.IsOfficer(full)
   local r = ns.roster[ns.Full(full)]
@@ -137,6 +148,31 @@ function ns.ClassColor(full)
   local c = r and r.classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[r.classFile]
   if c and c.colorStr then return "|c" .. c.colorStr end
   return "|cffffffff"
+end
+
+-- ---------- 診斷 ----------
+ns.stats = { sent = 0, recv = 0, rejected = 0, lastFrom = nil, lastKind = nil }
+function ns.Status()
+  local me = ns.Me()
+  ns.Print("版本 " .. ns.VERSION .. (ns.IsForever and "（永恆版）" or "（非永恆版？）") .. "　我是 " .. tostring(me))
+  local mine = ns.db.recipes[me]
+  if mine and next(mine.profs) then
+    for prof, p in pairs(mine.profs) do
+      ns.Print(("  我的%s：%d/%d，%d 個配方"):format(prof, p.r or 0, p.m or 0, #p.ids))
+    end
+  else
+    ns.Print("  |cffff6666還沒有我的專業資料|r：請打開專業視窗，或輸入 /tb scan")
+  end
+  local n, names = 0, {}
+  for owner in pairs(ns.db.recipes) do n = n + 1; if owner ~= me then table.insert(names, ns.Short(owner)) end end
+  ns.Print(("  名冊共 %d 個角色：%s"):format(n, #names > 0 and table.concat(names, "、") or "（只有自己）"))
+  local online = 0
+  for _, r in pairs(ns.roster) do if r.online then online = online + 1 end end
+  ns.Print(("  公會名單 %d 人在線；插件訊息 送出 %d、收到 %d、拒收 %d%s"):format(online, ns.stats.sent, ns.stats.recv, ns.stats.rejected,
+    ns.stats.lastFrom and ("，最後收到 " .. ns.Short(ns.stats.lastFrom) .. " 的 " .. tostring(ns.stats.lastKind)) or ""))
+  local T = C_TradeSkillUI
+  ns.Print(("  專業介面：C_TradeSkillUI %s、GetProfessions %s、GetSkillLineInfo %s"):format(
+    T and "有" or "無", GetProfessions and "有" or "無", GetSkillLineInfo and "有" or "無"))
 end
 
 -- ---------- 啟動 ----------
@@ -167,6 +203,11 @@ SlashCmdList.TIANBENG = function(msg)
   elseif msg == "sync" then
     if ns.Sync then ns.Sync.Hello() end
     ns.Print("已向公會要求同步")
+  elseif msg == "status" or msg == "s" then
+    ns.Status()
+  elseif msg == "scan" then
+    if ns.Recipes then ns.Recipes.ScanSkills(true); ns.Recipes.Scan() end
+    ns.Print("已重新讀取專業")
   elseif msg == "version" or msg == "v" then
     ns.Print("版本 " .. ns.VERSION .. (ns.IsForever and "（永恆版）" or ""))
   else
