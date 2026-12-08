@@ -48,7 +48,7 @@ function pageUrl(u) {
       if (list.length > KEEP_DAYS) list.splice(0, list.length - KEEP_DAYS);
       roster.push({
         key: m.key, name: m.name, player: entry.player || "", main: entry.main === true,
-        className: m.className, level: m.level,
+        className: m.className, classId: m.classId, raceId: m.raceId, raceName: m.raceName, realm: m.realm, level: m.level, itemLevel: m.itemLevel, lastLogin: m.lastLogin,
         profs: (m.professions || []).map((p) => ({ name: p.name, skill: p.skill, max: p.max, secondary: !!p.secondary })),
       });
       ok++;

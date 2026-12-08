@@ -66,7 +66,7 @@ function render(){
     const [cn,color]=cls(m), online = m.lastLogin && now-m.lastLogin<86400e3;
     return `<div class="card${m._isMain?"":" is-alt"}" style="--cc:${color}" data-key="${esc(m.key)}">
       <div class="avatar" style="background:${color}22;border-color:${color};color:${color}">${esc(cn.slice(0,1))}</div>
-      <div><div class="name" style="color:${color}">${esc(m.name)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
+      <div><div class="name" style="color:${color}">${esc(m.name)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${m._stale?` <span class="tag alt" title="MetaForge 暫時沒回應">上次資料</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
       <div class="meta">${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")}</div>
       <div class="meta"><span class="dot" style="background:${online?"var(--green)":"#555"}"></span>${ago(m.lastLogin)} · 裝等 ${m.itemLevel ?? "—"}</div></div>
       <div class="lv">${m.level ?? "?"}<div class="meta" style="text-align:right">級</div></div></div>`;
@@ -266,31 +266,64 @@ function readCache(){ try{ const v = JSON.parse(localStorage.getItem(CACHE_KEY))
 function writeCache(){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify({members, at: Date.now()})); }catch(e){} }
 function labelOf(url){ try{ return decodeURIComponent(new URL(url).pathname.split("/").pop()); }catch(e){ return url; } }
 
+// 抓單一成員：失敗自動重試一次
+async function fetchMember(entry){
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++){
+    try{
+      const r = await fetch("/api/member?u=" + encodeURIComponent(entry.url));
+      const j = await r.json();
+      if (!j.ok) throw new Error(j.error || ("HTTP " + r.status));
+      return Object.assign(j.member, { fetchedAt: j.fetchedAt });
+    }catch(e){ lastErr = e; await new Promise((ok)=>setTimeout(ok, 800)); }
+  }
+  throw lastErr;
+}
+function slugKey(url){ try{ const parts = decodeURIComponent(new URL(url).pathname).split("/").filter(Boolean); return parts.slice(-2).join("/"); }catch(e){ return ""; } }
+
 async function loadAll(){
   loading = true; $("#status").textContent = "正在從 MetaForge 讀取…"; $("#btnRefresh").disabled = true;
   let list;
   try{ const r = await fetch("/members.json", {cache:"no-store"}); list = await r.json(); }
   catch(e){ $("#status").textContent = "讀不到 members.json"; loading=false; $("#btnRefresh").disabled=false; render(); return; }
   try{ const h = await fetch("/data/history.json", {cache:"no-store"}); if (h.ok) history = await h.json(); }catch(e){}
+  let roster = { chars: [] };
+  try{ const r = await fetch("/data/roster.json", {cache:"no-store"}); if (r.ok) roster = await r.json(); }catch(e){}
+  // 上次成功的資料（這次抓不到時先顯示）
+  const prev = {};
+  for (const m of members.concat((readCache() || {}).members || [])) if (m && m.pageUrl && !prev[m.pageUrl]) prev[m.pageUrl] = m;
   const results = [], errs = [];
-  let i = 0, done = 0;
+  let i = 0, done = 0, stale = 0;
   const worker = async ()=>{
     while (i < list.length){
       const entry = list[i++];
+      const extra = { note: entry.note || "", player: entry.player || "", main: entry.main === true, pageUrl: entry.url };
       try{
-        const r = await fetch("/api/member?u=" + encodeURIComponent(entry.url));
-        const j = await r.json();
-        if (!j.ok) throw new Error(j.error || ("HTTP " + r.status));
-        results.push(Object.assign(j.member, { note: entry.note || "", player: entry.player || "", main: entry.main === true, pageUrl: entry.url, fetchedAt: j.fetchedAt }));
-      }catch(e){ errs.push({ url: entry.url, label: labelOf(entry.url), error: String(e.message || e) }); }
+        results.push(Object.assign(await fetchMember(entry), extra));
+      }catch(e){
+        const old = prev[entry.url];
+        const snap = (roster.chars || []).find((c)=>c.key === slugKey(entry.url));
+        if (old){
+          results.push(Object.assign({}, old, extra, { _stale: true })); stale++;
+        } else if (snap){
+          // 用每日快照的基本資料
+          const EN = {Warrior:1,Paladin:2,Hunter:3,Rogue:4,Priest:5,Shaman:7,Mage:8,Warlock:9,Druid:11};
+          results.push(Object.assign({ key: snap.key, name: snap.name, level: snap.level, className: snap.className, classId: snap.classId || EN[snap.className],
+            itemLevel: snap.itemLevel, lastLogin: snap.lastLogin, raceId: snap.raceId, raceName: snap.raceName, realm: snap.realm,
+            professions: (snap.profs||[]).map((p)=>({name:p.name, skill:p.skill, max:p.max, secondary:p.secondary})) }, extra, { _stale: true })); stale++;
+        } else {
+          errs.push({ url: entry.url, label: labelOf(entry.url), error: String(e.message || e) });
+        }
+      }
       done++; $("#status").textContent = `正在讀取 ${done}/${list.length}…`;
     }
   };
-  await Promise.all(Array.from({length: Math.min(4, list.length)}, worker));
+  await Promise.all(Array.from({length: Math.min(3, list.length)}, worker));
   members = results; failed = errs; loading = false; writeCache();
   renderExtras();
   $("#btnRefresh").disabled = false;
-  $("#status").textContent = `${new Date().toLocaleTimeString("zh-TW",{hour12:false,hour:"2-digit",minute:"2-digit"})} 更新 · 共 ${list.length} 位` + (errs.length ? `，${errs.length} 位讀取失敗` : "");
+  $("#status").textContent = `${new Date().toLocaleTimeString("zh-TW",{hour12:false,hour:"2-digit",minute:"2-digit"})} 更新 · 共 ${list.length} 位`
+    + (stale ? `，${stale} 位暫時讀不到、先顯示上次資料` : "") + (errs.length ? `，${errs.length} 位讀取失敗` : "");
   render();
 }
 
