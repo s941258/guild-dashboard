@@ -1,0 +1,40 @@
+-- 天崩助手：公會頻道播報（只由當事人自己的插件發出，不會重複）
+local ADDON, ns = ...
+local Announce = {}
+ns.Announce = Announce
+
+local GAP = 20          -- 兩則播報至少間隔 20 秒，避免洗頻
+local last = 0
+local queue = {}
+
+local function flush()
+  if #queue == 0 then return end
+  local wait = GAP - (ns.Now() - last)
+  if wait > 0 then C_Timer.After(wait + 0.1, flush); return end
+  local msg = table.remove(queue, 1)
+  if IsInGuild() then SendChatMessage(msg, "GUILD") end
+  last = ns.Now()
+  if #queue > 0 then C_Timer.After(GAP + 0.1, flush) end
+end
+
+local function say(msg)
+  if #queue >= 3 then return end
+  table.insert(queue, msg)
+  flush()
+end
+Announce._queue = queue
+
+ns.On("PLAYER_LEVEL_UP", function(level)
+  local s = ns.db.settings
+  level = tonumber(level)
+  if not s.announceLevel or not level then return end
+  if s.everyLevel or level % 10 == 0 then
+    say(("【天崩助手】恭喜 %s 升到 %d 級！"):format(UnitName("player"), level))
+  end
+end)
+
+function Announce.Recipe(prof, name)
+  if not ns.db.settings.announceRecipe or not name then return end
+  local p = prof and ("【" .. prof .. "】") or ""
+  say(("【天崩助手】%s 學會了 %s%s"):format(UnitName("player"), p, name))
+end

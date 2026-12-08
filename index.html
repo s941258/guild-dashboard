@@ -55,7 +55,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .help code{background:#0f0c09;padding:1px 5px;border-radius:4px;color:var(--text);word-break:break-all}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 .x{margin-left:auto}
-.c-explore{--cat:#4fc3d9}.c-level{--cat:#7bd16a}.c-trade{--cat:#e8b84a}
+.c-guild{--cat:#ff6b5b}.c-explore{--cat:#4fc3d9}.c-level{--cat:#7bd16a}.c-trade{--cat:#e8b84a}
 .tag.cat{color:var(--cat);border-color:var(--cat);background:color-mix(in srgb,var(--cat) 14%,transparent);font-weight:700;white-space:nowrap}
 .panel.addon{border-top:3px solid var(--cat)}
 .aicon{position:relative;flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--cat) 22%,#0f0c09);border:1px solid var(--cat);display:flex;align-items:center;justify-content:center}
@@ -122,8 +122,16 @@ a.btn{text-decoration:none;display:inline-block}
     <div class="panel"><h2>公會推薦插件</h2>
       <p class="help" style="margin:0">以下插件都支援魔獸世界：永恆。建議用 CurseForge App 安裝，會自動更新；手動安裝則把 zip 解壓縮到遊戲資料夾的 <code>Interface\AddOns</code>。<br>
       安全提醒：插件只會有 .lua、.toc、.xml 等文字檔與圖片，<b>看到 .exe 或安裝程式就是假的</b>，只從 CurseForge 官方頁面下載。</p>
-      <div class="row" style="margin-top:8px;gap:6px"><span class="tag cat c-explore">探索</span><span class="tag cat c-level">練等</span><span class="tag cat c-trade">交易</span></div></div>
+      <div class="row" style="margin-top:8px;gap:6px"><span class="tag cat c-guild">公會</span><span class="tag cat c-explore">探索</span><span class="tag cat c-level">練等</span><span class="tag cat c-trade">交易</span></div></div>
     <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+      <div class="panel addon c-guild"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap">
+        <span class="aicon" data-ch="天"></span>
+        <div style="flex:1;min-width:0"><h2 style="margin:0">天崩助手</h2><div class="meta">TianBeng · 0.1.0 · 公會自製</div></div>
+        <span class="tag cat">公會</span></div>
+        <div style="height:8px"></div>
+        <p style="margin:0 0 10px">公會專用：遊戲內委託單（請人做裝備、附魔）、專業名冊（誰會哪些配方）、升級與新配方播報。裝好後每個角色打開自己的專業視窗一次，輸入 /tb 開啟。</p>
+        <a class="btn" href="/downloads/TianBeng-0.1.0.zip" download>下載 zip</a>
+        <p class="help" style="margin:8px 0 0">測試版：有問題請先輸入 /console scriptErrors 1，截圖給會長。</p></div>
       <div class="panel addon c-explore"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="aicon" data-ch="地"><img src="https://media.forgecdn.net/avatars/thumbnails/2134/94/256/256/639280783918675541.png" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><div style="flex:1;min-width:0"><h2 style="margin:0">地圖搜尋</h2><div class="meta">EzWoW - Map Finder</div></div><span class="tag cat">探索</span></div>
         <div style="height:8px"></div>
         <p style="margin:0 0 10px">在世界地圖上用名字搜尋怪物、稀有菁英、可馴服野獸、NPC、採集點、任務和物品，不用連網。還有稀有怪提醒、城鎮 NPC 圖示，以及草藥、採礦輔助。</p>

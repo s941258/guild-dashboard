@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: |cffe8b84a天崩助手|r
+## Notes: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、升級播報
+## Notes-zhTW: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、升級播報
+## Author: 天崩開局穿越整頓聯盟
+## Version: 0.1.0
+## SavedVariables: TianBengDB
+## IconTexture: Interface\Icons\INV_Misc_Book_09
+
+Core.lua
+Comm.lua
+Orders.lua
+Recipes.lua
+Sync.lua
+Announce.lua
+UI.lua
