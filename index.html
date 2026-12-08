@@ -55,7 +55,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .help code{background:#0f0c09;padding:1px 5px;border-radius:4px;color:var(--text);word-break:break-all}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000;border:1px solid var(--gold);padding:10px 16px;border-radius:8px;display:none;z-index:9;max-width:90vw}
 .x{margin-left:auto}
-.c-guild{--cat:#ff6b5b}.c-explore{--cat:#4fc3d9}.c-level{--cat:#7bd16a}.c-trade{--cat:#e8b84a}
+.c-guild{--cat:#ff6b5b}.c-explore{--cat:#4fc3d9}.c-pvp{--cat:#d97be0}.c-level{--cat:#7bd16a}.c-trade{--cat:#e8b84a}
 .tag.cat{color:var(--cat);border-color:var(--cat);background:color-mix(in srgb,var(--cat) 14%,transparent);font-weight:700;white-space:nowrap}
 .panel.addon{border-top:3px solid var(--cat)}
 .aicon{position:relative;flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--cat) 22%,#0f0c09);border:1px solid var(--cat);display:flex;align-items:center;justify-content:center}
@@ -122,7 +122,7 @@ a.btn{text-decoration:none;display:inline-block}
     <div class="panel"><h2>公會推薦插件</h2>
       <p class="help" style="margin:0">以下插件都支援魔獸世界：永恆。建議用 CurseForge App 安裝，會自動更新；手動安裝則把 zip 解壓縮到遊戲資料夾的 <code>Interface\AddOns</code>。<br>
       安全提醒：插件只會有 .lua、.toc、.xml 等文字檔與圖片，<b>看到 .exe 或安裝程式就是假的</b>，只從 CurseForge 官方頁面下載。</p>
-      <div class="row" style="margin-top:8px;gap:6px"><span class="tag cat c-guild">公會</span><span class="tag cat c-explore">探索</span><span class="tag cat c-level">練等</span><span class="tag cat c-trade">交易</span></div></div>
+      <div class="row" style="margin-top:8px;gap:6px"><span class="tag cat c-guild">公會</span><span class="tag cat c-explore">探索</span><span class="tag cat c-level">練等</span><span class="tag cat c-pvp">PvP</span><span class="tag cat c-trade">交易</span></div></div>
     <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
       <div class="panel addon c-guild"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap">
         <span class="aicon" data-ch="天"></span>
@@ -148,6 +148,10 @@ a.btn{text-decoration:none;display:inline-block}
         <div style="height:8px"></div>
         <p style="margin:0 0 10px">依等級推薦副本，附任務鏈和首領掉落；還有天賦模擬器、各等級技能、訓練師與採集點地圖標記、自動接交任務、自動賣灰色物品。輸入 /wh 開啟。</p>
         <a class="btn" href="https://www.curseforge.com/wow/addons/wow-handbook" target="_blank" rel="noopener">到 CurseForge 下載</a></div>
+      <div class="panel addon c-pvp"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="aicon" data-ch="敵"><img src="https://media.forgecdn.net/avatars/thumbnails/2055/568/256/256/639253616856298290.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><div style="flex:1;min-width:0"><h2 style="margin:0">敵對玩家偵測</h2><div class="meta">Spy (Forever)</div></div><span class="tag cat">PvP</span></div>
+        <div style="height:8px"></div>
+        <p style="margin:0 0 10px">偵測附近的敵對陣營玩家並用音效或警告提醒你，有「附近玩家」「必殺名單」「忽略名單」，還有記錄勝敗的統計視窗。PvP 伺服器練等時特別實用。</p>
+        <a class="btn" href="https://www.curseforge.com/wow/addons/spy-forever" target="_blank" rel="noopener">到 CurseForge 下載</a></div>
       <div class="panel addon c-trade"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="aicon" data-ch="拍"><img src="https://media.forgecdn.net/avatars/thumbnails/1403/232/256/256/638909541952729618.png" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><div style="flex:1;min-width:0"><h2 style="margin:0">拍賣場助手</h2><div class="meta">Auctionator</div></div><span class="tag cat">交易</span></div>
         <div style="height:8px"></div>
         <p style="margin:0 0 10px">讓拍賣場更好用：快速搜尋、記錄物品行情、一鍵依市價上架。一般玩家用這個就夠了。</p>
