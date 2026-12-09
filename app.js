@@ -82,7 +82,7 @@ function showDetail(k){
   const trees = Object.entries(m.trees||{}).map(([k,v])=>`${esc(k)} ${v}`).join(" / ");
   const tal = (m.talents||[]).map((x)=>`<span class="tag">${esc(x.name)} ${x.rank}</span>`).join("");
   const kv = (pairs)=>`<div class="grid2">${pairs.filter(p=>p[1]!==undefined&&p[1]!==null).map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join("")}</div>`;
-  const prof = (m.professions||[]).map((p)=>`<tr><td>${esc(p.name)}${p.secondary?' <span class="meta">（次要）</span>':""}</td><td><div class="track" style="background:#0f0c09;height:8px;border-radius:4px;margin-top:7px"><div style="width:${p.max?p.skill/p.max*100:0}%;height:100%;background:var(--gold);border-radius:4px"></div></div></td><td class="n">${p.skill}/${p.max}</td></tr>`).join("");
+  const prof = (m.professions||[]).map((p)=>`<tr><td>${esc(p.name)}${p.secondary?' <span class="meta">（次要）</span>':""}</td><td>${profBar(p.skill, p.max)}</td><td class="n">${p.skill}/${p.max}</td></tr>`).join("");
   const rep = (m.reputations||[]).map((r)=>`<tr><td>${esc(r.name)}</td><td>${esc(STANDING[r.standing]||r.standing)}</td><td class="n">${r.value}/${r.max}</td></tr>`).join("");
   const pvp = m.pvp ? kv([["榮譽擊殺",m.pvp.honorableKills],["軍階",m.pvp.rank]]) + (m.pvp.maps||[]).map((x)=>`<div class="meta">${esc(x.name)}：${x.played} 場，勝 ${x.won}、敗 ${x.lost}</div>`).join("") : "";
   const ach = m.achievements ? (m.achievements.recent||[]).map((a)=>`<tr><td>${esc(a.name)}</td><td class="n">${a.at?new Date(a.at).toLocaleDateString("zh-TW"):""}</td></tr>`).join("") : "";
@@ -144,6 +144,12 @@ async function loadOrders(){
     + '<p class="help">在 LINE 群組打「!說明」查看所有指令。</p>';
 }
 
+// 專業長條：全部以同一把尺（最高上限 300）計算，淡色底條標出目前階段上限
+const PROF_CAP = 300;
+const profBar = (skill, max)=>{
+  const cap = Math.max(PROF_CAP, max||0), pct = (v)=>Math.max(0, Math.min(100, (v||0)/cap*100));
+  return `<div class="mini" title="${esc(skill)}/${esc(max)}（最高 ${cap}）"><div class="tier" style="width:${pct(max)}%"></div><div class="fill" style="width:${pct(skill)}%"></div></div>`;
+};
 // ===== 專業技能名冊 =====
 const SECONDARY = new Set(["烹飪","急救","釣魚","Cooking","First Aid","Fishing"]);
 function renderProfs(){
@@ -154,7 +160,7 @@ function renderProfs(){
   $("#profsBody").innerHTML = names.length ? names.map((n)=>{
     const rows = by[n].rows.sort((a,b)=>(b.p.skill||0)-(a.p.skill||0));
     return `<div class="panel"><h2>${esc(n)}${by[n].sec?' <span class="meta">次要技能</span>':""} <span class="meta">· ${rows.length} 人</span></h2>
-      <table>${rows.map(({m,p})=>`<tr><td>${nameCell(m)}</td><td style="width:40%"><div class="mini"><div style="width:${p.max?Math.min(100,p.skill/p.max*100):0}%"></div></div></td><td class="n">${p.skill}/${p.max}</td></tr>`).join("")}</table></div>`;
+      <table>${rows.map(({m,p})=>`<tr><td>${nameCell(m)}</td><td style="width:40%">${profBar(p.skill, p.max)}</td><td class="n">${p.skill}/${p.max}</td></tr>`).join("")}</table></div>`;
   }).join("") : '<div class="empty">還沒有成員資料</div>';
 }
 
