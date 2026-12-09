@@ -125,11 +125,12 @@ function render(){
     const lvl = (m)=>-(m.level||0); const mainOf = {}; for (const m of members) if (m._isMain) mainOf[m._player] = m;
     list.sort((a,b)=>{ const ma=mainOf[a._player], mb=mainOf[b._player]; if (ma!==mb) return lvl(ma)-lvl(mb) || (ma.name<mb.name?-1:1); if (a._isMain!==b._isMain) return a._isMain?-1:1; return lvl(a)-lvl(b); });
   } else list.sort(cmp);
+  list.sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)); // 會長置頂（穩定排序，其餘順序不變）
   $("#cards").innerHTML = list.length ? list.map((m)=>{
     const [cn,color]=cls(m), online = m.lastLogin && now-m.lastLogin<86400e3;
-    return `<div class="card${m._isMain?"":" is-alt"}${cardGlow(m)}" style="--cc:${color}" data-key="${esc(m.key)}">${(awards[m.key]||[]).some((a)=>a.title==="升級王")?`<div class="ribbon">MVP</div>`:""}
+    return `<div class="card${m._isMain?"":" is-alt"}${cardGlow(m)}${m.titleStyle?" aura-"+esc(m.titleStyle):""}" style="--cc:${color}" data-key="${esc(m.key)}">${(awards[m.key]||[]).some((a)=>a.title==="升級王")?`<div class="ribbon">MVP</div>`:""}
       <div class="avatar" style="background:${color}22;border-color:${color};color:${color}">${esc(cn.slice(0,1))}</div>
-      <div><div class="name" style="color:${color}">${esc(m.name)}${awardBadges(m)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${m._stale?` <span class="tag alt" title="MetaForge 暫時沒回應">上次資料</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
+      <div><div class="name" style="color:${color}">${esc(m.name)}${m.title?` <span class="ctitle t-${esc(m.titleStyle||"gold")}" title="公會會長">${m.titleStyle==="thunder"?"⚡":"★"} ${esc(m.title)}</span>`:""}${awardBadges(m)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${m._stale?` <span class="tag alt" title="MetaForge 暫時沒回應">上次資料</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
       <div class="meta">${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")}</div>
       <div class="meta"><span class="dot" style="background:${online?"var(--green)":"#555"}"></span>${ago(m.lastLogin)} · 裝等 ${m.itemLevel ?? "—"}</div></div>
       <div class="lv">${m.level ?? "?"}<div class="meta" style="text-align:right">級</div></div></div>`;
@@ -366,7 +367,7 @@ async function loadAll(){
   const worker = async ()=>{
     while (i < list.length){
       const entry = list[i++];
-      const extra = { note: entry.note || "", player: entry.player || "", main: entry.main === true, pageUrl: entry.url };
+      const extra = { note: entry.note || "", player: entry.player || "", main: entry.main === true, pageUrl: entry.url, title: entry.title || "", titleStyle: entry.titleStyle || "", pin: entry.pin === true };
       try{
         results.push(Object.assign(await fetchMember(entry), extra));
       }catch(e){

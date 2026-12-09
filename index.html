@@ -88,6 +88,15 @@ a.btn.primary{background:linear-gradient(#8a2a22,#5e1a15);border-color:#c0473c;c
 .honor-desc{font-size:12px;color:var(--muted)}
 .honor-names{margin-top:3px;font-size:14px}
 @media (prefers-reduced-motion:reduce){.award::after,.a-fire,.card.glow-king,.honor-icon{animation:none!important}}
+.ctitle{display:inline-block;vertical-align:middle;font-size:12px;font-weight:900;letter-spacing:1px;border-radius:6px;padding:2px 9px;margin:2px 0 2px 4px;white-space:nowrap;position:relative;overflow:hidden}
+.t-thunder{color:#f3e8ff;background:linear-gradient(120deg,#12001f,#3b0a6b 35%,#7a2cff 50%,#3b0a6b 65%,#12001f);background-size:250% 100%;border:1px solid #b78bff;
+  text-shadow:0 0 6px #c79bff,0 0 12px #7a2cff;box-shadow:0 0 12px rgba(150,90,255,.8),inset 0 0 8px rgba(190,140,255,.4);animation:storm 3.2s linear infinite,zap 4.5s steps(1) infinite}
+@keyframes storm{0%{background-position:0% 0}100%{background-position:250% 0}}
+@keyframes zap{0%,100%{filter:none}71%{filter:brightness(2.2) saturate(1.4)}72%{filter:none}74%{filter:brightness(1.8)}75%{filter:none}}
+.card.aura-thunder{border-color:#9b6bff;background:radial-gradient(ellipse at top left,rgba(122,44,255,.22),transparent 60%),var(--panel);animation:auraT 4.5s ease-in-out infinite}
+@keyframes auraT{0%,100%{box-shadow:0 0 14px rgba(122,44,255,.45),inset 0 0 14px rgba(122,44,255,.12)}50%{box-shadow:0 0 30px rgba(160,100,255,.8),inset 0 0 22px rgba(160,100,255,.22)}71%{box-shadow:0 0 48px rgba(220,190,255,1),inset 0 0 30px rgba(220,190,255,.4)}72%{box-shadow:0 0 18px rgba(122,44,255,.5)}}
+.card.aura-thunder::before{content:"⚡";position:absolute;right:56px;top:-6px;font-size:44px;opacity:.13;transform:rotate(12deg);pointer-events:none;animation:zap 4.5s steps(1) infinite}
+@media (prefers-reduced-motion:reduce){.t-thunder,.card.aura-thunder,.card.aura-thunder::before{animation:none!important}}
 .c-guild{--cat:#ff6b5b}.c-explore{--cat:#4fc3d9}.c-pvp{--cat:#d97be0}.c-ui{--cat:#a9b8c9}.c-level{--cat:#7bd16a}.c-trade{--cat:#e8b84a}
 .tag.cat{color:var(--cat);border-color:var(--cat);background:color-mix(in srgb,var(--cat) 14%,transparent);font-weight:700;white-space:nowrap}
 .panel.addon{border-top:3px solid var(--cat)}
