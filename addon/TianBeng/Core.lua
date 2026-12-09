@@ -1,6 +1,6 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.1.2"
+ns.VERSION = "0.1.3"
 ns.PREFIX = "TianBeng"
 ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 
@@ -151,10 +151,16 @@ ns.On("GUILD_ROSTER_UPDATE", function()
   local roster = {}
   local total = (GetNumGuildMembers and GetNumGuildMembers()) or 0
   for i = 1, total do
-    local name, rankName, rankIndex, level, classDisplay, _, _, _, online, _, classFile = GetGuildRosterInfo(i)
+    local name, rankName, rankIndex, level, classDisplay, _, note, officerNote, online, _, classFile = GetGuildRosterInfo(i)
     local full = ns.Full(name)
     if full then
-      roster[full] = { rank = rankName, rankIndex = rankIndex, level = level, class = classDisplay, classFile = classFile, online = online and true or false }
+      local lastOnline
+      if GetGuildRosterLastOnline and not online then
+        local y, mo, d, h = GetGuildRosterLastOnline(i)
+        if y then lastOnline = { y or 0, mo or 0, d or 0, h or 0 } end
+      end
+      roster[full] = { rank = rankName, rankIndex = rankIndex, level = level, class = classDisplay, classFile = classFile, online = online and true or false,
+        note = note, officerNote = officerNote, lastOnline = lastOnline, order = i }
     end
   end
   ns.roster = roster
@@ -198,6 +204,34 @@ function ns.Migrate()
     if o.asg then o.asg = ns.Canon(o.asg) or o.asg end
     if o.tgt then o.tgt = ns.Canon(o.tgt) or o.tgt end
   end
+end
+
+-- ---------- 匯出公會名單（給網站核對用） ----------
+local function lastText(r)
+  if r.online then return "在線" end
+  local t = r.lastOnline
+  if not t then return "" end
+  local y, mo, d, h = t[1], t[2], t[3], t[4]
+  if y > 0 then return y .. " 年前" end
+  if mo > 0 then return mo .. " 個月前" end
+  if d > 0 then return d .. " 天前" end
+  return (h > 0 and h or 1) .. " 小時內"
+end
+function ns.ExportRoster()
+  local list = {}
+  for name, r in pairs(ns.roster) do table.insert(list, { name = name, r = r }) end
+  table.sort(list, function(a, b)
+    if (a.r.rankIndex or 99) ~= (b.r.rankIndex or 99) then return (a.r.rankIndex or 99) < (b.r.rankIndex or 99) end
+    return a.name < b.name
+  end)
+  local clean = function(v) return (tostring(v or ""):gsub("[\t\r\n|]", " ")) end
+  local lines = { "天崩助手公會名單 v" .. ns.VERSION .. "　匯出時間 " .. date("%Y-%m-%d %H:%M") .. "　共 " .. #list .. " 人",
+    "名字\t階級\t等級\t職業\t最後上線\t公會備註\t幹部備註" }
+  for _, e in ipairs(list) do
+    local r = e.r
+    table.insert(lines, table.concat({ clean(e.name), clean(r.rank), clean(r.level), clean(r.class), clean(lastText(r)), clean(r.note), clean(r.officerNote) }, "\t"))
+  end
+  return table.concat(lines, "\n"), #list
 end
 
 -- ---------- 診斷 ----------
@@ -256,6 +290,8 @@ SlashCmdList.TIANBENG = function(msg)
     ns.Print("已向公會要求同步")
   elseif msg == "status" or msg == "s" then
     ns.Status()
+  elseif msg == "export" or msg == "匯出" then
+    if ns.UI and ns.UI.ShowExport then ns.UI.ShowExport() end
   elseif msg == "scan" then
     if ns.Recipes then ns.Recipes.ScanSkills(true); ns.Recipes.Scan() end
     ns.Print("已重新讀取專業")

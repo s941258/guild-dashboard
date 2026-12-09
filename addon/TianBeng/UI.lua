@@ -293,6 +293,9 @@ local function buildSettings(pane)
   pane.info = Label(pane, "small", { 0.66, 0.6, 0.49 })
   pane.info:SetPoint("BOTTOMLEFT", 4, 8); pane.info:SetPoint("RIGHT", pane, "RIGHT", -4, 0)
   pane.info:SetWordWrap(true)
+  local exp = Button(pane, "匯出公會名單", 110, 22)
+  exp:SetPoint("BOTTOMRIGHT", -100, 40)
+  exp:SetScript("OnClick", function() UI.ShowExport() end)
   local sync = Button(pane, "立即同步", 90, 22)
   sync:SetPoint("BOTTOMRIGHT", -4, 40)
   sync:SetScript("OnClick", function() ns.Sync.Hello(); ns.Print("已向公會要求同步") end)
@@ -303,7 +306,7 @@ local function refreshSettings(pane)
   pane.mm:SetChecked(not ns.db.settings.minimap.hide)
   local n = 0
   for _ in pairs(ns.db.recipes) do n = n + 1 end
-  pane.info:SetText(("版本 %s%s · 已知 %d 位成員的專業資料\n幹部（可刪除他人委託）：公會階級第 %d 階以上\n指令：/tb 開關視窗　/tb sync 同步　/tb debug 除錯訊息"):format(
+  pane.info:SetText(("版本 %s%s · 已知 %d 位成員的專業資料\n幹部（可刪除他人委託）：公會階級第 %d 階以上\n指令：/tb 開關視窗　/tb export 匯出公會名單　/tb sync 同步　/tb status 診斷"):format(
     ns.VERSION, ns.IsForever and "（永恆版）" or "", n, (ns.db.settings.officerRank or 1) + 1))
 end
 
@@ -351,6 +354,50 @@ function UI.Refresh()
     tabs[t[1]]:SetEnabled(not on)
     if on then t[4](panes[t[1]]) end
   end
+end
+
+-- ---------- 匯出公會名單視窗 ----------
+local exportFrame
+function UI.ShowExport()
+  ns.RequestRoster()
+  if not exportFrame then
+    local f = CreateFrame("Frame", "TianBengExportFrame", UIParent, "BasicFrameTemplateWithInset")
+    f:SetSize(560, 420); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
+    f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    tinsert(UISpecialFrames, "TianBengExportFrame")
+    local title = f.TitleText or Label(f)
+    if not f.TitleText then title:SetPoint("TOP", 0, -5) end
+    title:SetText(GOLD .. "匯出公會名單|r")
+    local tip = Label(f, "small", { 0.66, 0.6, 0.49 })
+    tip:SetPoint("TOPLEFT", 14, -32); tip:SetPoint("RIGHT", f, "RIGHT", -14, 0)
+    tip:SetText("按 Ctrl+A 全選、Ctrl+C 複製，貼給 Claude 核對網站名單。（離線成員也會列出）")
+    local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 14, -54); scroll:SetPoint("BOTTOMRIGHT", -34, 40)
+    local box = CreateFrame("EditBox", nil, scroll)
+    box:SetMultiLine(true); box:SetAutoFocus(false); box:SetFontObject("ChatFontNormal")
+    box:SetWidth(500); box:SetMaxLetters(0)
+    box:SetScript("OnEscapePressed", function(self) self:ClearFocus(); f:Hide() end)
+    box:SetScript("OnTextChanged", function(self, user) if user then self:SetText(f.text or "") ; self:HighlightText() end end)
+    scroll:SetScrollChild(box)
+    local again = Button(f, "重新整理", 90, 22); again:SetPoint("BOTTOMRIGHT", -14, 12)
+    again:SetScript("OnClick", function() ns.RequestRoster(); C_Timer.After(1, UI.FillExport) end)
+    local sel = Button(f, "全選", 70, 22); sel:SetPoint("RIGHT", again, "LEFT", -6, 0)
+    sel:SetScript("OnClick", function() box:SetFocus(); box:HighlightText() end)
+    f.box = box
+    exportFrame = f
+  end
+  exportFrame:Show()
+  UI.FillExport()
+  C_Timer.After(1.5, UI.FillExport) -- 公會名單剛更新時再填一次
+end
+function UI.FillExport()
+  if not exportFrame or not exportFrame:IsShown() then return end
+  local text, n = ns.ExportRoster()
+  exportFrame.text = text
+  exportFrame.box:SetText(text)
+  exportFrame.box:SetFocus()
+  exportFrame.box:HighlightText()
 end
 
 function UI.Toggle()
