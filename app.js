@@ -160,7 +160,7 @@ function renderProfs(){
   $("#profsBody").innerHTML = names.length ? names.map((n)=>{
     const rows = by[n].rows.sort((a,b)=>(b.p.skill||0)-(a.p.skill||0));
     return `<div class="panel"><h2>${esc(n)}${by[n].sec?' <span class="meta">次要技能</span>':""} <span class="meta">· ${rows.length} 人</span></h2>
-      <table>${rows.map(({m,p})=>`<tr><td>${nameCell(m)}</td><td style="width:40%">${profBar(p.skill, p.max)}</td><td class="n">${p.skill}/${p.max}</td></tr>`).join("")}</table></div>`;
+      <table class="ptable"><colgroup><col class="c-name"><col><col class="c-num"></colgroup>${rows.map(({m,p})=>`<tr><td class="pname">${nameCell(m)}</td><td>${profBar(p.skill, p.max)}</td><td class="n">${p.skill}/${p.max}</td></tr>`).join("")}</table></div>`;
   }).join("") : '<div class="empty">還沒有成員資料</div>';
 }
 
