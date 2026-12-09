@@ -20,6 +20,9 @@ local lastSent = 0
 local lastAnnouncedFoe = {}
 local inDuel = false
 Alarm.last = nil           -- 最後收到的警報（給 /tb go 用）
+Alarm.practiceUntil = 0    -- 練習模式：怪物也算敵人（10 分鐘後自動關閉）
+local function practicing() return ns.Now() < (Alarm.practiceUntil or 0) end
+Alarm.Practicing = practicing
 
 
 -- ---------- 位置 ----------
@@ -77,7 +80,7 @@ end
 
 local function foeText(f)
   local lv = f.level and (f.level == "??" and "??" or (f.level .. " 級")) or "等級不明"
-  return ("%s（%s %s）"):format(ns.Short(f.name), f.class or "?", lv)
+  return ("%s（%s %s）"):format(ns.Short(f.name), f.class or (practicing() and "怪物" or "?"), lv)
 end
 
 -- ---------- 送出 ----------
@@ -89,11 +92,12 @@ local function send(kind, list)
   for i, f in ipairs(list) do if i <= 4 then names[i] = foeText(f) end end
   if #list > 4 then names[#names + 1] = ("等 %d 人"):format(#list) end
   local who = table.concat(names, "、")
+  local tag = practicing() and "【練習】" or ""
   local msg
   if kind == "attack" then
-    msg = ("【天崩警報】%s 在 %s%s 遭聯盟攻擊：%s"):format(me, place, coordText(x, y), who)
+    msg = (tag .. "【天崩警報】%s 在 %s%s 遭聯盟攻擊：%s"):format(me, place, coordText(x, y), who)
   elseif kind == "death" then
-    msg = ("【天崩警報】%s 在 %s%s 陣亡，兇手：%s"):format(me, place, coordText(x, y), who ~= "" and who or "不明")
+    msg = (tag .. "【天崩警報】%s 在 %s%s 陣亡，兇手：%s"):format(me, place, coordText(x, y), who ~= "" and who or "不明")
   else
     msg = ("【天崩求救】%s 在 %s%s 發現敵人，請求支援！"):format(me, place, coordText(x, y))
   end
@@ -101,7 +105,7 @@ local function send(kind, list)
   ns.Comm.Send("AL", { kind, mapID, x and ("%.1f"):format(x) or "", y and ("%.1f"):format(y) or "", place, who, msg })
   if kind == "sos" then
     ns.PostToGuild(msg) -- /tb sos 是玩家親手輸入的指令，可以直接發
-  elseif ns.UI and ns.UI.OfferPost then
+  elseif ns.UI and ns.UI.OfferPost and not practicing() then
     ns.UI.OfferPost(msg)
   end
   lastSent = ns.Now()
@@ -151,7 +155,14 @@ local function isEnemyPlayer(u)
   local ok, exists = pcall(UnitExists, u)
   if not ok or not exists then return false end
   local okP, isPlayer = pcall(UnitIsPlayer, u)
-  if not okP or not isPlayer then return false end
+  if not okP or not isPlayer then
+    -- 練習模式：會攻擊你的怪物也算
+    if practicing() then
+      local okA, canAttack = pcall(UnitCanAttack, "player", u)
+      return okA and canAttack and true or false
+    end
+    return false
+  end
   local okE, enemy = pcall(UnitIsEnemy, "player", u)
   if okE and enemy == false then return false end
   local mine, theirs = UnitFactionGroup("player"), UnitFactionGroup(u)
@@ -263,4 +274,15 @@ function Alarm.SOS()
   local msg = send("sos", {})
   if not ns.db.settings.alarmSend then ns.Print("（公會頻道播報已關閉，只通知有裝插件的成員）") end
   return msg
+end
+
+function Alarm.Practice(on)
+  if on == false or (on == nil and practicing()) then
+    Alarm.practiceUntil = 0
+    ns.Print("練習模式已關閉。")
+  else
+    Alarm.practiceUntil = ns.Now() + 600
+    foes, fight, lastAnnouncedFoe, lastSent = {}, nil, {}, 0
+    ns.Print("|cffffd100練習模式開啟 10 分鐘|r：會攻擊你的怪物也算敵人，訊息會標【練習】，不會跳出「發到公會頻道」。輸入 /tb practice 可提前關閉。")
+  end
 end
