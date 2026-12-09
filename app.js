@@ -30,8 +30,60 @@ function tagPlayers(){
   return Object.keys(groups).length;
 }
 
+// ===== 稱號：把排行榜結果直接掛在成員卡片上 =====
+const AWARD_STYLE = { 升級王:"a-gold", 裝等暴漲:"a-purple", 衝刺中:"a-green", 新血:"a-blue", 公會最高等:"a-gold", 專業大師:"a-teal" };
+let awards = {}, awardList = [];
+function computeAwards(){
+  awards = {}; awardList = [];
+  const give = (m, title, detail)=>{ (awards[m.key] = awards[m.key] || []).push({ title, detail }); awardList.push({ m, title, detail }); };
+  if (!members.length) return;
+  const cutoff = taipeiDate(new Date(Date.now() - 7*86400e3));
+  const newSince = taipeiDate(new Date(Date.now() - 6*86400e3));
+  let earliest = null;
+  for (const rows of Object.values((history && history.chars) || {})) if (rows.length && (!earliest || rows[0].d < earliest)) earliest = rows[0].d;
+  const g = [];
+  for (const m of members){
+    const s = seriesOf(m);
+    if (s.length < 2) { g.push({ m, dLv: 0, dIl: 0, first: s[0] && s[0].d }); continue; }
+    let base = null; for (const r of s) if (r.d <= cutoff) base = r;
+    if (!base) base = s[0];
+    const cur = s[s.length-1];
+    g.push({ m, dLv: (cur.lv||0)-(base.lv||0), dIl: +(((cur.il||0)-(base.il||0)).toFixed(1)), first: s[0].d });
+  }
+  const top = (key, min)=>{ const best = Math.max(...g.map((x)=>x[key])); return best >= min ? g.filter((x)=>x[key] === best) : []; };
+  const kings = top("dLv", 1);
+  for (const x of kings) give(x.m, "升級王", `本週 +${x.dLv} 級`);
+  for (const x of top("dIl", 1)) give(x.m, "裝等暴漲", `本週裝等 +${x.dIl}`);
+  for (const x of g) if (x.dLv >= 5 && !kings.includes(x)) give(x.m, "衝刺中", `本週 +${x.dLv} 級`);
+  // 新血：網站開始記錄兩天後才出現、且是最近 7 天加入的
+  if (earliest){
+    const e2 = taipeiDate(new Date(Date.parse(earliest) + 2*86400e3));
+    for (const x of g) if (x.first && x.first >= newSince && x.first > e2) give(x.m, "新血", "");
+  }
+  const maxLv = Math.max(...members.map((m)=>m.level||0));
+  for (const m of members) if (m.level === maxLv && maxLv > 0) give(m, "公會最高等", `${maxLv} 級`);
+  let best = 0, bestList = [];
+  for (const m of members) for (const p of m.professions||[]){
+    if (p.secondary) continue;
+    if ((p.skill||0) > best){ best = p.skill; bestList = [{ m, p }]; }
+    else if (p.skill === best && best > 0) bestList.push({ m, p });
+  }
+  for (const { m, p } of bestList) give(m, "專業大師", `${p.name} ${p.skill}`);
+}
+const awardBadges = (m)=>(awards[m.key]||[]).map((a)=>` <span class="award ${AWARD_STYLE[a.title]||""}" title="${esc(a.detail||"最近加入")}">${esc(a.title)}</span>`).join("");
+function renderHonors(){
+  const box = $("#honors"); if (!box) return;
+  if (!awardList.length){ box.innerHTML = ""; return; }
+  const order = ["升級王","裝等暴漲","衝刺中","公會最高等","專業大師","新血"];
+  const byTitle = {};
+  for (const a of awardList) (byTitle[a.title] = byTitle[a.title] || []).push(a);
+  box.innerHTML = `<div class="panel honors"><h2>本週表揚</h2><div class="honor-grid">${order.filter((t)=>byTitle[t]).map((t)=>
+    `<div class="honor"><span class="award ${AWARD_STYLE[t]}">${esc(t)}</span><div>${byTitle[t].map((a)=>`<span class="link" data-open="${esc(a.m.key)}" style="color:${cls(a.m)[1]}">${esc(a.m.name)}</span>${a.detail?`<span class="meta">（${esc(a.detail)}）</span>`:""}`).join("、")}</div></div>`).join("")}</div></div>`;
+}
+
 function render(){
   const players = tagPlayers(), now = Date.now();
+  computeAwards(); renderHonors();
   const mainsOnly = $("#fMain").value === "main";
   const base = mainsOnly ? members.filter((m)=>m._isMain) : members;
   const n = members.length;
@@ -66,7 +118,7 @@ function render(){
     const [cn,color]=cls(m), online = m.lastLogin && now-m.lastLogin<86400e3;
     return `<div class="card${m._isMain?"":" is-alt"}" style="--cc:${color}" data-key="${esc(m.key)}">
       <div class="avatar" style="background:${color}22;border-color:${color};color:${color}">${esc(cn.slice(0,1))}</div>
-      <div><div class="name" style="color:${color}">${esc(m.name)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${m._stale?` <span class="tag alt" title="MetaForge 暫時沒回應">上次資料</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
+      <div><div class="name" style="color:${color}">${esc(m.name)}${awardBadges(m)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${m._stale?` <span class="tag alt" title="MetaForge 暫時沒回應">上次資料</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
       <div class="meta">${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")}</div>
       <div class="meta"><span class="dot" style="background:${online?"var(--green)":"#555"}"></span>${ago(m.lastLogin)} · 裝等 ${m.itemLevel ?? "—"}</div></div>
       <div class="lv">${m.level ?? "?"}<div class="meta" style="text-align:right">級</div></div></div>`;

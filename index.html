@@ -59,6 +59,10 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 a.btn.primary{background:linear-gradient(#8a2a22,#5e1a15);border-color:#c0473c;color:#fff;font-weight:700}
 .beta{display:inline-block;vertical-align:middle;font-size:12px;font-weight:700;color:#1a1208;background:#f0b429;border-radius:20px;padding:1px 8px;margin-left:4px}
 .betanote{font-size:13px;color:#f0c674;background:rgba(240,180,41,.1);border:1px dashed rgba(240,180,41,.6);border-radius:8px;padding:8px 10px;margin:0 0 10px}
+.award{display:inline-block;vertical-align:middle;font-size:11px;font-weight:700;border-radius:20px;padding:1px 7px;margin-left:4px;border:1px solid}
+.a-gold{color:#ffd76a;border-color:#ffd76a;background:rgba(255,215,106,.14)}.a-purple{color:#c4a6ff;border-color:#c4a6ff;background:rgba(196,166,255,.14)}
+.a-green{color:#7bd16a;border-color:#7bd16a;background:rgba(123,209,106,.14)}.a-blue{color:#6cc4ff;border-color:#6cc4ff;background:rgba(108,196,255,.14)}.a-teal{color:#4fd1c5;border-color:#4fd1c5;background:rgba(79,209,197,.14)}
+.honors{border-color:rgba(255,215,106,.45)}.honor-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px 16px}.honor{display:flex;gap:8px;align-items:baseline}.honor .award{margin-left:0;flex:none}
 .c-guild{--cat:#ff6b5b}.c-explore{--cat:#4fc3d9}.c-pvp{--cat:#d97be0}.c-ui{--cat:#a9b8c9}.c-level{--cat:#7bd16a}.c-trade{--cat:#e8b84a}
 .tag.cat{color:var(--cat);border-color:var(--cat);background:color-mix(in srgb,var(--cat) 14%,transparent);font-weight:700;white-space:nowrap}
 .panel.addon{border-top:3px solid var(--cat)}
@@ -119,6 +123,7 @@ a.btn{text-decoration:none;display:inline-block}
       <option value="name">依名稱</option>
     </select>
   </div>
+  <section id="honors"></section>
   <section id="errors"></section>
   <section class="cards" id="cards"></section>
   </div>
