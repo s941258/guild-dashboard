@@ -1,6 +1,6 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.1.6"
+ns.VERSION = "0.1.7"
 ns.PREFIX = "TianBeng"
 ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 
@@ -323,6 +323,8 @@ SlashCmdList.TIANBENG = function(msg)
     if ns.Alarm then ns.Alarm.SOS() end
   elseif msg == "practice" or msg == "練習" then
     if ns.Alarm then ns.Alarm.Practice() end
+  elseif msg == "post" or msg == "發" then
+    if ns.Alarm then ns.Alarm.PostLast() end
   elseif msg == "go" then
     if ns.Alarm then ns.Alarm.Go() end
   elseif msg == "export" or msg == "匯出" then

@@ -308,7 +308,7 @@ local function refreshSettings(pane)
   pane.mm:SetChecked(not ns.db.settings.minimap.hide)
   local n = 0
   for _ in pairs(ns.db.recipes) do n = n + 1 end
-  pane.info:SetText(("版本 %s%s · 已知 %d 位成員的專業資料\n幹部（可刪除他人委託）：公會階級第 %d 階以上\n指令：/tb 開關視窗　/tb sos 求救　/tb go 導航到最後一則警報　/tb export 匯出名單　/tb status 診斷"):format(
+  pane.info:SetText(("版本 %s%s · 已知 %d 位成員的專業資料\n幹部（可刪除他人委託）：公會階級第 %d 階以上\n指令：/tb 開關視窗　/tb sos 求救　/tb post 把我的最後一則警報發到公會頻道　/tb go 導航到最後一則警報　/tb export 匯出名單　/tb status 診斷"):format(
     ns.VERSION, ns.IsForever and "（永恆版）" or "", n, (ns.db.settings.officerRank or 1) + 1))
 end
 
@@ -381,6 +381,7 @@ function UI.OfferPost(text)
     post = f
   end
   post.msg = text
+  UI.lastOffered = text
   post.text:SetText(GOLD .. "要讓沒裝插件的公會成員也看到嗎？|r\n" .. text)
   post:Show()
   post.shownAt = ns.Now()

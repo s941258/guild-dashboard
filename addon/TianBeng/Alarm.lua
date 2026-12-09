@@ -102,10 +102,11 @@ local function send(kind, list)
     msg = ("【天崩求救】%s 在 %s%s 發現敵人，請求支援！"):format(me, place, coordText(x, y))
   end
   ns.GuildLine(msg)
+  Alarm.lastOwn = msg
   ns.Comm.Send("AL", { kind, mapID, x and ("%.1f"):format(x) or "", y and ("%.1f"):format(y) or "", place, who, msg })
   if kind == "sos" then
     ns.PostToGuild(msg) -- /tb sos 是玩家親手輸入的指令，可以直接發
-  elseif ns.UI and ns.UI.OfferPost and not practicing() then
+  elseif ns.UI and ns.UI.OfferPost then
     ns.UI.OfferPost(msg)
   end
   lastSent = ns.Now()
@@ -283,6 +284,13 @@ function Alarm.Practice(on)
   else
     Alarm.practiceUntil = ns.Now() + 600
     foes, fight, lastAnnouncedFoe, lastSent = {}, nil, {}, 0
-    ns.Print("|cffffd100練習模式開啟 10 分鐘|r：會攻擊你的怪物也算敵人，訊息會標【練習】，不會跳出「發到公會頻道」。輸入 /tb practice 可提前關閉。")
+    ns.Print("|cffffd100練習模式開啟 10 分鐘|r：會攻擊你的怪物也算敵人，訊息會標【練習】。輸入 /tb practice 可提前關閉。")
   end
+end
+
+-- 手動把自己最後一則警報發到公會頻道（玩家親手輸入指令，遊戲允許）
+function Alarm.PostLast()
+  local msg = Alarm.lastOwn or (ns.UI and ns.UI.lastOffered)
+  if not msg then ns.Print("目前沒有可以發的警報。"); return end
+  if ns.PostToGuild(msg) then ns.Print("已發到公會頻道。") else ns.Print("|cffff6666發送失敗。|r") end
 end
