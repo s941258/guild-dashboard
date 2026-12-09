@@ -15,8 +15,8 @@
   {"url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/我這一生-如呂薄冰", "note": ""},
   {"url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/王妃-天崩局", "note": ""},
   {"url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/vono-lavender", "note": ""},
-  {"url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/倉庫-附魔魔", "note": ""},
-  {"url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/天錘-熊熊", "note": ""},
+  {"url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/倉庫-附魔魔", "note": "", "fallback": {"level": 5, "classId": 8, "className": "法師"}},
+  {"url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/天錘-熊熊", "note": "", "fallback": {"level": 8, "classId": 7, "className": "薩滿"}},
   {"url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/浪浪小野貓-北境", "note": ""},
-  {"url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/熊熊跟你說聲-骸", "note": ""}
+  {"url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/熊熊跟你說聲-骸", "note": "", "fallback": {"level": 9, "classId": 1, "className": "戰士"}}
 ]

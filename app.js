@@ -369,7 +369,12 @@ async function loadAll(){
       const entry = list[i++];
       const extra = { note: entry.note || "", player: entry.player || "", main: entry.main === true, pageUrl: entry.url, title: entry.title || "", titleStyle: entry.titleStyle || "", pin: entry.pin === true };
       try{
-        results.push(Object.assign(await fetchMember(entry), extra));
+        const got = await fetchMember(entry);
+        // MetaForge 還沒同步到等級、職業時，用公會名單匯出的資料補上
+        const fb = entry.fallback || {};
+        if (got.level == null && fb.level) got.level = fb.level;
+        if (!got.classId && fb.classId){ got.classId = fb.classId; got.className = fb.className; }
+        results.push(Object.assign(got, extra));
       }catch(e){
         const old = prev[entry.url];
         const snap = (roster.chars || []).find((c)=>c.key === slugKey(entry.url));
