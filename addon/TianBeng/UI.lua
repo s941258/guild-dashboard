@@ -268,12 +268,12 @@ end
 -- ---------- 設定分頁 ----------
 local function buildSettings(pane)
   local opts = {
-    { "announceLevel", "升級時在公會頻道播報" },
+    { "announceLevel", "升級時通知公會（有裝插件的成員看得到，可再手動發到公會頻道）" },
     { "everyLevel", "每一級都播報（關閉時只播整 10 級）" },
-    { "announceRecipe", "學會新配方時在公會頻道播報" },
+    { "announceRecipe", "學會新配方時通知公會" },
     { "notifyOrders", "有人下我會做的委託時，在聊天框提示" },
     { "orderSound", "提示時播放音效" },
-    { "alarmSend", "被聯盟攻擊／擊殺時，在公會頻道發出警報（含座標與敵人）" },
+    { "alarmSend", "被聯盟攻擊／擊殺時發出警報（含座標與敵人）" },
     { "alarmRecv", "同地圖的公會成員發警報時，播放音效並顯示畫面提醒" },
   }
   pane.checks = {}
@@ -356,6 +356,35 @@ function UI.Refresh()
     tabs[t[1]]:SetEnabled(not on)
     if on then t[4](panes[t[1]]) end
   end
+end
+
+-- ---------- 「發到公會頻道」小視窗 ----------
+-- 新版遊戲只允許玩家親手點擊時發聊天訊息，所以自動消息用這個按鈕讓玩家決定要不要發。
+local post
+function UI.OfferPost(text)
+  if not post then
+    local f = CreateFrame("Frame", "TianBengPostFrame", UIParent, "BackdropTemplate")
+    f:SetSize(420, 74); f:SetPoint("TOP", 0, -140); f:SetFrameStrata("DIALOG")
+    if f.SetBackdrop then
+      f:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background", edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14, insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+      f:SetBackdropColor(0.08, 0.06, 0.04, 0.92)
+    end
+    f.text = Label(f, "small"); f.text:SetPoint("TOPLEFT", 10, -10); f.text:SetPoint("RIGHT", f, "RIGHT", -10, 0)
+    f.text:SetWordWrap(true)
+    local send = Button(f, "發到公會頻道", 110, 22); send:SetPoint("BOTTOMRIGHT", -84, 8)
+    local close = Button(f, "不用了", 70, 22); close:SetPoint("BOTTOMRIGHT", -10, 8)
+    send:SetScript("OnClick", function()
+      if f.msg and ns.PostToGuild(f.msg) then ns.Print("已發到公會頻道") end
+      f:Hide()
+    end)
+    close:SetScript("OnClick", function() f:Hide() end)
+    post = f
+  end
+  post.msg = text
+  post.text:SetText(GOLD .. "要讓沒裝插件的公會成員也看到嗎？|r\n" .. text)
+  post:Show()
+  post.shownAt = ns.Now()
+  C_Timer.After(25, function() if post and ns.Now() - (post.shownAt or 0) >= 24 then post:Hide() end end)
 end
 
 -- ---------- 匯出公會名單視窗 ----------

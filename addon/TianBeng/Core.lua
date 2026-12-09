@@ -1,6 +1,6 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.1.4"
+ns.VERSION = "0.1.5"
 ns.PREFIX = "TianBeng"
 ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 
@@ -206,6 +206,33 @@ function ns.Migrate()
     if o.asg then o.asg = ns.Canon(o.asg) or o.asg end
     if o.tgt then o.tgt = ns.Canon(o.tgt) or o.tgt end
   end
+end
+
+-- ---------- 被遊戲擋下時，告訴玩家是哪個功能 ----------
+local function blocked(addon, func)
+  if addon == ADDON then
+    ns.Print("|cffff6666遊戲擋下了天崩助手的功能：" .. tostring(func) .. "|r（請截圖給會長）")
+  end
+end
+ns.On("ADDON_ACTION_FORBIDDEN", blocked)
+ns.On("ADDON_ACTION_BLOCKED", blocked)
+
+-- ---------- 公會消息 ----------
+-- 新版遊戲限制插件自動發聊天訊息，所以自動消息改走插件頻道：
+-- 有裝天崩助手的成員會在聊天框看到；想讓所有人看到，再按按鈕手動發到公會頻道。
+function ns.GuildLine(text)
+  DEFAULT_CHAT_FRAME:AddMessage("|cff40ff40[公會] [天崩助手]|r |cff40ff40" .. tostring(text) .. "|r")
+end
+function ns.GuildNews(text, offerPost)
+  ns.GuildLine(text)
+  ns.Comm.Send("GN", { text })
+  if offerPost and ns.UI and ns.UI.OfferPost then ns.UI.OfferPost(text) end
+end
+-- 只在玩家親手操作（按鈕、輸入指令）時呼叫
+function ns.PostToGuild(text)
+  if not IsInGuild() then return false end
+  local ok = pcall(SendChatMessage, text, "GUILD")
+  return ok
 end
 
 -- ---------- 匯出公會名單（給網站核對用） ----------

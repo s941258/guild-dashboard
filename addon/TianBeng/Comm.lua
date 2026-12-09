@@ -125,3 +125,9 @@ Comm.Handle("V", function(sender, f)
     ns.Print("公會裡有人用新版 " .. theirs .. "，你的是 " .. ns.VERSION .. "，記得到公會網站下載更新。")
   end
 end)
+
+-- 公會消息（升級、配方、警報的文字）
+Comm.Handle("GN", function(sender, f)
+  local text = ns.Clean(f[1], 240)
+  if text ~= "" then ns.GuildLine(text) end
+end)

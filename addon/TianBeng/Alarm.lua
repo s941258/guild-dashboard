@@ -1,6 +1,8 @@
 -- 天崩助手：PvP 警報器
--- 被敵對陣營玩家攻擊時，在公會頻道報出地點、座標與攻擊者；陣亡時再報一次兇手。
--- 同一張地圖上有裝天崩助手的成員，會聽到警報音效並看到畫面提醒。
+-- 進入戰鬥後，每秒掃描附近敵方玩家（名條、目標、焦點、滑鼠指向），目標是自己的就判定在攻擊你。
+-- （新版遊戲禁止插件讀取戰鬥紀錄，所以不用戰鬥紀錄。）
+-- 警報走插件頻道：有裝天崩助手的成員都會在聊天框看到，同地圖的會聽到音效、看到畫面提醒；
+-- 想讓沒裝插件的人也看到，按跳出的按鈕手動發到公會頻道。
 local ADDON, ns = ...
 local Alarm = {}
 ns.Alarm = Alarm
@@ -11,10 +13,6 @@ local SAME_FOE_CD = 120    -- 同一個敵人 2 分鐘內不重複報
 local KILL_WINDOW = 15     -- 死亡前 15 秒內打過你的人算兇手
 local MIN_GAP = 10         -- 兩則警報至少間隔 10 秒（陣亡不受限）
 
-local DAMAGE = {
-  SWING_DAMAGE = true, RANGE_DAMAGE = true, SPELL_DAMAGE = true, SPELL_PERIODIC_DAMAGE = true,
-  SPELL_AURA_APPLIED = true, -- 被暈、被控也算被攻擊
-}
 
 local foes = {}            -- [guid] = { name, class, level, lastHit }
 local fight = nil          -- { start, last, announced = {guid=true} }
@@ -23,19 +21,6 @@ local lastAnnouncedFoe = {}
 local inDuel = false
 Alarm.last = nil           -- 最後收到的警報（給 /tb go 用）
 
-local function band(a, b)
-  if bit and bit.band then return bit.band(a, b) end
-  if bit32 and bit32.band then return bit32.band(a, b) end
-  local r, p = 0, 1
-  while a > 0 and b > 0 do
-    if a % 2 == 1 and b % 2 == 1 then r = r + p end
-    a, b, p = math.floor(a / 2), math.floor(b / 2), p * 2
-  end
-  return r
-end
-
-local TYPE_PLAYER = COMBATLOG_OBJECT_TYPE_PLAYER or 0x400
-local REACTION_HOSTILE = COMBATLOG_OBJECT_REACTION_HOSTILE or 0x40
 
 -- ---------- 位置 ----------
 function Alarm.Where()
@@ -74,25 +59,19 @@ local function findUnit(guid)
   end
 end
 
-local function learnFoe(guid, name)
+local function learnFoe(guid, name, unit)
   local f = foes[guid] or { guid = guid }
   foes[guid] = f
-  if GetPlayerInfoByGUID then
-    local locClass, _, _, _, _, pname = GetPlayerInfoByGUID(guid)
-    f.class = locClass or f.class
-    f.name = pname or f.name
+  unit = unit or findUnit(guid)
+  if unit then
+    local ok, uname = pcall(UnitName, unit)
+    if ok and uname then f.name = uname end
+    local ok2, locClass = pcall(UnitClass, unit)
+    if ok2 and locClass then f.class = locClass end
+    local ok3, lv = pcall(UnitLevel, unit)
+    if ok3 and lv then f.level = (lv > 0) and lv or "??" end
   end
   f.name = f.name or name or "不明"
-  local u = findUnit(guid)
-  if u then
-    local lv = UnitLevel(u)
-    f.level = (lv and lv > 0) and lv or "??"
-    -- 能確認陣營的話，同陣營（例如決鬥）就不算
-    if UnitFactionGroup then
-      local mine, theirs = UnitFactionGroup("player"), UnitFactionGroup(u)
-      if mine and theirs and mine == theirs then f.friendly = true end
-    end
-  end
   return f
 end
 
@@ -118,8 +97,13 @@ local function send(kind, list)
   else
     msg = ("【天崩求救】%s 在 %s%s 發現敵人，請求支援！"):format(me, place, coordText(x, y))
   end
-  if s.alarmSend and IsInGuild() then SendChatMessage(msg, "GUILD") end
-  ns.Comm.Send("AL", { kind, mapID, x and ("%.1f"):format(x) or "", y and ("%.1f"):format(y) or "", place, who })
+  ns.GuildLine(msg)
+  ns.Comm.Send("AL", { kind, mapID, x and ("%.1f"):format(x) or "", y and ("%.1f"):format(y) or "", place, who, msg })
+  if kind == "sos" then
+    ns.PostToGuild(msg) -- /tb sos 是玩家親手輸入的指令，可以直接發
+  elseif ns.UI and ns.UI.OfferPost then
+    ns.UI.OfferPost(msg)
+  end
   lastSent = ns.Now()
   return msg
 end
@@ -148,11 +132,10 @@ local function announceAttack()
   send("attack", list)
 end
 
-function Alarm.OnHostileHit(guid, name)
+function Alarm.OnHostileHit(guid, name, unit)
   if not eligible() then return end
   local now = ns.Now()
-  local f = learnFoe(guid, name)
-  if f.friendly then return end
+  local f = learnFoe(guid, name, unit)
   f.firstHit = f.firstHit or now
   f.lastHit = now
   if not fight or now - fight.last > FIGHT_GAP then
@@ -163,16 +146,63 @@ function Alarm.OnHostileHit(guid, name)
   fight.foes[guid] = true
 end
 
-ns.On("COMBAT_LOG_EVENT_UNFILTERED", function()
-  if not CombatLogGetCurrentEventInfo then return end
-  local _, sub, _, srcGUID, srcName, srcFlags, _, dstGUID = CombatLogGetCurrentEventInfo()
-  if not DAMAGE[sub] or not srcGUID or dstGUID ~= UnitGUID("player") then return end
-  if sub == "SPELL_AURA_APPLIED" then
-    local auraType = select(15, CombatLogGetCurrentEventInfo())
-    if auraType ~= "DEBUFF" then return end
+-- 判斷是不是敵對陣營的玩家
+local function isEnemyPlayer(u)
+  local ok, exists = pcall(UnitExists, u)
+  if not ok or not exists then return false end
+  local okP, isPlayer = pcall(UnitIsPlayer, u)
+  if not okP or not isPlayer then return false end
+  local okE, enemy = pcall(UnitIsEnemy, "player", u)
+  if okE and enemy == false then return false end
+  local mine, theirs = UnitFactionGroup("player"), UnitFactionGroup(u)
+  if mine and theirs and mine == theirs then return false end -- 同陣營（例如決鬥）
+  return true
+end
+Alarm._isEnemyPlayer = isEnemyPlayer
+
+local function candidateUnits()
+  local list = { "target", "focus", "mouseover" }
+  if C_NamePlate and C_NamePlate.GetNamePlates then
+    local ok, plates = pcall(C_NamePlate.GetNamePlates)
+    if ok and plates then
+      for _, plate in ipairs(plates) do
+        local u = plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
+        if u then table.insert(list, u) end
+      end
+    end
   end
-  if band(srcFlags or 0, TYPE_PLAYER) == 0 or band(srcFlags or 0, REACTION_HOSTILE) == 0 then return end
-  Alarm.OnHostileHit(srcGUID, srcName)
+  return list
+end
+
+-- 掃描：敵方玩家的目標是我，就算在攻擊我
+function Alarm.Scan()
+  for _, u in ipairs(candidateUnits()) do
+    if isEnemyPlayer(u) then
+      local ok, onMe = pcall(UnitIsUnit, u .. "target", "player")
+      if ok and onMe then
+        local guid = UnitGUID(u)
+        if guid then Alarm.OnHostileHit(guid, nil, u) end
+      end
+    end
+  end
+end
+
+local ticker
+local function inCombat()
+  if InCombatLockdown then return InCombatLockdown() end
+  return UnitAffectingCombat and UnitAffectingCombat("player")
+end
+ns.On("PLAYER_REGEN_DISABLED", function()
+  Alarm.Scan()
+  if not ticker and C_Timer and C_Timer.NewTicker then
+    ticker = C_Timer.NewTicker(1, function()
+      if inCombat() then Alarm.Scan() end
+    end)
+  end
+end)
+ns.On("PLAYER_REGEN_ENABLED", function()
+  if ticker and ticker.Cancel then ticker:Cancel() end
+  ticker = nil
 end)
 
 ns.On("PLAYER_DEAD", function()
@@ -190,15 +220,15 @@ end)
 -- 決鬥不算
 ns.On("DUEL_REQUESTED", function() inDuel = true end)
 ns.On("DUEL_FINISHED", function() C_Timer.After(3, function() inDuel = false end) end)
-if hooksecurefunc and StartDuel then hooksecurefunc("StartDuel", function() inDuel = true end) end
 
 -- ---------- 收到別人的警報 ----------
 ns.Comm.Handle("AL", function(sender, f)
   local kind, mapID = f[1], tonumber(f[2]) or 0
   local x, y = tonumber(f[3]), tonumber(f[4])
-  local place, who = ns.Clean(f[5], 80), ns.Clean(f[6], 200)
+  local place, who, line = ns.Clean(f[5], 80), ns.Clean(f[6], 200), ns.Clean(f[7], 240)
   Alarm.last = { sender = sender, kind = kind, mapID = mapID, x = x, y = y, place = place, t = ns.Now() }
   if not ns.db.settings.alarmRecv then return end
+  if line ~= "" then ns.GuildLine(line) end
   local myMap = C_Map and C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
   if not myMap or myMap ~= mapID or mapID == 0 then return end
   local name = ns.Short(sender)
@@ -209,8 +239,8 @@ ns.Comm.Handle("AL", function(sender, f)
   if RaidNotice_AddMessage and RaidWarningFrame then
     RaidNotice_AddMessage(RaidWarningFrame, "|cffff3333" .. text .. "|r", (ChatTypeInfo and ChatTypeInfo["RAID_WARNING"]) or { r = 1, g = 0.2, b = 0.2 })
   end
-  if PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.RAID_WARNING or 8959, "Master") end
-  ns.Print("|cffff3333" .. text .. "|r" .. (who ~= "" and ("　敵人：" .. who) or "") .. (x and "　輸入 |cffffd100/tb go|r 設定導航點" or ""))
+  if PlaySound and SOUNDKIT then pcall(PlaySound, SOUNDKIT.RAID_WARNING or 8959, "Master") end
+  ns.Print("|cffff3333你在同一張地圖！|r" .. (x and "輸入 |cffffd100/tb go|r 設定導航點" or ""))
 end)
 
 -- 導航到最後一則警報的位置

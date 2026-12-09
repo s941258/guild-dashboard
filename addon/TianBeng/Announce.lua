@@ -1,4 +1,5 @@
--- 天崩助手：公會頻道播報（只由當事人自己的插件發出，不會重複）
+-- 天崩助手：公會播報（只由當事人自己的插件發出，不會重複）
+-- 自動播報走插件頻道；跳出按鈕讓玩家手動發到公會頻道（新版遊戲不允許插件自動發聊天訊息）
 local ADDON, ns = ...
 local Announce = {}
 ns.Announce = Announce
@@ -12,7 +13,7 @@ local function flush()
   local wait = GAP - (ns.Now() - last)
   if wait > 0 then C_Timer.After(wait + 0.1, flush); return end
   local msg = table.remove(queue, 1)
-  if IsInGuild() then SendChatMessage(msg, "GUILD") end
+  ns.GuildNews(msg, true)
   last = ns.Now()
   if #queue > 0 then C_Timer.After(GAP + 0.1, flush) end
 end
