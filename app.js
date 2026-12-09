@@ -31,7 +31,17 @@ function tagPlayers(){
 }
 
 // ===== 稱號：把排行榜結果直接掛在成員卡片上 =====
-const AWARD_STYLE = { 升級王:"a-gold", 裝等暴漲:"a-purple", 衝刺中:"a-green", 新血:"a-blue", 公會最高等:"a-gold", 專業大師:"a-teal" };
+const AWARD_STYLE = { 升級王:"a-king", 裝等暴漲:"a-rich", 衝刺中:"a-fire", 新血:"a-new", 公會最高等:"a-top", 專業大師:"a-master" };
+// 顯示用的誇張稱號（內部仍用原本的名稱計算）
+const AWARD_META = {
+  升級王:   { icon:"👑", label:"本週肝帝",   desc:"本週升最多級" },
+  裝等暴漲: { icon:"💎", label:"一夜暴富",   desc:"本週裝等提升最多" },
+  衝刺中:   { icon:"🔥", label:"火力全開",   desc:"本週升 5 級以上" },
+  新血:     { icon:"✨", label:"剛穿越來的", desc:"最近加入公會" },
+  公會最高等:{ icon:"⚔️", label:"公會天花板", desc:"全公會等級最高" },
+  專業大師: { icon:"⚒️", label:"專業宗師",   desc:"單一專業點數全公會最高" },
+};
+const awardText = (t)=>{ const a = AWARD_META[t]; return a ? `${a.icon} ${a.label}` : t; };
 let awards = {}, awardList = [];
 function computeAwards(){
   awards = {}; awardList = [];
@@ -70,15 +80,16 @@ function computeAwards(){
   }
   for (const { m, p } of bestList) give(m, "專業大師", `${p.name} ${p.skill}`);
 }
-const awardBadges = (m)=>(awards[m.key]||[]).map((a)=>` <span class="award ${AWARD_STYLE[a.title]||""}" title="${esc(a.detail||"最近加入")}">${esc(a.title)}</span>`).join("");
+const awardBadges = (m)=>(awards[m.key]||[]).map((a)=>` <span class="award ${AWARD_STYLE[a.title]||""}" title="${esc((AWARD_META[a.title]||{}).desc||"")}${a.detail?"："+esc(a.detail):""}">${esc(awardText(a.title))}</span>`).join("");
+const cardGlow = (m)=>{ const t = (awards[m.key]||[]).map((a)=>a.title); return t.includes("升級王") ? " glow-king" : t.includes("裝等暴漲") ? " glow-rich" : t.includes("公會最高等") ? " glow-top" : t.length ? " glow-any" : ""; };
 function renderHonors(){
   const box = $("#honors"); if (!box) return;
   if (!awardList.length){ box.innerHTML = ""; return; }
   const order = ["升級王","裝等暴漲","衝刺中","公會最高等","專業大師","新血"];
   const byTitle = {};
   for (const a of awardList) (byTitle[a.title] = byTitle[a.title] || []).push(a);
-  box.innerHTML = `<div class="panel honors"><h2>本週表揚</h2><div class="honor-grid">${order.filter((t)=>byTitle[t]).map((t)=>
-    `<div class="honor"><span class="award ${AWARD_STYLE[t]}">${esc(t)}</span><div>${byTitle[t].map((a)=>`<span class="link" data-open="${esc(a.m.key)}" style="color:${cls(a.m)[1]}">${esc(a.m.name)}</span>${a.detail?`<span class="meta">（${esc(a.detail)}）</span>`:""}`).join("、")}</div></div>`).join("")}</div></div>`;
+  box.innerHTML = `<div class="panel honors"><h2 class="honors-title">🏆 本週表揚 🏆</h2><div class="honor-grid">${order.filter((t)=>byTitle[t]).map((t)=>
+    `<div class="honor ${AWARD_STYLE[t]}"><div class="honor-icon">${AWARD_META[t].icon}</div><div class="honor-body"><div class="honor-label">${esc(AWARD_META[t].label)}</div><div class="honor-desc">${esc(AWARD_META[t].desc)}</div><div class="honor-names">${byTitle[t].map((a)=>`<span class="link" data-open="${esc(a.m.key)}" style="color:${cls(a.m)[1]}">${esc(a.m.name)}</span>${a.detail?`<span class="meta"> ${esc(a.detail)}</span>`:""}`).join("、")}</div></div></div>`).join("")}</div></div>`;
 }
 
 function render(){
@@ -116,7 +127,7 @@ function render(){
   } else list.sort(cmp);
   $("#cards").innerHTML = list.length ? list.map((m)=>{
     const [cn,color]=cls(m), online = m.lastLogin && now-m.lastLogin<86400e3;
-    return `<div class="card${m._isMain?"":" is-alt"}" style="--cc:${color}" data-key="${esc(m.key)}">
+    return `<div class="card${m._isMain?"":" is-alt"}${cardGlow(m)}" style="--cc:${color}" data-key="${esc(m.key)}">${(awards[m.key]||[]).some((a)=>a.title==="升級王")?`<div class="ribbon">MVP</div>`:""}
       <div class="avatar" style="background:${color}22;border-color:${color};color:${color}">${esc(cn.slice(0,1))}</div>
       <div><div class="name" style="color:${color}">${esc(m.name)}${awardBadges(m)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${m._stale?` <span class="tag alt" title="MetaForge 暫時沒回應">上次資料</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
       <div class="meta">${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")}</div>
