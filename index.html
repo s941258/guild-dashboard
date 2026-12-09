@@ -57,7 +57,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
 .x{margin-left:auto}
 .steps{margin:0 0 12px;padding-left:22px;line-height:1.7}.steps li{margin:2px 0}
 a.btn.primary{background:linear-gradient(#8a2a22,#5e1a15);border-color:#c0473c;color:#fff;font-weight:700}
-.c-guild{--cat:#ff6b5b}.c-explore{--cat:#4fc3d9}.c-pvp{--cat:#d97be0}.c-level{--cat:#7bd16a}.c-trade{--cat:#e8b84a}
+.c-guild{--cat:#ff6b5b}.c-explore{--cat:#4fc3d9}.c-pvp{--cat:#d97be0}.c-ui{--cat:#a9b8c9}.c-level{--cat:#7bd16a}.c-trade{--cat:#e8b84a}
 .tag.cat{color:var(--cat);border-color:var(--cat);background:color-mix(in srgb,var(--cat) 14%,transparent);font-weight:700;white-space:nowrap}
 .panel.addon{border-top:3px solid var(--cat)}
 .aicon{position:relative;flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--cat) 22%,#0f0c09);border:1px solid var(--cat);display:flex;align-items:center;justify-content:center}
@@ -134,7 +134,7 @@ a.btn{text-decoration:none;display:inline-block}
       <a class="btn primary" href="https://www.curseforge.com/download/app" target="_blank" rel="noopener">下載 CurseForge App</a>
       <p class="help" style="margin:10px 0 0">「天崩助手」是公會自製插件，還沒上架 CurseForge，請用卡片上的「下載 zip」手動安裝：解壓縮到永恆版的 <code>Interface\AddOns</code>（和 Questie 放在同一層）。<br>
       安全提醒：插件只會有 .lua、.toc、.xml 等文字檔與圖片，<b>看到 .exe 或安裝程式就是假的</b>；CurseForge App 請只從上面的官方連結下載。</p>
-      <div class="row" style="margin-top:8px;gap:6px"><span class="tag cat c-guild">公會</span><span class="tag cat c-explore">探索</span><span class="tag cat c-level">練等</span><span class="tag cat c-pvp">PvP</span><span class="tag cat c-trade">交易</span></div></div>
+      <div class="row" style="margin-top:8px;gap:6px"><span class="tag cat c-guild">公會</span><span class="tag cat c-explore">探索</span><span class="tag cat c-level">練等</span><span class="tag cat c-pvp">PvP</span><span class="tag cat c-ui">介面</span><span class="tag cat c-trade">交易</span></div></div>
     <div class="cards" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
       <div class="panel addon c-guild"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap">
         <span class="aicon" data-ch="天"></span>
@@ -164,6 +164,10 @@ a.btn{text-decoration:none;display:inline-block}
         <div style="height:8px"></div>
         <p style="margin:0 0 10px">偵測附近的敵對陣營玩家並用音效或警告提醒你，有「附近玩家」「必殺名單」「忽略名單」，還有記錄勝敗的統計視窗。PvP 伺服器練等時特別實用。</p>
         <a class="btn" href="https://www.curseforge.com/wow/addons/spy-forever" target="_blank" rel="noopener">到 CurseForge 下載</a></div>
+      <div class="panel addon c-ui"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="aicon" data-ch="骰"><img src="https://media.forgecdn.net/avatars/thumbnails/2088/423/256/256/639266222548075066.png" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><div style="flex:1;min-width:0"><h2 style="margin:0">擲骰視窗移動</h2><div class="meta">ForeverLootRollMover</div></div><span class="tag cat">介面</span></div>
+        <div style="height:8px"></div>
+        <p style="margin:0 0 10px">組隊分裝時的「需求／貪婪／放棄」擲骰視窗可以拖到任何位置，不再擋住快捷列；多個擲骰視窗會固定排好，點了不會亂跳，位置也會記住。</p>
+        <a class="btn" href="https://www.curseforge.com/wow/addons/foreverlootrollmover" target="_blank" rel="noopener">到 CurseForge 下載</a></div>
       <div class="panel addon c-trade"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="aicon" data-ch="拍"><img src="https://media.forgecdn.net/avatars/thumbnails/1403/232/256/256/638909541952729618.png" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><div style="flex:1;min-width:0"><h2 style="margin:0">拍賣場助手</h2><div class="meta">Auctionator</div></div><span class="tag cat">交易</span></div>
         <div style="height:8px"></div>
         <p style="margin:0 0 10px">讓拍賣場更好用：快速搜尋、記錄物品行情、一鍵依市價上架。一般玩家用這個就夠了。</p>
