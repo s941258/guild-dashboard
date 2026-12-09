@@ -273,6 +273,8 @@ local function buildSettings(pane)
     { "announceRecipe", "學會新配方時在公會頻道播報" },
     { "notifyOrders", "有人下我會做的委託時，在聊天框提示" },
     { "orderSound", "提示時播放音效" },
+    { "alarmSend", "被聯盟攻擊／擊殺時，在公會頻道發出警報（含座標與敵人）" },
+    { "alarmRecv", "同地圖的公會成員發警報時，播放音效並顯示畫面提醒" },
   }
   pane.checks = {}
   for i, o in ipairs(opts) do
@@ -306,7 +308,7 @@ local function refreshSettings(pane)
   pane.mm:SetChecked(not ns.db.settings.minimap.hide)
   local n = 0
   for _ in pairs(ns.db.recipes) do n = n + 1 end
-  pane.info:SetText(("版本 %s%s · 已知 %d 位成員的專業資料\n幹部（可刪除他人委託）：公會階級第 %d 階以上\n指令：/tb 開關視窗　/tb export 匯出公會名單　/tb sync 同步　/tb status 診斷"):format(
+  pane.info:SetText(("版本 %s%s · 已知 %d 位成員的專業資料\n幹部（可刪除他人委託）：公會階級第 %d 階以上\n指令：/tb 開關視窗　/tb sos 求救　/tb go 導航到最後一則警報　/tb export 匯出名單　/tb status 診斷"):format(
     ns.VERSION, ns.IsForever and "（永恆版）" or "", n, (ns.db.settings.officerRank or 1) + 1))
 end
 

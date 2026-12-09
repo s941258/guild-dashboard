@@ -1,6 +1,6 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.1.3"
+ns.VERSION = "0.1.4"
 ns.PREFIX = "TianBeng"
 ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 
@@ -14,6 +14,8 @@ local DEFAULTS = {
     orderSound = false,     -- 有人下你會做的委託時播放音效
     notifyOrders = true,    -- 有人下你會做的委託時在聊天框提示
     officerRank = 1,        -- 階級編號小於等於此值視為幹部（0 = 會長）
+    alarmSend = true,       -- 被聯盟攻擊／擊殺時在公會頻道發警報
+    alarmRecv = true,       -- 同地圖的成員發警報時，播放音效並顯示畫面提醒
     minimap = { angle = 200, hide = false },
   },
 }
@@ -290,6 +292,10 @@ SlashCmdList.TIANBENG = function(msg)
     ns.Print("已向公會要求同步")
   elseif msg == "status" or msg == "s" then
     ns.Status()
+  elseif msg == "sos" or msg == "求救" then
+    if ns.Alarm then ns.Alarm.SOS() end
+  elseif msg == "go" then
+    if ns.Alarm then ns.Alarm.Go() end
   elseif msg == "export" or msg == "匯出" then
     if ns.UI and ns.UI.ShowExport then ns.UI.ShowExport() end
   elseif msg == "scan" then
