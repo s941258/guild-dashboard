@@ -223,7 +223,7 @@ module.exports = async (req, res) => {
     try { await handle(ev); }
     catch (e) {
       console.error(e);
-      if (ev.replyToken) await reply(ev.replyToken, "出了點問題，請稍後再試 🙏").catch(() => null);
+      if (ev.replyToken) await reply(ev.replyToken, "出了點問題，請稍後再試 🙏\n（錯誤：" + String((e && e.message) || e).replace(/sk-ant-[\w-]+/g, "***").slice(0, 150) + "）").catch(() => null);
     }
   }
   return res.status(200).send("ok");
