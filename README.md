@@ -99,7 +99,7 @@
 4. **取得金鑰**：到 [LINE Developers](https://developers.line.biz/console/) 打開這個頻道
    - Basic settings → **Channel secret**
    - Messaging API → **Channel access token** → Issue
-5. **建立資料庫**：Vercel 專案 → Storage → Create Database → Upstash for Redis（Free）→ 連到這個專案（會自動加上 `KV_REST_API_URL`、`KV_REST_API_TOKEN`）。
+5. **建立資料庫**：Vercel 專案 → Storage → Marketplace 的 Redis（Free）→ 連到這個專案（會自動加上 `REDIS_URL`；用 Upstash REST 的 `KV_REST_API_URL`、`KV_REST_API_TOKEN` 也可以）。
 6. **Vercel 環境變數**：專案 → Settings → Environment Variables，新增
    - `LINE_CHANNEL_SECRET`：步驟 4 的 Channel secret
    - `LINE_CHANNEL_ACCESS_TOKEN`：步驟 4 的 Channel access token

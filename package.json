@@ -3,5 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "description": "魔獸世界：永恆 公會成員儀表板（資料來源 MetaForge）",
-  "engines": { "node": ">=18" }
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "redis": "^4.7.1"
+  }
 }
