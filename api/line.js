@@ -227,7 +227,7 @@ module.exports = async (req, res) => {
     try { await handle(ev); }
     catch (e) {
       console.error(e);
-      if (ev.replyToken) await reply(ev.replyToken, "出了點問題，請稍後再試 🙏\n（錯誤：" + String((e && e.message) || e).replace(/sk-ant-[\w-]+/g, "***").slice(0, 150) + "）").catch(() => null);
+      if (ev.replyToken) await reply(ev.replyToken, "出了點問題，請稍後再試 🙏\n（錯誤：" + String((e && e.message) || e).replace(/sk-ant-[\w-]+/g, "***").replace(/rediss?:\/\/\S+/gi, "***").replace(/[\w.-]+\.(?:redis|redislabs|upstash|cloud)[\w.-]*(?::\d+)?/gi, "***").replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, "***").slice(0, 120) + "）").catch(() => null);
     }
   }
   return res.status(200).send("ok");
