@@ -2,6 +2,8 @@
 // 群組裡的指令一律用「回覆」處理（不計 LINE 免費額度）；只有通知工匠、通知下單者時用推播（每人 1 則）。
 const crypto = require("crypto");
 const store = require("../lib/store.js");
+const ai = require("../lib/ai.js");
+const guild = require("../lib/guildinfo.js");
 
 const SECRET = process.env.LINE_CHANNEL_SECRET || "";
 const TOKEN = process.env.LINE_CHANNEL_ACCESS_TOKEN || "";
@@ -47,15 +49,45 @@ async function displayName(src) {
 
 // ---------- 指令 ----------
 const HELP = [
-  "📜 公會委託單指令",
+  "🛠 天崩小幫手指令",
+  "",
+  "【問答】",
+  "!問 問題　　問魔獸相關問題（AI 回答），也可以直接 @我",
+  "",
+  "【公會】",
+  "!查 角色名　看等級、職業、專業",
+  "!排行　　　最近 7 天升級排行",
+  "!工匠 專業　誰會做、技能幾點",
+  "!網站　　　公會儀表板",
+  "",
+  "【委託單】",
   "!下單 專業 內容　例：!下單 附魔 胸甲耐力+4 材料自備",
-  "!接單 編號　　工匠接單",
-  "!完成 編號　　製作完成",
-  "!取消 編號　　下單者或接單者取消",
-  "!訂單　　　　看進行中的委託",
-  "!工匠 專業　　誰會做、技能幾點",
-  "!綁定 角色名　把你的 LINE 綁到遊戲角色（才收得到私訊通知）",
+  "!接單 編號／!完成 編號／!取消 編號",
+  "!訂單　　　看進行中的委託",
+  "!綁定 角色名　有人下你會做的委託時私訊你",
+  "",
+  "【常見問題】",
+  "!插件　天崩助手怎麼裝　!警報　PvP 警報器怎麼用",
 ].join("\n");
+
+const FAQ = {
+  插件: [
+    "🧩 天崩助手安裝",
+    "1. 到公會網站「推薦插件」下載天崩助手 zip",
+    "2. 解壓縮到永恆版的 Interface\\AddOns（和 Questie 同一層），路徑要是 AddOns\\TianBeng\\TianBeng_Forever.toc",
+    "3. 重開遊戲，角色選擇畫面左下「插件」確認有勾選",
+    "4. 進遊戲輸入 /tb，並把自己的專業視窗各打開一次",
+    "其他插件建議用 CurseForge App 安裝，會自動更新。",
+  ].join("\n"),
+  警報: [
+    "🚨 PvP 警報器（天崩助手）",
+    "・被聯盟玩家攻擊或擊殺時，自動通知有裝插件的成員：地點、座標、敵人",
+    "・同地圖的成員會聽到警報音效，輸入 /tb go 設導航點過去支援",
+    "・/tb sos 手動求救，/tb post 把警報發到公會頻道",
+    "・記得開敵方名條（Ctrl+V），插件才看得到敵人",
+    "・/tb practice 練習模式：10 分鐘內怪物也算敵人，用來測試",
+  ].join("\n"),
+};
 
 function crafters(prof) {
   return (roster.chars || [])
@@ -65,15 +97,35 @@ function crafters(prof) {
 const fmtOrder = (o) => `#${o.id}【${o.prof}】${o.item}\n下單：${o.requesterName}${o.assigneeName ? "　接單：" + o.assigneeName : ""}　狀態：${STATUS[o.status]}`;
 
 async function handle(ev) {
-  if (ev.type === "join") return reply(ev.replyToken, "大家好！我是公會委託單小幫手 🛠\n" + HELP);
+  if (ev.type === "join") return reply(ev.replyToken, "大家好！我是天崩小幫手 ⚔️ 打 !說明 看我會做什麼。");
   if (ev.type !== "message" || ev.message.type !== "text") return;
   const raw = ev.message.text.trim().replace(/^！/, "!");
+  const src = ev.source, uid = src.userId;
+
+  // 被 @ 的時候，把整句話當成問題
+  const mention = ev.message.mention && (ev.message.mention.mentionees || []).find((m) => m.isSelf);
+  if (mention && !raw.startsWith("!")) {
+    const q = (raw.slice(0, mention.index) + raw.slice(mention.index + mention.length)).trim();
+    return reply(ev.replyToken, await ai.ask(uid, q, guild.contextJSON()));
+  }
   if (!raw.startsWith("!")) return; // 只處理 ! 開頭的指令，不打擾一般聊天
   const [cmdWord, ...rest] = raw.slice(1).trim().split(/\s+/);
   const arg = rest.join(" ").trim();
-  const src = ev.source, uid = src.userId;
 
   if (["說明", "help", "指令"].includes(cmdWord)) return reply(ev.replyToken, HELP);
+  if (["問", "q", "ask"].includes(cmdWord)) return reply(ev.replyToken, await ai.ask(uid, arg, guild.contextJSON()));
+  if (cmdWord === "查") {
+    const c = guild.findChar(arg);
+    return reply(ev.replyToken, c ? guild.describe(c) : `名冊裡找不到「${arg}」。打完整角色名試試，例如：!查 夜曲`);
+  }
+  if (["排行", "肝帝", "升級"].includes(cmdWord)) return reply(ev.replyToken, guild.rankText(7));
+  if (cmdWord === "網站") return reply(ev.replyToken, "🌐 公會儀表板：" + (SITE || "（尚未設定網址）"));
+  if (FAQ[cmdWord]) return reply(ev.replyToken, FAQ[cmdWord]);
+  if (cmdWord === "額度") {
+    if (!store.configured() || !ai.enabled()) return reply(ev.replyToken, "AI 問答尚未啟用。");
+    const r = await ai.monthReport();
+    return reply(ev.replyToken, `🤖 ${r.month} AI 用量：約 ${r.spent.toFixed(2)} / ${r.cap} 美元`);
+  }
 
   if (cmdWord === "工匠") {
     const prof = profOf(arg);

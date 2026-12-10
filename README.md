@@ -66,9 +66,9 @@
 
 `__data.json` 是 MetaForge 網站內部使用的資料，不是公開 API。MetaForge 改版時可能需要調整 `lib/extract.js`。某位成員讀取失敗時，儀表板會顯示紅色卡片和錯誤原因。
 
-## LINE 委託單機器人
+## LINE 機器人「天崩小幫手」
 
-公會成員在 LINE 群組用指令互相委託做裝備、附魔，儀表板的「委託單」分頁會同步顯示。
+公會成員在 LINE 群組可以問魔獸問題（AI 回答）、查公會資料、看常見問題，以及用指令互相委託做裝備、附魔（儀表板的「委託單」分頁會同步顯示）。機器人只回應 `!` 開頭的指令或被 @ 的訊息，不打擾一般聊天。
 
 | 指令 | 用途 |
 |---|---|
@@ -79,6 +79,12 @@
 | `!訂單` | 看進行中的委託 |
 | `!工匠 附魔` | 誰會附魔、技能幾點 |
 | `!綁定 角色名` | 把自己的 LINE 綁到遊戲角色，有人下單你會做的專業時會私訊你 |
+| `!問 問題` 或 @機器人 | 問魔獸世界相關問題，AI 回答（會上網查魔獸網站） |
+| `!查 角色名` | 看等級、職業、專業 |
+| `!排行` | 最近 7 天升級排行 |
+| `!網站` | 公會儀表板網址 |
+| `!插件`、`!警報` | 常見問題 |
+| `!額度` | 本月 AI 用量 |
 | `!說明` | 指令列表 |
 
 群組裡的指令都用「回覆」處理，不計 LINE 免費額度；只有私訊通知工匠時每人算 1 則（免費方案每月 200 則）。
@@ -97,9 +103,18 @@
 6. **Vercel 環境變數**：專案 → Settings → Environment Variables，新增
    - `LINE_CHANNEL_SECRET`：步驟 4 的 Channel secret
    - `LINE_CHANNEL_ACCESS_TOKEN`：步驟 4 的 Channel access token
+   - `ANTHROPIC_API_KEY`：（選填，要 AI 問答才需要）Anthropic API 金鑰
+   - `AI_MONTHLY_CAP_USD`：（選填）每月 AI 花費上限，預設 10 美元
+   - `AI_DAILY_PER_USER`：（選填）每人每天提問上限，預設 20 題
    - `SITE_URL`：儀表板網址，`https://guild-dashboard-pearl.vercel.app`
    然後到 Deployments 對最新一次部署按 Redeploy。
 7. **設定 Webhook**：LINE Developers → Messaging API → Webhook URL 填 `https://guild-dashboard-pearl.vercel.app/api/line`，按 Verify 應顯示 Success，並開啟 Use webhook。
 8. **邀請機器人進群組**：用官方帳號的 QR Code 加好友，再邀進公會群組，打 `!說明` 測試。
 
 金鑰只放在 Vercel 的環境變數，不要貼到群組或公開的地方。
+
+### AI 問答的運作與費用
+
+- 先用便宜的模型判斷是不是魔獸世界／公會相關問題，不是就婉拒（幾乎不花錢）。
+- 是的話用 Claude Haiku 5.5 回答，必要時上網搜尋（只限 metaforge.app、wowhead.com 等魔獸網站），附上來源。
+- 每題成本約 0.02 美元（含上網搜尋）；超過每月上限自動暫停到下個月，`!額度` 可看目前用量。
