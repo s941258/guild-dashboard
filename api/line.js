@@ -139,6 +139,8 @@ async function handle(ev) {
   if (cmdWord === "綁定") {
     const c = (roster.chars || []).find((x) => x.name === arg);
     if (!c) return reply(ev.replyToken, `名冊裡找不到「${arg}」，請確認角色名稱，或請會長先把角色加進名單。`);
+    const taken = (await store.allBindings()).find((b) => b.char === c.name && b.userId !== uid);
+    if (taken) return reply(ev.replyToken, `「${c.name}」已經被其他 LINE 帳號綁定了。如果那不是你本人，請找會長處理。`);
     await store.setBinding(uid, { char: c.name, player: c.player || c.name, key: c.key });
     return reply(ev.replyToken, `✅ 已綁定：${c.name}\n有人下單你會做的專業時，我會私訊你（請先把我加為好友）。`);
   }
@@ -148,6 +150,7 @@ async function handle(ev) {
     const prof = profOf(profWord);
     const item = itemParts.join(" ").trim();
     if (!prof || !item) return reply(ev.replyToken, "格式：!下單 專業 內容\n例：!下單 附魔 胸甲耐力+4 材料自備");
+    if (item.length > 60) return reply(ev.replyToken, "委託內容最多 60 個字，請精簡一點。");
     const me = await store.getBinding(uid);
     const o = {
       id: await store.newOrderId(), prof, item, status: "open",
@@ -188,6 +191,7 @@ async function handle(ev) {
     if (cmdWord === "完成") {
       if (o.status !== "doing" && o.status !== "open") return reply(ev.replyToken, `委託 #${o.id} 已經是「${STATUS[o.status]}」。`);
       if (o.assignee && o.assignee !== uid && o.requester !== uid) return reply(ev.replyToken, `只有接單者 ${o.assigneeName} 或下單者能結案。`);
+      if (!o.assignee && o.requester !== uid) return reply(ev.replyToken, `委託 #${o.id} 還沒有人接單，請先打「!接單 ${o.id}」。`);
       Object.assign(o, { status: "done", assignee: o.assignee || uid, assigneeName: o.assigneeName || myName, doneAt: Date.now(), updatedAt: Date.now() });
       await store.saveOrder(o);
       return reply(ev.replyToken, `✅ 委託 #${o.id} 完成！\n【${o.prof}】${o.item}\n感謝 ${o.assigneeName} 🙌　${o.requesterName} 記得上線拿貨～`);
