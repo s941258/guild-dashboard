@@ -59,6 +59,7 @@ const HELP = [
   "!排行　　　最近 7 天升級排行",
   "!工匠 專業　誰會做、技能幾點",
   "!網站　　　公會儀表板",
+  "!黑話　　　簡稱對照表（GG谷＝荊棘谷…）",
   "",
   "【委託單】",
   "!下單 專業 內容　例：!下單 附魔 胸甲耐力+4 材料自備",
@@ -119,6 +120,7 @@ async function handle(ev) {
     return reply(ev.replyToken, c ? guild.describe(c) : `名冊裡找不到「${arg}」。打完整角色名試試，例如：!查 夜曲`);
   }
   if (["排行", "肝帝", "升級"].includes(cmdWord)) return reply(ev.replyToken, guild.rankText(7));
+  if (cmdWord === "黑話" || cmdWord === "簡稱") return reply(ev.replyToken, "📖 簡稱對照（想新增跟會長說）\n" + require("../lib/slang.js").slangText());
   if (cmdWord === "網站") return reply(ev.replyToken, "🌐 公會儀表板：" + (SITE || "（尚未設定網址）"));
   if (FAQ[cmdWord]) return reply(ev.replyToken, FAQ[cmdWord]);
   if (cmdWord === "額度") {
