@@ -122,7 +122,19 @@ code{background:#0f0c09;padding:1px 5px;border-radius:4px}
 button:disabled{opacity:.5}
 a.btn{text-decoration:none;display:inline-block}
 .stats{font-size:12px;line-height:1.45;color:var(--text,#ddd);margin-top:2px}.stats .stat.g{color:var(--q2)}
-.guide-pick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.guide-pick button{padding:6px 14px;border-radius:999px;border:1px solid var(--line,#444);background:transparent;color:inherit;cursor:pointer;font:inherit}.guide-pick button.on{background:var(--gold);color:#111;border-color:transparent;font-weight:700}.guide-img{display:block;width:100%;max-width:720px;height:auto;border-radius:10px;margin:0 auto}
+.guide-pick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.guide-pick button{padding:6px 14px;border-radius:999px}.guide-pick button.on{background:var(--gold);color:#111;border-color:transparent;font-weight:700}
+.g-tier{border:1px solid var(--line);border-radius:var(--radius);margin:0 0 12px;overflow:hidden;background:var(--panel)}
+.g-tier>header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;padding:9px 12px;background:var(--panel2);border-left:4px solid var(--tc)}
+.g-tier>header b{color:var(--tc);font-size:16px}.g-tier>header .tr{margin-left:auto;font-size:12px;color:var(--muted)}
+.g-step{display:grid;grid-template-columns:76px 1fr;gap:2px 10px;padding:8px 12px;border-top:1px solid var(--line)}
+.g-step .sk{font-variant-numeric:tabular-nums;color:var(--muted);font-weight:700}.g-step .rc{font-weight:600}.g-step .mt{grid-column:2;font-size:13px;color:var(--muted)}
+.g-step.key{background:rgba(232,184,74,.07)}.g-step.key .rc{color:var(--gold)}
+.g-step .badge{display:inline-block;font-size:11px;padding:1px 7px;border-radius:999px;border:1px solid var(--gold);color:var(--gold);margin-left:6px;vertical-align:1px;font-weight:600}
+.g-step .who{grid-column:2;display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}.g-step .who span{font-size:12px;padding:1px 8px;border-radius:999px;background:rgba(76,175,80,.15);color:#9fe0a2}
+.g-step.here{box-shadow:inset 3px 0 0 #4caf50}
+.g-promo{background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;margin:0 0 8px}
+.g-promo h4{margin:0 0 3px;font-size:14px;color:var(--gold)}.g-promo .need{font-size:12px;color:var(--muted);margin-bottom:3px}.g-promo p{margin:0;font-size:13.5px;line-height:1.6}
+@media(min-width:720px){.g-step{grid-template-columns:90px minmax(180px,1fr) 1.3fr}.g-step .mt{grid-column:3;font-size:14px}.g-step .who{grid-column:2/4}}
 </style>
 </head>
 <body>
@@ -166,13 +178,9 @@ a.btn{text-decoration:none;display:inline-block}
   <div data-pane="profs" hidden><div id="profsBody"></div></div>
   <div data-pane="feed" hidden><div id="feedBody"></div></div>
   <div data-pane="guides" hidden>
-    <div class="panel"><h2>專業攻略（永恆版 1–300）</h2>
-      <p class="help" style="margin:0 0 10px">升級路線、備料和導師位置。攻略圖作者：<b>@meowloverzhou</b>（玩家攻略），感謝分享！點圖可以開原尺寸放大看。</p>
-      <div class="guide-pick" id="guidePick">
-        <button data-guide="enchanting" class="on">附魔</button><button data-guide="blacksmithing">鍛造</button><button data-guide="engineering">工程學</button>
-      </div>
-      <a id="guideLink" href="guides/enchanting.webp" target="_blank" rel="noopener"><img id="guideImg" class="guide-img" src="guides/enchanting.webp" alt="附魔 1–300 升級攻略" loading="lazy"></a>
-      <p class="help" style="margin-top:8px">遊戲改版後內容可能有變動，以遊戲內為準。有其他專業的攻略圖，交給會長補上。</p>
+    <div class="panel"><h2>專業攻略 <span class="meta">永恆版 1–300</span></h2>
+      <div class="guide-pick" id="guidePick"></div>
+      <div id="guideBody"><div class="empty">載入中…</div></div>
     </div>
   </div>
   <div data-pane="addons" hidden>

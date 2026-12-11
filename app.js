@@ -217,6 +217,47 @@ function showDetail(k){
 }
 
 
+
+// ===== 專業攻略（資料：data/guides.json）=====
+let guides = null, guideKey = "enchanting";
+const TIER_COLOR = ["#4caf50", "#d9a441", "#4f8fd8", "#a77bdb"];
+function stepRange(sk){ const m = String(sk).match(/(\d+)(?:\s*[–-]\s*(\d+))?/); return m ? [+m[1], +(m[2]||m[1])] : [0,0]; }
+async function renderGuides(){
+  if (!guides) {
+    try { guides = await fetch("data/guides.json", {cache:"no-cache"}).then((r)=>r.json()); }
+    catch(e) { $("#guideBody").innerHTML = '<div class="empty">攻略資料讀取失敗，請重新整理</div>'; return; }
+  }
+  const list = guides.professions || [];
+  const g = list.find((x)=>x.key===guideKey) || list[0];
+  if (!g) return;
+  $("#guidePick").innerHTML = list.map((x)=>`<button data-guide="${esc(x.key)}" class="${x.key===g.key?"on":""}">${esc(x.icon||"")} ${esc(x.name)}</button>`).join("");
+  // 公會裡學這個專業的人，標在他目前所在的那一步
+  const ppl = [];
+  const seenKey = new Set();
+  for (const m of members) for (const p of m.professions||[]) if (p.name === g.name && p.skill < 300 && !seenKey.has(m.key)) { seenKey.add(m.key); ppl.push({ id: m.key, name: m.name, skill: p.skill }); }
+  const placed = new Set();
+  const tiers = (g.tiers||[]).map((t, ti)=>{
+    const steps = (t.steps||[]).map((st)=>{
+      const [lo, hi] = stepRange(st.skill);
+      const here = ppl.filter((x)=>!placed.has(x.id) && x.skill >= lo && x.skill <= hi);
+      here.forEach((x)=>placed.add(x.id));
+      return `<div class="g-step${st.key?" key":""}${here.length?" here":""}">
+        <div class="sk">${esc(st.skill)}</div>
+        <div class="rc">${esc(st.recipe)}${st.tag?`<span class="badge">${esc(st.tag)}</span>`:""}${st.key&&!st.tag?'<span class="badge">關鍵</span>':""}</div>
+        <div class="mt">${esc(st.mats)}</div>
+        ${here.length?`<div class="who">${here.map((x)=>`<span>📍 ${esc(x.name)} ${x.skill}</span>`).join("")}</div>`:""}
+      </div>`;
+    }).join("");
+    return `<section class="g-tier" style="--tc:${TIER_COLOR[ti%4]}"><header><b>${esc(t.range)}　${esc(t.label)}</b><span class="tr">導師：${esc(t.trainer)}</span></header>${steps}</section>`;
+  }).join("");
+  const promos = (g.promotions||[]).map((p)=>`<div class="g-promo"><h4>${esc(p.title)}</h4>${p.need?`<div class="need">${esc(p.need)}</div>`:""}<p>${esc(p.text)}</p></div>`).join("");
+  $("#guideBody").innerHTML = `
+    <p class="help" style="margin:0 0 10px">${esc(g.note||"")}${ppl.length?` 📍 是公會裡學${esc(g.name)}的人目前在的位置。`:""}</p>
+    ${tiers}
+    <h3 style="margin:16px 0 8px">轉階與配方</h3>${promos}
+    <p class="help" style="margin-top:10px">${esc(guides.source||"")}・更新 ${esc(guides.updated||"")}・改版後可能有變動，以遊戲內為準。</p>`;
+}
+
 // ===== 分頁 =====
 let history = { chars: {} }, currentTab = "members";
 function setTab(t){
@@ -230,6 +271,7 @@ function renderExtras(){
   else if (currentTab === "feed") renderFeed();
   else if (currentTab === "ranks") renderRanks();
   else if (currentTab === "orders") loadOrders();
+  else if (currentTab === "guides") renderGuides();
 }
 const nameCell = (m)=>{ const [,color]=cls(m); return `<span class="link" data-open="${esc(m.key)}" style="color:${color}">${esc(m.name)}</span>${!m._isMain?` <span class="meta">（${esc(m.player || m._mainName)} 的小號）</span>`:""}`; };
 
@@ -450,13 +492,7 @@ document.addEventListener("click",(e)=>{
   const card = e.target.closest(".card[data-key]"); if (card) showDetail(card.dataset.key);
   const lk = e.target.closest("[data-open]"); if (lk) showDetail(lk.dataset.open);
   const tb = e.target.closest("[data-tab]"); if (tb) setTab(tb.dataset.tab);
-  const gb = e.target.closest("[data-guide]");
-  if (gb) {
-    const k = gb.dataset.guide, label = gb.textContent;
-    for (const b of document.querySelectorAll("[data-guide]")) b.classList.toggle("on", b === gb);
-    $("#guideImg").src = "guides/" + k + ".webp"; $("#guideImg").alt = label + " 1–300 升級攻略";
-    $("#guideLink").href = "guides/" + k + ".webp";
-  }
+  const gb = e.target.closest("[data-guide]"); if (gb) { guideKey = gb.dataset.guide; renderGuides(); }
 });
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click",(e)=>{ if(e.target===d) d.close(); });
 $("#q").oninput = render; $("#fClass").onchange = render; $("#fMain").onchange = render; $("#sort").onchange = render;
