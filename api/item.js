@@ -22,7 +22,9 @@ function pickTooltip(lines) {
     const l = lines[k];
     if (k > i && endRe.test(l)) break;
     if (l.length > 120) continue;
-    if (!out.includes(l)) out.push(l);
+    const n = l.replace(/^\+ (\d)/, "+$1").replace(/：\s+/g, "：");
+    if (n === "wowf.io" || / · /.test(n)) continue;
+    if (!out.includes(n)) out.push(n);
   }
   return out;
 }
