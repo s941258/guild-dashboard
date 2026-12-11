@@ -157,33 +157,47 @@ function statLines(lines){
   return (lines||[]).map((l)=>typeof l==="string"?{text:l}:l).filter((l)=>l&&l.text&&!SKIP_LINE.test(l.text)&&(/\d/.test(l.text)||/^(裝備|使用|擊中時可能|Equip|Use|Chance on hit)/i.test(l.text))&&!/ · /.test(l.text))
     .map((l)=>`<div class="stat${l.tone==="green"?" g":""}">${esc(statZh(l.text))}</div>`).join("");
 }
+// 隨機屬性後綴（of the Owl 這種）翻成中文，放在名稱後面括號
+const SUFFIX_ZH = { Owl:"梟", Eagle:"鷹", Bear:"熊", Monkey:"猴", Tiger:"虎", Wolf:"狼", Boar:"野豬", Falcon:"獵鷹", Gorilla:"猩猩", Whale:"鯨", Sorcerer:"巫師", Invoker:"祈求者", Physician:"醫師", Prophet:"先知", Elder:"長者",
+  Bandit:"強盜", Beast:"野獸", Soldier:"士兵", Vision:"洞察", Shadow:"暗影", Healing:"治療", Fire:"火焰", Frost:"冰霜", Nature:"自然", Arcane:"秘法",
+  "Arcane Wrath":"秘法之怒", "Fiery Wrath":"火焰之怒", "Frozen Wrath":"冰霜之怒", "Nature's Wrath":"自然之怒", "Shadow Wrath":"暗影之怒", Sorcery:"巫術",
+  Strength:"力量", Agility:"敏捷", Stamina:"耐力", Intellect:"智力", Spirit:"精神", Power:"強度", Defense:"防禦", Blocking:"格擋", Marksmanship:"射擊",
+  "Eagle Eye":"鷹眼", Champion:"勇士", Knight:"騎士", Monk:"武僧", Twin:"雙生" };
+function suffixOf(enName){ const m = String(enName||"").match(/ of (?:the )?(.+)$/i); if (!m) return ""; return SUFFIX_ZH[m[1]] || ""; }
+const hasCJK = (t)=>/[\u4e00-\u9fff]/.test(t||"");
 const itemCache = {};
-async function loadItemStats(id){
+async function loadItem(id){
   if (itemCache[id]) return itemCache[id];
-  try { const c = sessionStorage.getItem("item:"+id); if (c) return (itemCache[id] = JSON.parse(c)); } catch(e) {}
-  const p = fetch("/api/item?id="+id).then((r)=>r.ok?r.json():null).then((j)=>{ const lines=(j&&j.lines)||[]; try{ sessionStorage.setItem("item:"+id, JSON.stringify(lines)); }catch(e){} return lines; }).catch(()=>[]);
+  try { const c = sessionStorage.getItem("item2:"+id); if (c) return (itemCache[id] = JSON.parse(c)); } catch(e) {}
+  const p = fetch("/api/item?id="+id).then((r)=>r.ok?r.json():null).then((j)=>{ const v={ name:(j&&j.name)||"", lines:(j&&j.lines)||[] }; try{ sessionStorage.setItem("item2:"+id, JSON.stringify(v)); }catch(e){} return v; }).catch(()=>({name:"",lines:[]}));
   itemCache[id] = p; return p;
 }
 async function fillItemStats(){
-  const cells = [...document.querySelectorAll("#detail [data-item]")];
-  for (let i = 0; i < cells.length; i += 4) {
-    await Promise.all(cells.slice(i, i+4).map(async (el) => {
-      const lines = await loadItemStats(el.dataset.item);
-      const html = statLines(lines);
-      el.innerHTML = html || "";
+  const rows = [...document.querySelectorAll("#detail [data-iid]")];
+  for (let i = 0; i < rows.length; i += 4) {
+    await Promise.all(rows.slice(i, i+4).map(async (row) => {
+      const it = await loadItem(row.dataset.iid);
+      const nameEl = row.querySelector(".iname");
+      if (nameEl && it.name && !hasCJK(nameEl.dataset.en)) {
+        const suf = suffixOf(nameEl.dataset.en);
+        nameEl.textContent = it.name + (suf ? `（${suf}）` : "");
+        nameEl.title = nameEl.dataset.en;
+      }
+      const st = row.querySelector("[data-need]");
+      if (st) st.innerHTML = statLines(it.lines) || "";
     }));
   }
 }
-
 function showDetail(k){
   const m = members.find((x)=>x.key===k); if(!m) return;
   const [cn,color]=cls(m), st=m.stats||{}, t=m.totals||{};
   const gear = (m.gear||[]).map((g)=>{
     const own = statLines(g.lines);
-    const link = g.id ? `<a href="https://wowf.io/tw/items/${encodeURIComponent(g.id)}" target="_blank" rel="noopener" style="color:inherit">${esc(g.name)}</a>` : esc(g.name);
-    const stats = own ? `<div class="stats">${own}</div>` : (g.id ? `<div class="stats" data-item="${encodeURIComponent(g.id)}"><span class="meta">讀取屬性中…</span></div>` : "");
+    const nm = `<span class="iname" data-en="${esc(g.name)}">${esc(g.name)}</span>`;
+    const link = g.id ? `<a href="https://wowf.io/tw/items/${encodeURIComponent(g.id)}" target="_blank" rel="noopener" style="color:inherit">${nm}</a>` : nm;
+    const stats = own ? `<div class="stats">${own}</div>` : (g.id ? `<div class="stats" data-need="1"><span class="meta">讀取屬性中…</span></div>` : "");
     const ench = g.enchants&&g.enchants.length&&!own ? `<div class="meta" style="color:var(--q2)">${g.enchants.map((e)=>esc(statZh(e))).join("、")}</div>` : "";
-    return `<tr><td style="color:var(--muted);white-space:nowrap;vertical-align:top">${esc(SLOTS[g.slot]||g.slot)}</td><td style="color:var(--q${g.quality??1})">${link}${stats}${ench}</td><td class="n" style="vertical-align:top">${g.itemLevel??""}</td></tr>`;
+    return `<tr${g.id?` data-iid="${encodeURIComponent(g.id)}"`:""}><td style="color:var(--muted);white-space:nowrap;vertical-align:top">${esc(SLOTS[g.slot]||g.slot)}</td><td style="color:var(--q${g.quality??1})">${link}${stats}${ench}</td><td class="n" style="vertical-align:top">${g.itemLevel??""}</td></tr>`;
   }).join("");
   const trees = Object.entries(m.trees||{}).map(([k,v])=>`${esc(k)} ${v}`).join(" / ");
   const tal = (m.talents||[]).map((x)=>`<span class="tag">${esc(x.name)} ${x.rank}</span>`).join("");

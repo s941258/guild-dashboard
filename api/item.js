@@ -47,9 +47,14 @@ module.exports = async (req, res) => {
       return res.status(r.status === 404 ? 404 : 502).json({ ok: false, error: "wowf.io 回應 " + r.status });
     }
     const all = htmlToLines(html);
-    const lines = pickTooltip(all);
-    res.setHeader("cache-control", lines.length ? "public, s-maxage=604800, stale-while-revalidate=86400" : "public, s-maxage=3600");
-    const body = { ok: true, id: +id, url: "https://wowf.io/tw/items/" + id, lines };
+    let lines = pickTooltip(all);
+    res.setHeader("cache-control", (lines.length || name) ? "public, s-maxage=604800, stale-while-revalidate=86400" : "public, s-maxage=3600");
+    // 中文名稱：從網頁標題「魔獸世界 永恆 〇〇 屬性與取得方式」取出
+    const tm = html.match(/<title[^>]*>([^<]*)<\/title>/i);
+    let name = "";
+    if (tm) { const m2 = tm[1].replace(/&amp;/g, "&").match(/永恆\s*(.+?)\s*屬性與取得方式/); if (m2) name = m2[1].trim(); }
+    if (name) lines = lines.filter((l) => l !== name);
+    const body = { ok: true, id: +id, url: "https://wowf.io/tw/items/" + id, name, lines };
     if (debug) { body.raw = all.slice(0, 150); body.htmlLen = html.length; }
     return res.status(200).json(body);
   } catch (e) {
