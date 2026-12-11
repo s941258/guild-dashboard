@@ -38,14 +38,20 @@ module.exports = async (req, res) => {
       headers: { "user-agent": "TianBengGuildDashboard/1.0 (+guild-dashboard-pearl.vercel.app)", "accept-language": "zh-TW" },
     });
     clearTimeout(t);
-    if (!r.ok) return res.status(r.status === 404 ? 404 : 502).json({ ok: false, error: "wowf.io 回應 " + r.status });
-    const all = htmlToLines(await r.text());
+    const html = await r.text();
+    const debug = req.query && req.query.debug === "1";
+    if (!r.ok) {
+      if (debug) return res.status(200).json({ ok: false, status: r.status, server: r.headers.get("server"), head: html.slice(0, 600) });
+      return res.status(r.status === 404 ? 404 : 502).json({ ok: false, error: "wowf.io 回應 " + r.status });
+    }
+    const all = htmlToLines(html);
     const lines = pickTooltip(all);
     res.setHeader("cache-control", lines.length ? "public, s-maxage=604800, stale-while-revalidate=86400" : "public, s-maxage=3600");
     const body = { ok: true, id: +id, url: "https://wowf.io/tw/items/" + id, lines };
-    if (req.query && req.query.debug === "1") body.raw = all.slice(0, 200);
+    if (debug) { body.raw = all.slice(0, 150); body.htmlLen = html.length; }
     return res.status(200).json(body);
   } catch (e) {
+    if (req.query && req.query.debug === "1") return res.status(200).json({ ok: false, error: String(e && e.message) });
     return res.status(502).json({ ok: false, error: "讀取失敗" });
   }
 };
