@@ -1,0 +1,53 @@
+// 物品屬性：讀 wowf.io 的物品頁，取出屬性那幾行（繁中）。結果在 CDN 快取 7 天。
+// 只接受數字 ID，只連 wowf.io，不能拿來當任意代理。
+function htmlToLines(html) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<(nav|footer|header)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<br\s*\/?>|<\/(p|div|li|tr|h\d|span)>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+}
+
+// 從頁面文字中找出物品面板：從「綁定」或「物品等級」附近開始，到「來源／與經典版相比／製造」前結束
+function pickTooltip(lines) {
+  const startRe = /(裝備後綁定|拾取後綁定|使用後綁定|物品等級|靈魂綁定)/;
+  const endRe = /^(來源|與經典版相比|製造|掉落|販售|相關|評論|分享|說明|獲得方式)/;
+  let i = lines.findIndex((l) => startRe.test(l));
+  if (i < 0) return [];
+  const out = [];
+  for (let k = i; k < lines.length && out.length < 25; k++) {
+    const l = lines[k];
+    if (k > i && endRe.test(l)) break;
+    if (l.length > 120) continue;
+    if (!out.includes(l)) out.push(l);
+  }
+  return out;
+}
+
+module.exports = async (req, res) => {
+  const id = String((req.query && req.query.id) || "");
+  if (!/^\d{1,7}$/.test(id)) return res.status(400).json({ ok: false, error: "id 必須是數字" });
+  try {
+    const ctrl = new AbortController();
+    const t = setTimeout(() => ctrl.abort(), 8000);
+    const r = await fetch("https://wowf.io/tw/items/" + id, {
+      signal: ctrl.signal,
+      headers: { "user-agent": "TianBengGuildDashboard/1.0 (+guild-dashboard-pearl.vercel.app)", "accept-language": "zh-TW" },
+    });
+    clearTimeout(t);
+    if (!r.ok) return res.status(r.status === 404 ? 404 : 502).json({ ok: false, error: "wowf.io 回應 " + r.status });
+    const all = htmlToLines(await r.text());
+    const lines = pickTooltip(all);
+    res.setHeader("cache-control", lines.length ? "public, s-maxage=604800, stale-while-revalidate=86400" : "public, s-maxage=3600");
+    const body = { ok: true, id: +id, url: "https://wowf.io/tw/items/" + id, lines };
+    if (req.query && req.query.debug === "1") body.raw = all.slice(0, 200);
+    return res.status(200).json(body);
+  } catch (e) {
+    return res.status(502).json({ ok: false, error: "讀取失敗" });
+  }
+};
+module.exports._pickTooltip = pickTooltip;
+module.exports._htmlToLines = htmlToLines;

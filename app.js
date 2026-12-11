@@ -139,10 +139,52 @@ function render(){
 }
 
 
+
+// ===== 裝備屬性 =====
+const STAT_ZH = [
+  [/^\+?(-?\d+) Strength$/i, "+$1 力量"], [/^\+?(-?\d+) Agility$/i, "+$1 敏捷"], [/^\+?(-?\d+) Stamina$/i, "+$1 耐力"],
+  [/^\+?(-?\d+) Intellect$/i, "+$1 智力"], [/^\+?(-?\d+) Spirit$/i, "+$1 精神"], [/^\+?(\d+) Armor$/i, "$1 點護甲"],
+  [/^\+?(\d+) (Fire|Frost|Nature|Shadow|Arcane) Resistance$/i, (m, n, t) => `+${n} ${{fire:"火焰",frost:"冰霜",nature:"自然",shadow:"暗影",arcane:"秘法"}[t.toLowerCase()]}抗性`],
+  [/^\+?(\d+) Spell Damage(?: and Healing)?$/i, "+$1 法術傷害"], [/^\+?(\d+) Spell Power$/i, "+$1 法術能量"], [/^\+?(\d+) (?:Spell )?Healing(?: Spells)?$/i, "+$1 治療"], [/^\+?(\d+) (?:Mana|mana) (?:per|every) 5 sec\.?$/i, "每 5 秒 +$1 法力"],
+  [/^\+?(\d+) Attack Power$/i, "+$1 攻擊強度"], [/^\+?(\d+) Defense$/i, "+$1 防禦"],
+  [/^(\d+) - (\d+) Damage$/i, "$1 - $2 傷害"], [/^Speed ([\d.]+)$/i, "速度 $1"], [/^\(([\d.]+) damage per second\)$/i, "（每秒傷害 $1）"],
+  [/^Enchanted: (.+)$/i, (m, x) => "附魔：" + statZh(x.replace(/^(\w[\w ]*?) \+(\d+)$/, "+$2 $1"))],
+];
+function statZh(t){ for (const [re, to] of STAT_ZH) if (re.test(t)) return t.replace(re, to); return t; }
+// 只留屬性相關的行（綁定、耐久、需要等級、部位這些不顯示）
+const SKIP_LINE = /^(Binds|Durability|Requires|Item Level|Unique|Sell Price|裝備後綁定|拾取後綁定|使用後綁定|靈魂綁定|耐久度|需要等級|物品等級|售價|唯一)/i;
+function statLines(lines){
+  return (lines||[]).map((l)=>typeof l==="string"?{text:l}:l).filter((l)=>l&&l.text&&!SKIP_LINE.test(l.text)&&(/\d/.test(l.text)||/^(裝備|使用|擊中時可能|Equip|Use|Chance on hit)/i.test(l.text))&&!/ · /.test(l.text))
+    .map((l)=>`<div class="stat${l.tone==="green"?" g":""}">${esc(statZh(l.text))}</div>`).join("");
+}
+const itemCache = {};
+async function loadItemStats(id){
+  if (itemCache[id]) return itemCache[id];
+  try { const c = sessionStorage.getItem("item:"+id); if (c) return (itemCache[id] = JSON.parse(c)); } catch(e) {}
+  const p = fetch("/api/item?id="+id).then((r)=>r.ok?r.json():null).then((j)=>{ const lines=(j&&j.lines)||[]; try{ sessionStorage.setItem("item:"+id, JSON.stringify(lines)); }catch(e){} return lines; }).catch(()=>[]);
+  itemCache[id] = p; return p;
+}
+async function fillItemStats(){
+  const cells = [...document.querySelectorAll("#detail [data-item]")];
+  for (let i = 0; i < cells.length; i += 4) {
+    await Promise.all(cells.slice(i, i+4).map(async (el) => {
+      const lines = await loadItemStats(el.dataset.item);
+      const html = statLines(lines);
+      el.innerHTML = html || "";
+    }));
+  }
+}
+
 function showDetail(k){
   const m = members.find((x)=>x.key===k); if(!m) return;
   const [cn,color]=cls(m), st=m.stats||{}, t=m.totals||{};
-  const gear = (m.gear||[]).map((g)=>`<tr><td style="color:var(--muted);white-space:nowrap">${esc(SLOTS[g.slot]||g.slot)}</td><td style="color:var(--q${g.quality??1})">${esc(g.name)}${g.enchants&&g.enchants.length?`<div class="meta" style="color:var(--q2)">${g.enchants.map(esc).join("、")}</div>`:""}</td><td class="n">${g.itemLevel??""}</td></tr>`).join("");
+  const gear = (m.gear||[]).map((g)=>{
+    const own = statLines(g.lines);
+    const link = g.id ? `<a href="https://wowf.io/tw/items/${encodeURIComponent(g.id)}" target="_blank" rel="noopener" style="color:inherit">${esc(g.name)}</a>` : esc(g.name);
+    const stats = own ? `<div class="stats">${own}</div>` : (g.id ? `<div class="stats" data-item="${encodeURIComponent(g.id)}"><span class="meta">讀取屬性中…</span></div>` : "");
+    const ench = g.enchants&&g.enchants.length&&!own ? `<div class="meta" style="color:var(--q2)">${g.enchants.map((e)=>esc(statZh(e))).join("、")}</div>` : "";
+    return `<tr><td style="color:var(--muted);white-space:nowrap;vertical-align:top">${esc(SLOTS[g.slot]||g.slot)}</td><td style="color:var(--q${g.quality??1})">${link}${stats}${ench}</td><td class="n" style="vertical-align:top">${g.itemLevel??""}</td></tr>`;
+  }).join("");
   const trees = Object.entries(m.trees||{}).map(([k,v])=>`${esc(k)} ${v}`).join(" / ");
   const tal = (m.talents||[]).map((x)=>`<span class="tag">${esc(x.name)} ${x.rank}</span>`).join("");
   const kv = (pairs)=>`<div class="grid2">${pairs.filter(p=>p[1]!==undefined&&p[1]!==null).map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join("")}</div>`;
@@ -170,6 +212,7 @@ function showDetail(k){
   </div>`;
   $("#dlgDetail").showModal();
   $("#growth").innerHTML = growthHtml(m);
+  fillItemStats();
   const pp = $("#popPick"); if (pp) pp.onchange = function onPick(){ $("#talentCmp").innerHTML = talentCompare(m, +this.value); const n=$("#popPick"); if(n) n.onchange = onPick; };
 }
 
