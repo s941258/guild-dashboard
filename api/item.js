@@ -35,7 +35,7 @@ module.exports = async (req, res) => {
     const t = setTimeout(() => ctrl.abort(), 8000);
     const r = await fetch("https://wowf.io/tw/items/" + id, {
       signal: ctrl.signal,
-      headers: { "user-agent": "TianBengGuildDashboard/1.0 (+guild-dashboard-pearl.vercel.app)", "accept-language": "zh-TW" },
+      headers: { "user-agent": "Mozilla/5.0 (compatible; TianBengGuildBot/1.0; +https://guild-dashboard-pearl.vercel.app)", accept: "text/html,application/xhtml+xml", "accept-language": "zh-TW,zh;q=0.9" },
     });
     clearTimeout(t);
     const html = await r.text();
