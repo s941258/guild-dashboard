@@ -244,7 +244,8 @@ async function renderGuides(){
   const list = guides.professions || [];
   const g = list.find((x)=>x.key===guideKey) || list[0];
   if (!g) return;
-  $("#guidePick").innerHTML = list.map((x)=>`<button data-guide="${esc(x.key)}" class="${x.key===g.key?"on":""}">${esc(x.icon||"")} ${esc(x.name)}</button>`).join("");
+  const GROUPS = [["製作", (x)=>x.kind!=="gather" && !["cooking","fishing"].includes(x.key)], ["採集", (x)=>x.kind==="gather" && x.key!=="fishing"], ["次要技能", (x)=>["cooking","fishing"].includes(x.key)]];
+  $("#guidePick").innerHTML = GROUPS.map(([label, f])=>{ const xs = list.filter(f); return xs.length ? `<div class="gp-row"><span class="gp-label">${label}</span>${xs.map((x)=>`<button data-guide="${esc(x.key)}" class="${x.key===g.key?"on":""}">${esc(x.icon||"")} ${esc(x.name)}</button>`).join("")}</div>` : ""; }).join("");
   // 公會裡學這個專業的人，標在他目前所在的那一步
   const ppl = [];
   const seenKey = new Set();
@@ -258,7 +259,7 @@ async function renderGuides(){
       return `<div class="g-step${st.key?" key":""}${here.length?" here":""}">
         <div class="sk">${esc(st.skill)}</div>
         <div class="rc">${esc(st.recipe)}${st.tag?`<span class="badge">${esc(st.tag)}</span>`:""}${st.key&&!st.tag?'<span class="badge">關鍵</span>':""}</div>
-        <div class="mt">${esc(st.mats)}</div>
+        <div class="mt">${g.kind==="gather"?"📍 ":""}${esc(st.mats)}</div>
         ${here.length?`<div class="who">${here.map((x)=>`<span>📍 ${esc(x.name)} ${x.skill}</span>`).join("")}</div>`:""}
       </div>`;
     }).join("");
@@ -268,7 +269,7 @@ async function renderGuides(){
   $("#guideBody").innerHTML = `
     <p class="help" style="margin:0 0 10px">${esc(g.note||"")}${ppl.length?` 📍 是公會裡學${esc(g.name)}的人目前在的位置。`:""}</p>
     ${tiers}
-    <h3 style="margin:16px 0 8px">轉階與配方</h3>${promos}
+    <h3 style="margin:16px 0 8px">${g.kind==="gather"?"導師與小提醒":"轉階與配方"}</h3>${promos}
     <p class="help" style="margin-top:10px">${esc(guides.source||"")}・更新 ${esc(guides.updated||"")}・改版後可能有變動，以遊戲內為準。</p>`;
 }
 
