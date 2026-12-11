@@ -308,7 +308,7 @@ local function refreshSettings(pane)
   pane.mm:SetChecked(not ns.db.settings.minimap.hide)
   local n = 0
   for _ in pairs(ns.db.recipes) do n = n + 1 end
-  pane.info:SetText(("版本 %s%s · 已知 %d 位成員的專業資料\n幹部（可刪除他人委託）：公會階級第 %d 階以上\n指令：/tb 開關視窗　/tb sos 求救　/tb post 把我的最後一則警報發到公會頻道　/tb go 導航到最後一則警報　/tb export 匯出名單　/tb status 診斷"):format(
+  pane.info:SetText(("版本 %s%s · 由 liuvr 製作 · 已知 %d 位成員的專業資料\n幹部（可刪除他人委託）：公會階級第 %d 階以上\n指令：/tb 開關視窗　/tb sos 求救　/tb post 把我的最後一則警報發到公會頻道　/tb go 導航到最後一則警報　/tb export 匯出名單　/tb status 診斷"):format(
     ns.VERSION, ns.IsForever and "（永恆版）" or "", n, (ns.db.settings.officerRank or 1) + 1))
 end
 
@@ -333,6 +333,10 @@ local function build()
   local title = main.TitleText or Label(main)
   if not main.TitleText then title:SetPoint("TOP", 0, -5) end
   title:SetText(GOLD .. "天崩助手|r  " .. GRAY .. "天崩開局穿越整頓聯盟|r")
+  local by = Label(main, "small")
+  by:SetPoint("TOPRIGHT", -16, -36)
+  by:SetJustifyH("RIGHT")
+  by:SetText(GRAY .. "由 |r" .. GOLD .. "liuvr|r" .. GRAY .. " 製作|r")
 
   for i, t in ipairs(TABS) do
     local b = Button(main, t[2], 100, 24)

@@ -1,9 +1,9 @@
 ## Interface: 16001
 ## Title: |cffe8b84a天崩助手|r
-## Notes: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、升級播報、PvP 警報器
-## Notes-zhTW: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、升級播報、PvP 警報器
-## Author: 天崩開局穿越整頓聯盟
-## Version: 0.1.7
+## Notes: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、升級播報、PvP 警報器｜由 liuvr 製作
+## Notes-zhTW: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、升級播報、PvP 警報器｜由 liuvr 製作
+## Author: liuvr（天崩開局穿越整頓聯盟）
+## Version: 0.1.8
 ## SavedVariables: TianBengDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 
