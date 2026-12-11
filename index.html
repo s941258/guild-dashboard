@@ -122,6 +122,7 @@ code{background:#0f0c09;padding:1px 5px;border-radius:4px}
 button:disabled{opacity:.5}
 a.btn{text-decoration:none;display:inline-block}
 .stats{font-size:12px;line-height:1.45;color:var(--text,#ddd);margin-top:2px}.stats .stat.g{color:var(--q2)}
+.guide-pick{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.guide-pick button{padding:6px 14px;border-radius:999px;border:1px solid var(--line,#444);background:transparent;color:inherit;cursor:pointer;font:inherit}.guide-pick button.on{background:var(--gold);color:#111;border-color:transparent;font-weight:700}.guide-img{display:block;width:100%;max-width:720px;height:auto;border-radius:10px;margin:0 auto}
 </style>
 </head>
 <body>
@@ -137,7 +138,7 @@ a.btn{text-decoration:none;display:inline-block}
 <main>
   <section class="kpis" id="kpis"></section>
   <nav class="tabs">
-    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
+    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="guides">專業攻略</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
   </nav>
   <div data-pane="members">
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
@@ -164,6 +165,16 @@ a.btn{text-decoration:none;display:inline-block}
   </div>
   <div data-pane="profs" hidden><div id="profsBody"></div></div>
   <div data-pane="feed" hidden><div id="feedBody"></div></div>
+  <div data-pane="guides" hidden>
+    <div class="panel"><h2>專業攻略（永恆版 1–300）</h2>
+      <p class="help" style="margin:0 0 10px">升級路線、備料和導師位置。攻略圖作者：<b>@meowloverzhou</b>（玩家攻略），感謝分享！點圖可以開原尺寸放大看。</p>
+      <div class="guide-pick" id="guidePick">
+        <button data-guide="enchanting" class="on">附魔</button><button data-guide="blacksmithing">鍛造</button><button data-guide="engineering">工程學</button>
+      </div>
+      <a id="guideLink" href="guides/enchanting.webp" target="_blank" rel="noopener"><img id="guideImg" class="guide-img" src="guides/enchanting.webp" alt="附魔 1–300 升級攻略" loading="lazy"></a>
+      <p class="help" style="margin-top:8px">遊戲改版後內容可能有變動，以遊戲內為準。有其他專業的攻略圖，交給會長補上。</p>
+    </div>
+  </div>
   <div data-pane="addons" hidden>
     <div class="panel"><h2>公會推薦插件</h2>
       <p class="help" style="margin:0 0 10px">以下插件都支援魔獸世界：永恆。建議先安裝 CurseForge App，之後裝插件、更新插件都是點一下就好。</p>

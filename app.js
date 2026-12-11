@@ -450,6 +450,13 @@ document.addEventListener("click",(e)=>{
   const card = e.target.closest(".card[data-key]"); if (card) showDetail(card.dataset.key);
   const lk = e.target.closest("[data-open]"); if (lk) showDetail(lk.dataset.open);
   const tb = e.target.closest("[data-tab]"); if (tb) setTab(tb.dataset.tab);
+  const gb = e.target.closest("[data-guide]");
+  if (gb) {
+    const k = gb.dataset.guide, label = gb.textContent;
+    for (const b of document.querySelectorAll("[data-guide]")) b.classList.toggle("on", b === gb);
+    $("#guideImg").src = "guides/" + k + ".webp"; $("#guideImg").alt = label + " 1–300 升級攻略";
+    $("#guideLink").href = "guides/" + k + ".webp";
+  }
 });
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click",(e)=>{ if(e.target===d) d.close(); });
 $("#q").oninput = render; $("#fClass").onchange = render; $("#fMain").onchange = render; $("#sort").onchange = render;
