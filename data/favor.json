@@ -821,7 +821,7 @@
    },
    {
     "skill": 300,
-    "zh": "Formula: Enchant 2H Weapon - Mighty Healing Power",
+    "zh": "附魔雙手武器 - 強力治療",
     "en": "Enchant 2H Weapon - Mighty Healing Power",
     "cost": 240,
     "rep": "尊敬",
@@ -831,7 +831,7 @@
    },
    {
     "skill": 300,
-    "zh": "Formula: Enchant 2H Weapon - Mighty Spell Power",
+    "zh": "附魔雙手武器 - 強力法術能量",
     "en": "Enchant 2H Weapon - Mighty Spell Power",
     "cost": 240,
     "rep": "尊敬",
@@ -841,7 +841,7 @@
    },
    {
     "skill": 300,
-    "zh": "Formula: Enchant 2H Weapon - Spellblasting",
+    "zh": "附魔雙手武器 - 法術爆發",
     "en": "Enchant 2H Weapon - Spellblasting",
     "cost": 240,
     "rep": "尊敬",
@@ -865,7 +865,7 @@
     "en": "Enchant Bracer - Superior Deflection",
     "cost": 240,
     "rep": "尊敬",
-    "effect": "永久性地為一副護腕附魔，使它們獲得防禦技能+0c1點的效果。",
+    "effect": "永久性地為一副護腕附魔，使它們獲得防禦技能+?點（來源資料有誤）的效果。",
     "mats": "大塊魔光碎片 3",
     "slug": "formula-enchant-bracer-superior-deflection"
    },

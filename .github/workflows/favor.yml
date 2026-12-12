@@ -7,7 +7,6 @@ on:
   push:
     branches: [main]
     paths:
-      - scripts/favor-probe.cjs
       - scripts/favor-enrich.cjs
       - .github/workflows/favor.yml
 
@@ -27,15 +26,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: 試抓（了解資料格式）
-        run: node scripts/favor-probe.cjs
       - name: 補齊配方資料
         run: if [ -f scripts/favor-enrich.cjs ]; then node scripts/favor-enrich.cjs; fi
       - name: 存回 GitHub
         run: |
           git config user.name "guild-snapshot-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/_probe data/favor.json
+          git add data/favor.json
           if git diff --cached --quiet; then echo "沒有變動"; exit 0; fi
           git commit -m "恩惠配方資料更新 $(TZ=Asia/Taipei date +%F)"
           git pull --rebase origin main

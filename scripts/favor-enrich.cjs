@@ -52,7 +52,7 @@ function cleanLines(lines, name) {
       ok++;
       r.slug = used;
       const off = it.item && it.item.name ? it.item.name.replace(/^[^：:]{1,4}[：:]\s*/, "") : "";
-      if (off) r.zh = off;
+      if (off && /[\u4e00-\u9fff]/.test(off)) r.zh = off; // MetaForge 還沒翻成中文的保留暫譯
       const rc = it.recipe;
       if (rc.reagents && rc.reagents.length) r.mats = rc.reagents.map((x) => `${x.item && x.item.name} ${x.count}`).join("、");
       if (rc.creates && rc.creates.slug) {
