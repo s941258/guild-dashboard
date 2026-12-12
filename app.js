@@ -188,13 +188,23 @@ async function fillItemStats(){
     }));
   }
 }
+
+// Wowhead 官方說明框（只在打開角色詳細頁時載入一次）
+function loadWowheadTooltips(){
+  if (window.__whLoaded) return; window.__whLoaded = true;
+  window.whTooltips = { colorLinks: false, iconizeLinks: true, renameLinks: false, iconSize: "small" };
+  const sc = document.createElement("script"); sc.src = "https://wow.zamimg.com/js/tooltips.js"; sc.async = true;
+  document.head.appendChild(sc);
+}
+
 function showDetail(k){
   const m = members.find((x)=>x.key===k); if(!m) return;
   const [cn,color]=cls(m), st=m.stats||{}, t=m.totals||{};
   const gear = (m.gear||[]).map((g)=>{
     const own = statLines(g.lines);
     const nm = `<span class="iname" data-en="${esc(g.name)}">${esc(g.name)}</span>`;
-    const link = g.id ? `<a href="https://wowf.io/tw/items/${encodeURIComponent(g.id)}" target="_blank" rel="noopener" style="color:inherit">${nm}</a>` : nm;
+    // 物品名稱連到 Wowhead 永恆版繁中頁；Wowhead 官方說明框程式會在滑鼠移上去時顯示它的說明框
+    const link = g.id ? `<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(g.id)}" data-wh-rename-link="false" target="_blank" rel="noopener" style="color:inherit">${nm}</a>` : nm;
     const stats = own ? `<div class="stats">${own}</div>` : (g.id ? `<div class="stats" data-need="1"><span class="meta">讀取屬性中…</span></div>` : "");
     const ench = g.enchants&&g.enchants.length&&!own ? `<div class="meta" style="color:var(--q2)">${g.enchants.map((e)=>esc(statZh(e))).join("、")}</div>` : "";
     return `<tr${g.id?` data-iid="${encodeURIComponent(g.id)}"`:""}><td style="color:var(--muted);white-space:nowrap;vertical-align:top">${esc(SLOTS[g.slot]||g.slot)}</td><td style="color:var(--q${g.quality??1})">${link}${stats}${ench}</td><td class="n" style="vertical-align:top">${g.itemLevel??""}</td></tr>`;
@@ -227,6 +237,7 @@ function showDetail(k){
   $("#dlgDetail").showModal();
   $("#growth").innerHTML = growthHtml(m);
   fillItemStats();
+  loadWowheadTooltips();
   const pp = $("#popPick"); if (pp) pp.onchange = function onPick(){ $("#talentCmp").innerHTML = talentCompare(m, +this.value); const n=$("#popPick"); if(n) n.onchange = onPick; };
 }
 
