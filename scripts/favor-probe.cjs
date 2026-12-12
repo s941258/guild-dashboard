@@ -9,9 +9,9 @@ fs.mkdirSync("data/_probe", { recursive: true });
   const report = [];
   for (const slug of SLUGS) {
     try {
-      const r = await fetch(BASE + slug + "/__data.json?x-sveltekit-invalidated=01", { headers: UA });
+      const r = await fetch(BASE + slug + "/__data.json", { headers: UA });
       const text = await r.text();
-      report.push({ slug, status: r.status, bytes: text.length });
+      report.push({ slug, status: r.status, bytes: text.length, head: text.slice(0, 200) });
       if (!r.ok) continue;
       const raw = JSON.parse(text);
       const nodes = (raw.nodes || []).filter((n) => n && Array.isArray(n.data)).map((n) => wowUnflatten(n.data));
