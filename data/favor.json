@@ -371,8 +371,8 @@
   "鍛造": "Gor'mak（49.8, 29.6）",
   "製皮": "Pawani（49.6, 29.6）",
   "裁縫": "Jim'bek（49.6, 29.4）",
-  "工程學": "Fizzlefuse",
-  "烹飪": "Aza'bek"
+  "工程學": "Fizzlefuse（49.8, 29.6）",
+  "烹飪": "Aza'bek（49.6, 29.2）"
  },
  "recipes": {
   "附魔": [
@@ -2346,6 +2346,248 @@
     "zh": "灰熊藥劑",
     "en": "Elixir of the Grizzly",
     "cost": 240,
+    "rep": "尊敬"
+   }
+  ],
+  "工程學": [
+   {
+    "skill": 25,
+    "zh": "安全炸藥",
+    "en": "SAF-T Dynamite",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 25,
+    "zh": "安全藥片",
+    "en": "SAF-T Tabs",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 55,
+    "zh": "安全銅炸彈",
+    "en": "SAF-T Copper Bomb",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "一包銅炸彈",
+    "en": "Satchel of Copper Bombs",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "簡易投擲包裹",
+    "en": "EZ-Thro Wrap",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 130,
+    "zh": "大型簡易投擲銅炸彈",
+    "en": "EZ-Thro Copper Bomb XL",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 145,
+    "zh": "防滑安全護墊",
+    "en": "No Slip SAF-T Padding",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 165,
+    "zh": "一包青銅炸彈",
+    "en": "Satchel of Bronze Bombs",
+    "cost": 180,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "叮噹腰繩",
+    "en": "Clanking Cord",
+    "cost": 180,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "小玩意腰帶",
+    "en": "Gizmo Girdle",
+    "cost": 180,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "安全鈴",
+    "en": "SAF-T Bell",
+    "cost": 180,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "奇想腰巾",
+    "en": "Whimsical Waistwrap",
+    "cost": 180,
+    "rep": "友善"
+   },
+   {
+    "skill": 190,
+    "zh": "簡易投擲防火引信",
+    "en": "EZ-Thro Fireproof Fuse",
+    "cost": 180,
+    "rep": "友善"
+   },
+   {
+    "skill": 200,
+    "zh": "彎曲的護目鏡",
+    "en": "Bent Goggles",
+    "cost": 180,
+    "rep": "友善"
+   },
+   {
+    "skill": 200,
+    "zh": "凹陷的護目鏡",
+    "en": "Dented Goggles",
+    "cost": 180,
+    "rep": "友善"
+   },
+   {
+    "skill": 200,
+    "zh": "鬆垮的護目鏡",
+    "en": "Floppy Goggles",
+    "cost": 180,
+    "rep": "友善"
+   },
+   {
+    "skill": 200,
+    "zh": "卡鈕護目鏡",
+    "en": "Stuckbutton Goggles",
+    "cost": 180,
+    "rep": "友善"
+   },
+   {
+    "skill": 225,
+    "zh": "小型寵物攜帶箱",
+    "en": "Compact Critter Carrier",
+    "cost": 270,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "緊急野戰斗篷",
+    "en": "Emergency Field Cloak",
+    "cost": 270,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 230,
+    "zh": "一包鐵炸彈",
+    "en": "Satchel of Iron Bombs",
+    "cost": 270,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "侏儒軍刀",
+    "en": "Gnomish Army Knife",
+    "cost": 270,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "拋棄式安全降落傘",
+    "en": "SAF-T Disposable Parachute",
+    "cost": 270,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 275,
+    "zh": "撿寶迴旋鏢",
+    "en": "Loot-A-Rang",
+    "cost": 270,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 285,
+    "zh": "一包黑鐵炸彈",
+    "en": "Satchel of Dark Iron Bombs",
+    "cost": 270,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "侏儒變雞器",
+    "en": "Gnomish Poultryizer",
+    "cost": 360,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "潛行者 52",
+    "en": "Stealthman 52",
+    "cost": 360,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "超輕地精滑翔翼",
+    "en": "Ultralight Goblin Glider",
+    "cost": 360,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "超安全充電電池",
+    "en": "Ultrasafe Rechargeable Battery",
+    "cost": 360,
+    "rep": "尊敬"
+   }
+  ],
+  "烹飪": [
+   {
+    "skill": 25,
+    "zh": "劇毒冰沙",
+    "en": "Venomous Smoothie",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "黏滑冰沙",
+    "en": "Slimy Smoothie",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "魚人冰沙",
+    "en": "Mrrggl Smrrthle",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 180,
+    "zh": "鈣化冰沙",
+    "en": "Calcified Smoothie",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 200,
+    "zh": "辛辣冰沙",
+    "en": "Spicy Smoothie",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 250,
+    "zh": "邪惡冰沙",
+    "en": "Wicked Smoothie",
+    "cost": 90,
     "rep": "尊敬"
    }
   ]
