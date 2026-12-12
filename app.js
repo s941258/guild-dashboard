@@ -313,7 +313,7 @@ async function renderFavor(){
     else {
       html += `<div class="fv-filter">${["全部","無","友善","尊敬"].map((r)=>`<button data-frep="${r}" class="${r===favorRep?"on":""}">${r==="無"?"不用聲望":r}</button>`).join("")}</div>
         <input class="fv-search" id="fvQ" placeholder="🔍 搜尋配方（中英文都可以）" value="${esc(favorQ)}">
-        <div class="fv-box">${rows.map((r)=>`<div class="fv-r${r.effect||r.mats?" has-tip":""}" data-tip="${esc(favorProf)}|${esc(r.en)}"><span class="sk">${r.skill}</span><span class="nm">${esc(r.zh)}${r.effect||r.mats?' <span class="ti">ⓘ</span>':""}<span class="en">${esc(r.en)}${r.note?"・⚠️"+esc(r.note):""}</span></span><span class="ct">${r.cost}<small class="rep-${esc(r.rep)}">${r.rep==="無"?"不用聲望":esc(r.rep)}</small></span></div>`).join("") || '<div class="empty">沒有符合的配方</div>'}</div>`;
+        <div class="fv-box">${rows.map((r)=>`<div class="fv-r${r.effect||r.mats||r.lines?" has-tip":""}" data-tip="${esc(favorProf)}|${esc(r.en)}"><span class="sk">${r.skill}</span><span class="nm">${esc(r.zh)}${r.effect||r.mats||r.lines?' <span class="ti">ⓘ</span>':""}<span class="en">${esc(r.en)}${r.note?"・⚠️"+esc(r.note):""}</span></span><span class="ct">${r.cost}<small class="rep-${esc(r.rep)}">${r.rep==="無"?"不用聲望":esc(r.rep)}</small></span></div>`).join("") || '<div class="empty">沒有符合的配方</div>'}</div>`;
     }
   }
   html += `<p class="help" style="margin-top:10px">${esc(f.source)}・更新 ${esc(f.updated)}</p>`;
@@ -330,10 +330,13 @@ function tipHtml(key){
   const r = (favor.recipes[prof]||[]).find((x)=>x.en===en); if (!r) return "";
   return `<div class="tip-t">${esc(r.zh)}</div><div class="tip-en">${esc(r.en)}</div>
     <div class="tip-m">需要${esc(prof)} ${r.skill}・${r.cost} 恩惠・${r.rep==="無"?"不用聲望":esc(r.rep)}</div>
+    ${r.creates?`<div class="tip-c q${r.creates.quality??1}">${esc(r.creates.name)}<span>${esc([r.creates.slot,r.creates.sub].filter(Boolean).join("・"))}</span></div>`:""}
+    ${r.lines&&r.lines.length?`<div class="tip-lines">${r.lines.map((l)=>`<div class="${/^(裝備|使用|擊中時)/.test(l)||/^\+/.test(l)?"g":""}">${esc(l)}</div>`).join("")}</div>`:""}
     ${r.effect?`<div class="tip-e">${esc(r.effect)}</div>`:""}
     ${r.mats?`<div class="tip-h">材料</div><div class="tip-mats">${esc(r.mats)}</div>`:'<div class="tip-h">效果和材料整理中</div>'}
     ${r.note?`<div class="tip-n">⚠️ ${esc(r.note)}</div>`:""}
-    ${r.mats&&/\*/.test(r.mats)?`<div class="tip-n">* Forever 新材料，中文名暫譯</div>`:""}`;
+    ${r.mats&&/\*/.test(r.mats)?`<div class="tip-n">* Forever 新材料，中文名暫譯</div>`:""}
+    ${r.slug?`<div class="tip-n">資料：MetaForge</div>`:""}`;
 }
 function tipEl(){ let t = document.getElementById("tip"); if (!t) { t = document.createElement("div"); t.id = "tip"; t.setAttribute("role","tooltip"); document.body.appendChild(t); } return t; }
 function hideTip(){ const t = document.getElementById("tip"); if (t) t.className = ""; }
