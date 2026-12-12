@@ -4,6 +4,7 @@ const { wowUnflatten } = require("../lib/extract.js");
 const BASE = "https://metaforge.app/wow-forever/zh-tw/database/recipes/";
 const SLUGS = ["formula-brilliant-wand", "formula-idol-of-the-dream", "pattern-menders-leather-gloves", "plans-enriched-thorium-helm", "recipe-elixir-of-the-grizzly", "schematic-ultralight-goblin-glider", "recipe-wicked-smoothie", "pattern-flame-boots"];
 const UA = { "user-agent": "Mozilla/5.0 (compatible; TianBengGuildBot/1.0; +https://guild-dashboard-pearl.vercel.app)", accept: "application/json" };
+fs.mkdirSync("data/_probe", { recursive: true });
 (async () => {
   const report = [];
   for (const slug of SLUGS) {
