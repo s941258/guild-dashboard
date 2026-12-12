@@ -865,7 +865,7 @@
     "en": "Enchant Bracer - Superior Deflection",
     "cost": 240,
     "rep": "尊敬",
-    "effect": "永久性地為一副護腕附魔，使它們獲得防禦技能+?點（來源資料有誤）的效果。",
+    "effect": "永久性地為一副護腕附魔，使它們獲得防禦技能+0c1點的效果。",
     "mats": "大塊魔光碎片 3",
     "slug": "formula-enchant-bracer-superior-deflection"
    },
@@ -7455,7 +7455,7 @@
   ]
  },
  "detailNote": "名稱、材料、物品屬性來自 MetaForge 繁中資料庫（每週自動更新）；少數抓不到的配方保留暫譯。",
- "enrichedAt": "2026-12-12T02:46:23.913Z",
+ "enrichedAt": "2026-12-12T02:53:47.268Z",
  "enrichStats": {
   "total": 314,
   "ok": 314
