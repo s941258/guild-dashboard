@@ -10,7 +10,8 @@ local KEEP_DAYS = 30
 local counter = 0
 
 -- 欄位順序（傳輸用）
-local FIELDS = { "id", "prof", "text", "recipe", "req", "asg", "st", "t0", "tu", "tgt" }
+-- qty 放在最後：舊版插件看不到這欄，會照舊運作（舊版轉手時數量會被保留，見 Apply）
+local FIELDS = { "id", "prof", "text", "recipe", "req", "asg", "st", "t0", "tu", "tgt", "qty" }
 
 function Orders.Encode(o)
   local out = {}
@@ -25,6 +26,9 @@ function Orders.Decode(f)
   o.t0, o.tu = tonumber(o.t0) or 0, tonumber(o.tu) or 0
   if o.asg == "" then o.asg = nil end
   if o.tgt == "" then o.tgt = nil end
+  o.qty = tonumber(o.qty)
+  if o.qty then o.qty = math.max(1, math.min(999, math.floor(o.qty))) end
+  if o.qty == 1 then o.qty = nil end
   if not (o.id and o.id ~= "" and o.req and Orders.STATUS[o.st]) then return nil end
   o.prof = ns.Clean(o.prof, 30)
   o.text = ns.Clean(o.text, 200)
@@ -62,6 +66,7 @@ function Orders.Apply(o, sender, relay)
   local old = db()[o.id]
   if old and o.tu <= old.tu then return false end
   if o.tu > ns.Now() + 300 then return false end -- 時間不合理
+  if old then o.qty = old.qty end -- 數量下單後不能改；舊版插件轉手時也不會弄丟
   if not relay and not allowed(sender, old, o) then
     ns.Debug("拒絕來自 " .. tostring(sender) .. " 的委託更新 " .. tostring(o.id))
     return false
@@ -87,7 +92,7 @@ end
 
 local function copy(o) local c = {}; for k, v in pairs(o) do c[k] = v end; return c end
 
-function Orders.Create(prof, text, recipe, target)
+function Orders.Create(prof, text, recipe, target, qty)
   text = ns.Clean(text, 200)
   prof = ns.Clean(prof, 30)
   if text == "" or prof == "" then ns.Print("請填寫專業和委託內容。"); return end
@@ -98,8 +103,10 @@ function Orders.Create(prof, text, recipe, target)
     prof = prof, text = text, recipe = tonumber(recipe) or 0,
     req = ns.Me(), st = "open", t0 = now, tgt = target,
   }
+  qty = math.floor(tonumber(qty) or 1)
+  if qty > 1 then o.qty = math.min(999, qty) end
   if commit(nil, o) then
-    ns.Print("已送出委託：【" .. prof .. "】" .. text)
+    ns.Print("已送出委託：【" .. prof .. "】" .. text .. Orders.QtyText(o))
     return o
   end
 end
@@ -117,6 +124,10 @@ function Orders.Release(id) return update(id, function(o) o.st = "open"; o.asg =
 function Orders.Done(id)    return update(id, function(o) o.st = "done"; o.asg = o.asg or ns.Me() end) end
 function Orders.Cancel(id)  return update(id, function(o) o.st = "cancel" end) end
 function Orders.Delete(id)  return update(id, function(o) o.st = "deleted" end) end
+
+function Orders.QtyText(o)
+  return (o.qty and o.qty > 1) and (" ×" .. o.qty) or ""
+end
 
 -- 可以對這張單做哪些事（介面用）
 function Orders.Actions(o)
@@ -158,7 +169,7 @@ function Orders.Notify(old, o)
     local mine = (o.tgt == me) or (o.recipe > 0 and ns.Recipes and ns.Recipes.Knows(me, o.recipe))
       or (ns.Recipes and ns.Recipes.HasProf(me, o.prof))
     if mine then
-      ns.Print(("新委託：%s 想要【%s】%s　輸入 /tb 查看"):format(ns.Short(o.req), o.prof, o.text))
+      ns.Print(("新委託：%s 想要【%s】%s%s　輸入 /tb 查看"):format(ns.Short(o.req), o.prof, o.text, Orders.QtyText(o)))
       if ns.db.settings.orderSound and PlaySound and SOUNDKIT then PlaySound(SOUNDKIT.TELL_MESSAGE or 3081) end
     end
   elseif old and o.req == me and old.st ~= o.st then
