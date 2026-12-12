@@ -1,0 +1,1702 @@
+{
+ "updated": "2026-12-12",
+ "source": "資料整理自 Wowhead、wowhandbook、timesaver.gg 等攻略站；12/8 熱修後數值可能還會變，以遊戲內為準。配方中文名為暫譯。",
+ "turnin": {
+  "horde": "Dokimi・貧瘠之地 十字路口西門外的杜洛塔補給和後勤營地（50.0, 29.2）",
+  "alliance": "Marcy Baker・赤脊山 三角路口的艾澤拉斯商業管理局營地（9.8, 71.0）"
+ },
+ "steps": [
+  "10 級以上打怪有機會掉「遭攔截的木箱」，野外和副本都會掉",
+  "右鍵讀標籤，木箱會變成指定類型（例如：中級礦石）",
+  "從清單任選一組材料裝滿，變成「已封裝的木箱」（拾取綁定）",
+  "拿回營地交件，換商人的恩惠和一點錢"
+ ],
+ "favor": [
+  [
+   "初級木箱",
+   "白 5／綠 10"
+  ],
+  [
+   "中級木箱",
+   "白 10／綠 20"
+  ],
+  [
+   "高級、專家級木箱",
+   "約 30／40（未證實）"
+  ],
+  [
+   "翻倍機會",
+   "每次交件最多 15% 機會雙倍"
+  ]
+ ],
+ "rep": [
+  [
+   "第一次交木箱（貨運標籤）",
+   "+2,000 聲望、50 恩惠"
+  ],
+  [
+   "你被錄取了！（再交 3 箱）",
+   "+3,000 聲望、25 恩惠、中級工匠訂單"
+  ],
+  [
+   "特殊運送（交 3 張訂單）",
+   "+4,000 聲望、30 恩惠、任選訂單"
+  ],
+  [
+   "工匠訂單",
+   "中級 175／高級 225／專家級 300 聲望"
+  ],
+  [
+   "偽造的運送收據（友善後）",
+   "每箱 +50 聲望，沒有上限"
+  ]
+ ],
+ "rewards": [
+  [
+   "專業頭銜認證（技能 300）",
+   "1,000"
+  ],
+  [
+   "營地外袍（崇拜）",
+   "200"
+  ],
+  [
+   "廣告許可申請（尊敬）",
+   "1,200"
+  ],
+  [
+   "馱騾零食",
+   "1,500"
+  ],
+  [
+   "馱獸科多坐騎（崇拜）",
+   "6,000"
+  ]
+ ],
+ "crates": {
+  "草藥": [
+   {
+    "name": "初級草藥",
+    "level": 10,
+    "fills": [
+     "寧神花 20",
+     "銀葉草 20",
+     "地根草 10",
+     "魔皇草 10",
+     "石南草 10"
+    ]
+   },
+   {
+    "name": "中級草藥",
+    "level": 10,
+    "fills": [
+     "荊棘藻 10",
+     "跌打草 10",
+     "野鋼花 10",
+     "墓地苔 10",
+     "皇血草 10"
+    ]
+   },
+   {
+    "name": "高級草藥・大地",
+    "level": 20,
+    "fills": [
+     "活根草 20",
+     "枯葉草 10",
+     "金棘草 10",
+     "卡德加的鬍鬚 10"
+    ]
+   },
+   {
+    "name": "高級草藥・花卉",
+    "level": 20,
+    "fills": [
+     "冬刺草 10",
+     "火焰花 10",
+     "紫蓮花 20",
+     "阿薩斯之淚 10"
+    ]
+   },
+   {
+    "name": "專家級草藥・大地",
+    "level": 35,
+    "fills": [
+     "黃金參 10",
+     "太陽草 20",
+     "盲目草 10",
+     "幽靈菇 10",
+     "格羅姆之血 10"
+    ]
+   },
+   {
+    "name": "專家級草藥・花卉",
+    "level": 35,
+    "fills": [
+     "夢葉草 20",
+     "山鼠草 20",
+     "瘟疫花 20",
+     "冰蓋草 20"
+    ]
+   }
+  ],
+  "礦石": [
+   {
+    "name": "初級礦石",
+    "level": 10,
+    "fills": [
+     "銅礦石 20",
+     "錫礦石 20"
+    ]
+   },
+   {
+    "name": "中級礦石",
+    "level": 10,
+    "fills": [
+     "銀礦石 10",
+     "鐵礦石 20"
+    ]
+   },
+   {
+    "name": "高級礦石",
+    "level": 20,
+    "fills": [
+     "金礦石 10",
+     "秘銀礦石 20"
+    ]
+   },
+   {
+    "name": "專家級礦石",
+    "level": 35,
+    "fills": [
+     "真銀礦石 10",
+     "瑟銀礦石 20",
+     "黑鐵礦石 20"
+    ]
+   }
+  ],
+  "布與皮": [
+   {
+    "name": "初級紡織品",
+    "level": 10,
+    "fills": [
+     "亞麻布 40",
+     "輕皮 20"
+    ]
+   },
+   {
+    "name": "中級紡織品",
+    "level": 10,
+    "fills": [
+     "毛料 20",
+     "絲綢 40",
+     "中皮 20"
+    ]
+   },
+   {
+    "name": "高級紡織品",
+    "level": 20,
+    "fills": [
+     "魔紋布 40",
+     "重皮 20"
+    ]
+   },
+   {
+    "name": "專家級紡織品",
+    "level": 35,
+    "fills": [
+     "符文布 40",
+     "厚皮 20",
+     "硬甲皮 20"
+    ]
+   }
+  ],
+  "附魔材料": [
+   {
+    "name": "初級奇物",
+    "level": 10,
+    "fills": [
+     "奇異之塵 20",
+     "強效魔法精華 4",
+     "小塊微光碎片 6",
+     "大塊微光碎片 2"
+    ]
+   },
+   {
+    "name": "中級奇物",
+    "level": 10,
+    "fills": [
+     "靈魂之塵 20",
+     "強效星界精華 4",
+     "小塊閃光碎片 6",
+     "大塊閃光碎片 2"
+    ]
+   },
+   {
+    "name": "高級奇物",
+    "level": 20,
+    "fills": [
+     "幻象之塵 20",
+     "強效秘法精華 4",
+     "小塊強光碎片 6",
+     "大塊強光碎片 2"
+    ]
+   },
+   {
+    "name": "專家級奇物",
+    "level": 35,
+    "fills": [
+     "夢境之塵 20",
+     "強效虛空精華 4",
+     "小塊魔光碎片 6",
+     "大塊魔光碎片 2"
+    ]
+   }
+  ],
+  "布卷與毛皮": [
+   {
+    "name": "初級布料",
+    "level": 10,
+    "fills": [
+     "熟化輕毛皮 2",
+     "亞麻布卷 20"
+    ]
+   },
+   {
+    "name": "中級布料",
+    "level": 10,
+    "fills": [
+     "毛布卷 6",
+     "絲綢卷 10",
+     "熟化中毛皮 2"
+    ]
+   },
+   {
+    "name": "高級布料",
+    "level": 20,
+    "fills": [
+     "魔紋布卷 8",
+     "熟化重毛皮 2"
+    ]
+   },
+   {
+    "name": "專家級布料",
+    "level": 35,
+    "fills": [
+     "符文布卷 8",
+     "熟化厚毛皮 2"
+    ]
+   }
+  ],
+  "金屬錠": [
+   {
+    "name": "初級金屬錠",
+    "level": 10,
+    "fills": [
+     "銅錠 20",
+     "錫錠 20",
+     "青銅錠 10"
+    ]
+   },
+   {
+    "name": "中級金屬錠",
+    "level": 10,
+    "fills": [
+     "銀錠 10",
+     "鐵錠 20"
+    ]
+   },
+   {
+    "name": "高級金屬錠",
+    "level": 20,
+    "fills": [
+     "秘銀錠 20",
+     "鋼錠 15",
+     "金錠 10"
+    ]
+   },
+   {
+    "name": "專家級金屬錠",
+    "level": 35,
+    "fills": [
+     "黑鐵錠 2",
+     "真銀錠 10",
+     "瑟銀錠 20"
+    ]
+   }
+  ],
+  "工程零件": [
+   {
+    "name": "初級零件",
+    "level": 10,
+    "fills": [
+     "一把銅螺栓 16",
+     "銅管 16",
+     "銅質調節器 4"
+    ]
+   },
+   {
+    "name": "中級零件",
+    "level": 10,
+    "fills": [
+     "青銅管 8",
+     "高速青銅齒輪 7",
+     "青銅框架 4",
+     "黃金能量核心 45"
+    ]
+   },
+   {
+    "name": "高級零件",
+    "level": 20,
+    "fills": [
+     "鐵棒 8",
+     "秘銀管 5",
+     "不牢固的扳機 12",
+     "秘銀外殼 5"
+    ]
+   },
+   {
+    "name": "專家級零件",
+    "level": 35,
+    "fills": [
+     "瑟銀零件 5",
+     "真銀轉換器 5",
+     "瑟銀管 2"
+    ]
+   }
+  ]
+ },
+ "vendors": {
+  "附魔": "Beneris（49.6, 29.8）",
+  "鍊金術": "Apothecary Durelle",
+  "鍛造": "Gor'mak",
+  "製皮": "Pawani（49.6, 29.6）",
+  "裁縫": "Jim'bek（49.6, 29.4）",
+  "工程學": "Fizzlefuse",
+  "烹飪": "Aza'bek"
+ },
+ "recipes": {
+  "附魔": [
+   {
+    "skill": 130,
+    "zh": "神秘蘑菇（德魯伊聖物）",
+    "en": "Mystic Mushroom",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 130,
+    "zh": "拋光漂流木神像（薩滿聖物）",
+    "en": "Polished Driftwood Icon",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 130,
+    "zh": "白銀之手信條（聖騎聖契）",
+    "en": "Tenets of the Silver Hand",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 140,
+    "zh": "附魔武器 - 洞察",
+    "en": "Enchant Weapon - Insight",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 140,
+    "zh": "附魔武器 - 恢復",
+    "en": "Enchant Weapon - Recovery",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 140,
+    "zh": "附魔武器 - 啟示",
+    "en": "Enchant Weapon - Revelation",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 140,
+    "zh": "微光法杖",
+    "en": "Glimmering Staff",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 140,
+    "zh": "神秘洞察寶珠",
+    "en": "Orb of Mystic Insight",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 140,
+    "zh": "靈魂寶珠",
+    "en": "Orb of Souls",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 140,
+    "zh": "靈魂法杖",
+    "en": "Soulstaff",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 210,
+    "zh": "附魔項鍊 - 敏捷",
+    "en": "Enchant Necklace - Agility",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "附魔項鍊 - 偏斜",
+    "en": "Enchant Necklace - Deflection",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "附魔項鍊 - 治療強度",
+    "en": "Enchant Necklace - Healing Power",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "附魔項鍊 - 法術能量",
+    "en": "Enchant Necklace - Spell Power",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "附魔項鍊 - 力量",
+    "en": "Enchant Necklace - Strength",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "祈喚聖契",
+    "en": "Libram of Invocation",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "憤怒之爪",
+    "en": "Talons of Wrath",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "先祖護佑圖騰",
+    "en": "Totem of Ancestral Protection",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 220,
+    "zh": "夢境法杖",
+    "en": "Dreamstaff",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 220,
+    "zh": "附魔胸甲 - 吸收",
+    "en": "Enchant Chest - Absorption",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 220,
+    "zh": "強光法杖",
+    "en": "Radiant Staff",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 220,
+    "zh": "真銀導管",
+    "en": "Truesilver Conduit",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 220,
+    "zh": "扭曲精華罐",
+    "en": "Twisting Essence Jar",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 275,
+    "zh": "光輝魔杖",
+    "en": "Brilliant Wand",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 280,
+    "zh": "附魔靴子 - 速度",
+    "en": "Enchant Boots - Speed",
+    "cost": 180,
+    "rep": "尊敬",
+    "note": "價格未證實"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔雙手武器 - 強力治療",
+    "en": "Enchant 2H Weapon - Mighty Healing Power",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔雙手武器 - 強力法術能量",
+    "en": "Enchant 2H Weapon - Mighty Spell Power",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔雙手武器 - 法術爆發",
+    "en": "Enchant 2H Weapon - Spellblasting",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔護腕 - 強效法術能量",
+    "en": "Enchant Bracer - Greater Spellpower",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔護腕 - 超強偏斜",
+    "en": "Enchant Bracer - Superior Deflection",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔護腕 - 超強智力",
+    "en": "Enchant Bracer - Superior Intellect",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔披風 - 敏捷",
+    "en": "Enchant Cloak - Agility",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔手套 - 秘法能量",
+    "en": "Enchant Gloves - Arcane Power",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔手套 - 神聖能量",
+    "en": "Enchant Gloves - Holy Power",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔手套 - 自然能量",
+    "en": "Enchant Gloves - Natural Power",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔手套 - 超強力量",
+    "en": "Enchant Gloves - Superior Strength",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "附魔副手 - 智慧",
+    "en": "Enchant Off Hand - Wisdom",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "夢境神像",
+    "en": "Idol of the Dream",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "神聖迅捷聖契",
+    "en": "Libram of Holy Alacrity",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "雷霆圖騰",
+    "en": "Totem of Thunder",
+    "cost": 240,
+    "rep": "尊敬"
+   }
+  ],
+  "裁縫": [
+   {
+    "skill": 60,
+    "zh": "烈焰長靴",
+    "en": "Flame Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 60,
+    "zh": "珍珠長靴",
+    "en": "Pearly Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 60,
+    "zh": "純淨長靴",
+    "en": "Pristine Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 60,
+    "zh": "暗影長靴",
+    "en": "Shadow Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 60,
+    "zh": "閃耀長靴",
+    "en": "Shining Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 60,
+    "zh": "絲滑長靴",
+    "en": "Silky Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "烈焰手套",
+    "en": "Flame Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "珍珠手套",
+    "en": "Pearly Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "純淨手套",
+    "en": "Pristine Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "暗影手套",
+    "en": "Shadow Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "閃耀手套",
+    "en": "Shining Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "絲滑手套",
+    "en": "Silky Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "烈焰腰帶",
+    "en": "Flame Sash",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "珍珠腰帶",
+    "en": "Pearly Sash",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "純淨腰帶",
+    "en": "Pristine Sash",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "暗影腰帶",
+    "en": "Shadow Sash",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "閃耀腰帶",
+    "en": "Shining Sash",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "絲滑腰帶",
+    "en": "Silky Sash",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "烈焰頭環",
+    "en": "Flame Circlet",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "珍珠頭環",
+    "en": "Pearly Circlet",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "純淨頭環",
+    "en": "Pristine Circlet",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "暗影頭環",
+    "en": "Shadow Circlet",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "閃耀頭環",
+    "en": "Shining Circlet",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "絲滑頭環",
+    "en": "Silky Circlet",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "烈焰長袍",
+    "en": "Flame Gown",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "珍珠長袍",
+    "en": "Pearly Gown",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "純淨長袍",
+    "en": "Pristine Gown",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "暗影長袍",
+    "en": "Shadow Gown",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "閃耀長袍",
+    "en": "Shining Gown",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "絲滑長袍",
+    "en": "Silky Gown",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "烈焰護腿",
+    "en": "Flame Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "珍珠護腿",
+    "en": "Pearly Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "純淨護腿",
+    "en": "Pristine Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "暗影護腿",
+    "en": "Shadow Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "閃耀護腿",
+    "en": "Shining Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "絲滑護腿",
+    "en": "Silky Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 165,
+    "zh": "黑色裹手",
+    "en": "Black Handwraps",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 165,
+    "zh": "熾熱裹手",
+    "en": "Fiery Handwraps",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 165,
+    "zh": "泡沫裹手",
+    "en": "Frothing Handwraps",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 165,
+    "zh": "金色裹手",
+    "en": "Golden Handwraps",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 165,
+    "zh": "光輝裹手",
+    "en": "Radiant Handwraps",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 190,
+    "zh": "魔紋材料包",
+    "en": "Mageweave Reagent Bag",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 195,
+    "zh": "虛空烈焰護肩",
+    "en": "Netherflame Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 195,
+    "zh": "虛空泡沫護肩",
+    "en": "Netherfroth Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 195,
+    "zh": "虛空鍍金護肩",
+    "en": "Nethergeld Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 195,
+    "zh": "虛空之光護肩",
+    "en": "Netherlight Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 195,
+    "zh": "虛空珍珠護肩",
+    "en": "Netherpearl Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 195,
+    "zh": "虛空閃耀護肩",
+    "en": "Nethershine Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 205,
+    "zh": "虛空烈焰護腕",
+    "en": "Netherflame Cuffs",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 205,
+    "zh": "虛空泡沫護腕",
+    "en": "Netherfroth Cuffs",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 205,
+    "zh": "虛空鍍金護腕",
+    "en": "Nethergeld Cuffs",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 205,
+    "zh": "虛空之光護腕",
+    "en": "Netherlight Cuffs",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 205,
+    "zh": "虛空珍珠護腕",
+    "en": "Netherpearl Cuffs",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 205,
+    "zh": "虛空閃耀護腕",
+    "en": "Nethershine Cuffs",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 215,
+    "zh": "黑色腰繩",
+    "en": "Black Waistcord",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 215,
+    "zh": "熾熱腰繩",
+    "en": "Fiery Waistcord",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 215,
+    "zh": "泡沫腰繩",
+    "en": "Frothing Waistcord",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 215,
+    "zh": "鍍金腰繩",
+    "en": "Gilded Waistcord",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 215,
+    "zh": "金色腰繩",
+    "en": "Golden Waistcord",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 215,
+    "zh": "光輝腰繩",
+    "en": "Radiant Waistcord",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 215,
+    "zh": "符文布材料包",
+    "en": "Runecloth Reagent Bag",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 235,
+    "zh": "黑色涼鞋",
+    "en": "Black Sandals",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "熾熱涼鞋",
+    "en": "Fiery Sandals",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "泡沫涼鞋",
+    "en": "Frothing Sandals",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "鍍金涼鞋",
+    "en": "Gilded Sandals",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "金色涼鞋",
+    "en": "Golden Sandals",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "光輝涼鞋",
+    "en": "Radiant Sandals",
+    "cost": 90,
+    "rep": "尊敬"
+   }
+  ],
+  "製皮": [
+   {
+    "skill": 60,
+    "zh": "格鬥者皮腰帶",
+    "en": "Brawler's Leather Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 60,
+    "zh": "防禦者皮腰帶",
+    "en": "Defender's Leather Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 60,
+    "zh": "風暴騎士皮腰帶",
+    "en": "Stormrider's Leather Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 60,
+    "zh": "圖騰皮腰帶",
+    "en": "Totemic Leather Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 60,
+    "zh": "陷捕者皮腰帶",
+    "en": "Trapper's Leather Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 60,
+    "zh": "智慧皮腰帶",
+    "en": "Wisdom's Leather Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "格鬥者皮手套",
+    "en": "Brawler's Leather Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "防禦者皮手套",
+    "en": "Defender's Leather Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "風暴騎士皮手套",
+    "en": "Stormrider's Leather Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "圖騰皮手套",
+    "en": "Totemic Leather Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "陷捕者皮手套",
+    "en": "Trapper's Leather Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "智慧皮手套",
+    "en": "Wisdom's Leather Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "格鬥者皮靴",
+    "en": "Brawler's Leather Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "防禦者皮靴",
+    "en": "Defender's Leather Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "風暴騎士皮靴",
+    "en": "Stormrider's Leather Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "圖騰皮靴",
+    "en": "Totemic Leather Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "陷捕者皮靴",
+    "en": "Trapper's Leather Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "智慧皮靴",
+    "en": "Wisdom's Leather Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "格鬥者皮兜帽",
+    "en": "Brawler's Leather Hood",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "防禦者皮兜帽",
+    "en": "Defender's Leather Hood",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "風暴騎士皮兜帽",
+    "en": "Stormrider's Leather Hood",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "圖騰皮兜帽",
+    "en": "Totemic Leather Hood",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "陷捕者皮兜帽",
+    "en": "Trapper's Leather Hood",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 100,
+    "zh": "智慧皮兜帽",
+    "en": "Wisdom's Leather Hood",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "格鬥者皮外衣",
+    "en": "Brawler's Leather Tunic",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "防禦者皮外衣",
+    "en": "Defender's Leather Tunic",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "風暴騎士皮外衣",
+    "en": "Stormrider's Leather Tunic",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "圖騰皮外衣",
+    "en": "Totemic Leather Tunic",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "陷捕者皮外衣",
+    "en": "Trapper's Leather Tunic",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "智慧皮外衣",
+    "en": "Wisdom's Leather Tunic",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "格鬥者皮護腿",
+    "en": "Brawler's Leather Legguards",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "防禦者皮短裙",
+    "en": "Defender's Leather Kilt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "風暴騎士皮短裙",
+    "en": "Stormrider's Leather Kilt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "圖騰皮護腿",
+    "en": "Totemic Leather Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "陷捕者皮護腿",
+    "en": "Trapper's Leather Legguards",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "智慧皮護腿",
+    "en": "Wisdom's Leather Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 175,
+    "zh": "治癒者皮手套",
+    "en": "Mender's Leather Gloves",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "徘徊者皮手套",
+    "en": "Prowler's Leather Gloves",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "散兵皮手套",
+    "en": "Skirmisher's Leather Gloves",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "潛伏者皮手套",
+    "en": "Skulker's Leather Gloves",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "喚天者皮手套",
+    "en": "Skycaller's Leather Gloves",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "追蹤者皮手套",
+    "en": "Stalker's Leather Gloves",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "守衛者皮手套",
+    "en": "Warden's Leather Gloves",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 185,
+    "zh": "強力厚甲片",
+    "en": "Forceful Thick Armor Kit",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "治癒者皮護肩",
+    "en": "Mender's Leather Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "治癒者鎖甲護肩",
+    "en": "Mender's Mail Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "徘徊者皮護肩",
+    "en": "Prowler's Leather Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "散兵鎖甲護肩",
+    "en": "Skirmisher's Mail Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "潛伏者皮護肩",
+    "en": "Skulker's Leather Shoulder",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "喚天者皮護肩",
+    "en": "Skycaller's Leather Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "喚天者鎖甲護肩",
+    "en": "Skycaller's Mail Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "追蹤者鎖甲護肩",
+    "en": "Stalker's Mail Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "守衛者皮護肩",
+    "en": "Warden's Leather Shoulders",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 225,
+    "zh": "治癒者皮護腕",
+    "en": "Mender's Leather Bracers",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "治癒者鎖甲護腕",
+    "en": "Mender's Mail Bracers",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "徘徊者皮護腕",
+    "en": "Prowler's Leather Bracers",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "散兵鎖甲護腕",
+    "en": "Skirmisher's Mail Bracers",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "潛伏者皮護腕",
+    "en": "Skulker's Leather Bracers",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "喚天者皮護腕",
+    "en": "Skycaller's Leather Bracers",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "喚天者鎖甲護腕",
+    "en": "Skycaller's Mail Bracers",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "追蹤者鎖甲護腕",
+    "en": "Stalker's Mail Bracers",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "守衛者皮護腕",
+    "en": "Warden's Leather Bracers",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "治癒者皮靴",
+    "en": "Mender's Leather Boots",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "治癒者鎖甲戰靴",
+    "en": "Mender's Mail Sabatons",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "神秘硬甲片",
+    "en": "Mystic Rugged Armor Kit",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "徘徊者皮靴",
+    "en": "Prowler's Leather Boots",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "散兵鎖甲戰靴",
+    "en": "Skirmisher's Mail Sabatons",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "潛伏者皮靴",
+    "en": "Skulker's Leather Boots",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "喚天者皮靴",
+    "en": "Skycaller's Leather Boots",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "喚天者鎖甲戰靴",
+    "en": "Skycaller's Mail Sabatons",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "追蹤者鎖甲戰靴",
+    "en": "Stalker's Mail Sabatons",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 235,
+    "zh": "守衛者皮靴",
+    "en": "Warden's Leather Boots",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "治癒者皮護腰",
+    "en": "Mender's Leather Waistguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "治癒者鎖甲腰帶",
+    "en": "Mender's Mail Belt",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "徘徊者皮護腰",
+    "en": "Prowler's Leather Waistguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "散兵鎖甲腰帶",
+    "en": "Skirmisher's Mail Belt",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "潛伏者皮護腰",
+    "en": "Skulker's Leather Waistguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "喚天者皮護腰",
+    "en": "Skycaller's Leather Waistguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "喚天者鎖甲腰帶",
+    "en": "Skycaller's Mail Belt",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "追蹤者鎖甲腰帶",
+    "en": "Stalker's Mail Belt",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "守衛者皮護腰",
+    "en": "Warden's Leather Waistguard",
+    "cost": 90,
+    "rep": "尊敬"
+   }
+  ]
+ }
+}

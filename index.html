@@ -136,6 +136,19 @@ a.btn{text-decoration:none;display:inline-block}
 .g-promo h4{margin:0 0 3px;font-size:14px;color:var(--gold)}.g-promo .need{font-size:12px;color:var(--muted);margin-bottom:3px}.g-promo p{margin:0;font-size:13.5px;line-height:1.6}
 @media(min-width:720px){.g-step{grid-template-columns:90px minmax(180px,1fr) 1.3fr}.g-step .mt{grid-column:3;font-size:14px}.g-step .who{grid-column:2/4}}
 .site-foot{text-align:center;padding:28px 16px 36px;margin-top:24px;border-top:1px solid var(--line);color:var(--muted);font-size:13px;line-height:1.8}.site-foot .sf-mark{color:var(--gold);font-weight:700;font-size:14px;letter-spacing:.5px}.site-foot .sf-by{color:var(--gold);font-weight:800;letter-spacing:.5px}.site-foot .sf-note{font-size:11.5px;opacity:.8}
+.fv-search{width:100%;box-sizing:border-box;padding:9px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font:inherit;margin:0 0 10px}
+.fv-cat{margin:14px 0 6px;font-size:13px;color:var(--gold);font-weight:700}
+.fv-crate{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);padding:9px 12px;margin:0 0 6px}
+.fv-crate b{font-size:14.5px}.fv-crate .lv{float:right;font-size:12px;color:var(--muted)}
+.fv-fills{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.fv-fills span{font-size:12.5px;padding:2px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}.fv-fills span.hit{border-color:var(--gold);color:var(--gold)}
+.fv-loc{padding:8px 12px;border-top:1px solid var(--line);font-size:14px;line-height:1.6}.fv-loc b{display:block;font-size:12.5px}.fv-kv{display:grid;grid-template-columns:minmax(7em,1fr) auto;gap:2px 12px;padding:8px 12px;border-top:1px solid var(--line);font-size:14px}.fv-kv:first-child{border-top:0}.fv-kv span:last-child{color:var(--gold);text-align:right}
+.fv-box{border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);margin:0 0 12px;overflow:hidden}.fv-box h4{margin:0;padding:8px 12px;background:var(--panel2);font-size:14px}
+.fv-steps{margin:0;padding:10px 12px 10px 30px;line-height:1.7;font-size:14px}
+.fv-filter{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}.fv-filter button{padding:5px 12px;border-radius:999px;font-size:13px}.fv-filter button.on{background:var(--gold);color:#111;border-color:transparent;font-weight:700}
+.fv-r{display:grid;grid-template-columns:44px 1fr auto;gap:2px 10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}
+.fv-r .sk{color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}.fv-r .nm{font-weight:600;font-size:14px}.fv-r .en{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+.fv-r .ct{text-align:right;color:var(--gold);font-weight:700;white-space:nowrap}.fv-r .ct small{display:block;font-size:11px;font-weight:600}
+.rep-無{color:var(--muted)}.rep-友善{color:#7cd67f}.rep-尊敬{color:#6fb3ff}.rep-崇敬{color:#c69bff}.rep-崇拜{color:#ff9e5e}
 </style>
 </head>
 <body>
@@ -151,7 +164,7 @@ a.btn{text-decoration:none;display:inline-block}
 <main>
   <section class="kpis" id="kpis"></section>
   <nav class="tabs">
-    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="guides">專業攻略</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
+    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="guides">專業攻略</button><button data-tab="favor">商人的恩惠</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
   </nav>
   <div data-pane="members">
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
@@ -182,6 +195,12 @@ a.btn{text-decoration:none;display:inline-block}
     <div class="panel"><h2>專業攻略 <span class="meta">永恆版 1–300</span></h2>
       <div class="guide-pick" id="guidePick"></div>
       <div id="guideBody"><div class="empty">載入中…</div></div>
+    </div>
+  </div>
+  <div data-pane="favor" hidden>
+    <div class="panel"><h2>商人的恩惠 <span class="meta">遭攔截的木箱・配方</span></h2>
+      <div class="guide-pick"><div class="gp-row" id="favorPick"><button data-fv="crates" class="on">📦 木箱</button><button data-fv="turnin">🤝 交件與聲望</button><button data-fv="recipes">📜 配方</button></div></div>
+      <div id="favorBody"><div class="empty">載入中…</div></div>
     </div>
   </div>
   <div data-pane="addons" hidden>

@@ -273,6 +273,54 @@ async function renderGuides(){
     <p class="help" style="margin-top:10px">${esc(guides.source||"")}・更新 ${esc(guides.updated||"")}・改版後可能有變動，以遊戲內為準。</p>`;
 }
 
+
+// ===== 商人的恩惠（資料：data/favor.json）=====
+let favor = null, favorView = "crates", favorQ = "", favorProf = "附魔", favorRep = "全部";
+async function renderFavor(){
+  if (!favor) {
+    try { favor = await fetch("data/favor.json", {cache:"no-cache"}).then((r)=>r.json()); }
+    catch(e) { $("#favorBody").innerHTML = '<div class="empty">資料讀取失敗，請重新整理</div>'; return; }
+  }
+  for (const b of document.querySelectorAll("[data-fv]")) b.classList.toggle("on", b.dataset.fv === favorView);
+  const f = favor; let html = "";
+  if (favorView === "crates") {
+    const q = favorQ.trim();
+    html = `<input class="fv-search" id="fvQ" placeholder="🔍 輸入你手上的材料，例如：銀礦石、絲綢卷" value="${esc(q)}">`;
+    let n = 0;
+    for (const [cat, list] of Object.entries(f.crates)) {
+      const rows = list.filter((c)=>!q || c.name.includes(q) || c.fills.some((x)=>x.includes(q)));
+      if (!rows.length) continue; n += rows.length;
+      html += `<div class="fv-cat">${esc(cat)}</div>` + rows.map((c)=>`<div class="fv-crate"><span class="lv">需要 ${c.level} 級</span><b>遭攔截的木箱：${esc(c.name)}</b><div class="fv-fills">${c.fills.map((x)=>`<span class="${q&&x.includes(q)?"hit":""}">${esc(x)}</span>`).join("")}</div></div>`).join("");
+    }
+    if (!n) html += '<div class="empty">沒有木箱收這個材料</div>';
+    html += `<p class="help" style="margin-top:10px">每個木箱只要從清單裡選<b>一組</b>裝滿就好。標好類型的木箱可以在拍賣場買，挑最便宜的裝。</p>`;
+  } else if (favorView === "turnin") {
+    const kv = (rows)=>rows.map(([k,v])=>`<div class="fv-kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
+    html = `<div class="fv-box"><h4>📍 交件地點</h4><div class="fv-loc"><b style="color:#e0584f">部落</b>${esc(f.turnin.horde)}</div><div class="fv-loc"><b style="color:#5b9bff">聯盟</b>${esc(f.turnin.alliance)}</div></div>
+      <div class="fv-box"><h4>📦 流程</h4><ol class="fv-steps">${f.steps.map((x)=>`<li>${esc(x)}</li>`).join("")}</ol></div>
+      <div class="fv-box"><h4>💰 每箱換多少恩惠</h4>${kv(f.favor)}</div>
+      <div class="fv-box"><h4>⭐ 聲望任務（一次性）</h4>${kv(f.rep)}</div>
+      <div class="fv-box"><h4>🎁 其他獎勵（恩惠）</h4>${kv(f.rewards)}</div>`;
+  } else {
+    const profs = Object.keys(f.vendors);
+    const list = (f.recipes[favorProf] || []);
+    const q = favorQ.trim().toLowerCase();
+    const rows = list.filter((r)=>(favorRep==="全部"||r.rep===favorRep) && (!q || r.zh.toLowerCase().includes(q) || r.en.toLowerCase().includes(q)));
+    const total = list.reduce((a,r)=>a+r.cost,0);
+    html = `<div class="fv-filter">${profs.map((p)=>`<button data-fprof="${esc(p)}" class="${p===favorProf?"on":""}">${esc(p)}</button>`).join("")}</div>
+      <p class="help" style="margin:0 0 8px">部落商人：${esc(f.vendors[favorProf]||"")}${list.length?`・共 ${list.length} 張，全買要 ${total.toLocaleString()} 恩惠`:""}</p>`;
+    if (!list.length) html += '<div class="empty">這個專業的配方清單整理中</div>';
+    else {
+      html += `<div class="fv-filter">${["全部","無","友善","尊敬"].map((r)=>`<button data-frep="${r}" class="${r===favorRep?"on":""}">${r==="無"?"不用聲望":r}</button>`).join("")}</div>
+        <input class="fv-search" id="fvQ" placeholder="🔍 搜尋配方（中英文都可以）" value="${esc(favorQ)}">
+        <div class="fv-box">${rows.map((r)=>`<div class="fv-r"><span class="sk">${r.skill}</span><span class="nm">${esc(r.zh)}<span class="en">${esc(r.en)}${r.note?"・⚠️"+esc(r.note):""}</span></span><span class="ct">${r.cost}<small class="rep-${esc(r.rep)}">${r.rep==="無"?"不用聲望":esc(r.rep)}</small></span></div>`).join("") || '<div class="empty">沒有符合的配方</div>'}</div>`;
+    }
+  }
+  html += `<p class="help" style="margin-top:10px">${esc(f.source)}・更新 ${esc(f.updated)}</p>`;
+  $("#favorBody").innerHTML = html;
+  const qi = $("#fvQ"); if (qi) { qi.addEventListener("input", (e)=>{ favorQ = e.target.value; const pos = e.target.selectionStart; renderFavor().then(()=>{ const n=$("#fvQ"); if(n){ n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){} } }); }); }
+}
+
 // ===== 分頁 =====
 let history = { chars: {} }, currentTab = "members";
 function setTab(t){
@@ -287,6 +335,7 @@ function renderExtras(){
   else if (currentTab === "ranks") renderRanks();
   else if (currentTab === "orders") loadOrders();
   else if (currentTab === "guides") renderGuides();
+  else if (currentTab === "favor") renderFavor();
 }
 const nameCell = (m)=>{ const [,color]=cls(m); return `<span class="link" data-open="${esc(m.key)}" style="color:${color}">${esc(m.name)}</span>${!m._isMain?` <span class="meta">（${esc(m.player || m._mainName)} 的小號）</span>`:""}`; };
 
@@ -508,6 +557,9 @@ document.addEventListener("click",(e)=>{
   const lk = e.target.closest("[data-open]"); if (lk) showDetail(lk.dataset.open);
   const tb = e.target.closest("[data-tab]"); if (tb) setTab(tb.dataset.tab);
   const gb = e.target.closest("[data-guide]"); if (gb) { guideKey = gb.dataset.guide; renderGuides(); }
+  const fv = e.target.closest("[data-fv]"); if (fv) { favorView = fv.dataset.fv; favorQ = ""; renderFavor(); }
+  const fp = e.target.closest("[data-fprof]"); if (fp) { favorProf = fp.dataset.fprof; favorQ = ""; favorRep = "全部"; renderFavor(); }
+  const fr = e.target.closest("[data-frep]"); if (fr) { favorRep = fr.dataset.frep; renderFavor(); }
 });
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click",(e)=>{ if(e.target===d) d.close(); });
 $("#q").oninput = render; $("#fClass").onchange = render; $("#fMain").onchange = render; $("#sort").onchange = render;
