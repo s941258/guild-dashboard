@@ -367,8 +367,8 @@
  },
  "vendors": {
   "附魔": "Beneris（49.6, 29.8）",
-  "鍊金術": "Apothecary Durelle",
-  "鍛造": "Gor'mak",
+  "鍊金術": "Apothecary Durelle（49.8, 29.4）",
+  "鍛造": "Gor'mak（49.8, 29.6）",
   "製皮": "Pawani（49.6, 29.6）",
   "裁縫": "Jim'bek（49.6, 29.4）",
   "工程學": "Fizzlefuse",
@@ -1695,6 +1695,657 @@
     "zh": "守衛者皮護腰",
     "en": "Warden's Leather Waistguard",
     "cost": 90,
+    "rep": "尊敬"
+   }
+  ],
+  "鍛造": [
+   {
+    "skill": 45,
+    "zh": "侍僧鏈甲腰帶",
+    "en": "Acolyte's Chain Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 45,
+    "zh": "十字軍鏈甲腰帶",
+    "en": "Crusader's Chain Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 45,
+    "zh": "衛兵鏈甲腰帶",
+    "en": "Guard's Chain Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 45,
+    "zh": "保護者鏈甲腰帶",
+    "en": "Protector's Chain Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 45,
+    "zh": "老兵鏈甲腰帶",
+    "en": "Veteran's Chain Belt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 80,
+    "zh": "侍僧手套",
+    "en": "Acolyte's Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 80,
+    "zh": "十字軍手套",
+    "en": "Crusader's Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 80,
+    "zh": "衛兵手套",
+    "en": "Guard's Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 80,
+    "zh": "保護者手套",
+    "en": "Protector's Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 80,
+    "zh": "老兵手套",
+    "en": "Veteran's Gloves",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "侍僧長靴",
+    "en": "Acolyte's Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "十字軍長靴",
+    "en": "Crusader's Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "衛兵長靴",
+    "en": "Guard's Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "保護者長靴",
+    "en": "Protector's Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 85,
+    "zh": "老兵長靴",
+    "en": "Veteran's Boots",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 95,
+    "zh": "侍僧鍍銀鏈甲頭盔",
+    "en": "Acolyte's Silvered Chain Helm",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 95,
+    "zh": "十字軍鍍銀鏈甲頭盔",
+    "en": "Crusader's Silvered Chain Helm",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 95,
+    "zh": "衛兵鍍銀鏈甲頭盔",
+    "en": "Guard's Silvered Chain Helm",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 95,
+    "zh": "保護者鍍銀鏈甲頭盔",
+    "en": "Protector's Silvered Chain Helm",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 95,
+    "zh": "老兵鍍銀鏈甲頭盔",
+    "en": "Veteran's Silvered Chain Helm",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "侍僧鍍銀鏈甲衫",
+    "en": "Acolyte's Silvered Chain Shirt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "破裂的鐵匠之錘",
+    "en": "Cracked Blacksmith Hammer",
+    "cost": 30,
+    "rep": "無",
+    "note": "未證實"
+   },
+   {
+    "skill": 110,
+    "zh": "十字軍鍍銀鏈甲衫",
+    "en": "Crusader's Silvered Chain Shirt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "衛兵鍍銀鏈甲衫",
+    "en": "Guard's Silvered Chain Shirt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "保護者鍍銀鏈甲衫",
+    "en": "Protector's Silvered Chain Shirt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 110,
+    "zh": "老兵鍍銀鏈甲衫",
+    "en": "Veteran's Silvered Chain Shirt",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "侍僧鍍銀鏈甲護腿",
+    "en": "Acolyte's Silvered Chain Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "十字軍鍍銀鏈甲護腿",
+    "en": "Crusader's Silvered Chain Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "衛兵鍍銀鏈甲護腿",
+    "en": "Guard's Silvered Chain Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "保護者鍍銀鏈甲護腿",
+    "en": "Protector's Silvered Chain Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 125,
+    "zh": "老兵鍍銀鏈甲護腿",
+    "en": "Veteran's Silvered Chain Leggings",
+    "cost": 30,
+    "rep": "無"
+   },
+   {
+    "skill": 175,
+    "zh": "審判者護手",
+    "en": "Justicar's Gauntlet",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "軍官護手",
+    "en": "Officer's Gauntlet",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "統領護手",
+    "en": "Prefect's Gauntlet",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "哨兵護手",
+    "en": "Sentinel's Gauntlet",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "守望者護手",
+    "en": "Warder's Gauntlet",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 195,
+    "zh": "秘銀鐵匠之錘",
+    "en": "Mithril Blacksmith Hammer",
+    "cost": 60,
+    "rep": "友善",
+    "note": "未證實"
+   },
+   {
+    "skill": 210,
+    "zh": "審判者肩鎧",
+    "en": "Justicar's Pauldrons",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "軍官肩鎧",
+    "en": "Officer's Pauldrons",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "統領肩鎧",
+    "en": "Prefect's Pauldrons",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "哨兵肩鎧",
+    "en": "Sentinel's Pauldrons",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 210,
+    "zh": "守望者肩鎧",
+    "en": "Warder's Pauldrons",
+    "cost": 60,
+    "rep": "友善"
+   },
+   {
+    "skill": 225,
+    "zh": "審判者護腕",
+    "en": "Justicar's Wristguards",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "軍官護腕",
+    "en": "Officer's Wristguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "統領護腕",
+    "en": "Prefect's Wristguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "哨兵護腕",
+    "en": "Sentinel's Wristguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 225,
+    "zh": "守望者護腕",
+    "en": "Warder's Wristguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 240,
+    "zh": "審判者戰靴",
+    "en": "Justicar's Sabatons",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 240,
+    "zh": "軍官戰靴",
+    "en": "Officer's Sabatons",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 240,
+    "zh": "統領戰靴",
+    "en": "Prefect's Sabatons",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 240,
+    "zh": "哨兵戰靴",
+    "en": "Sentinel's Sabatons",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 240,
+    "zh": "守望者戰靴",
+    "en": "Warder's Sabatons",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "審判者護腰",
+    "en": "Justicar's Waistguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "軍官護腰",
+    "en": "Officer's Waistguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "統領護腰",
+    "en": "Prefect's Waistguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "哨兵護腰",
+    "en": "Sentinel's Waistguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "瑟銀拳套",
+    "en": "Thorium Cestus",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "瑟銀巨錘",
+    "en": "Thorium Greatmace",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 250,
+    "zh": "守望者護腰",
+    "en": "Warder's Waistguard",
+    "cost": 90,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 270,
+    "zh": "奧金鐵匠之錘",
+    "en": "Arcanite Blacksmith Hammer",
+    "cost": 90,
+    "rep": "尊敬",
+    "note": "未證實"
+   },
+   {
+    "skill": 300,
+    "zh": "強化瑟銀胸甲",
+    "en": "Enriched Thorium Breastplate",
+    "cost": 120,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "強化瑟銀頭盔",
+    "en": "Enriched Thorium Helm",
+    "cost": 120,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "強化瑟銀護腿",
+    "en": "Enriched Thorium Leggings",
+    "cost": 120,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "軍團岩戰刃",
+    "en": "Legionite Glaive",
+    "cost": 120,
+    "rep": "尊敬"
+   }
+  ],
+  "鍊金術": [
+   {
+    "skill": 65,
+    "zh": "次級精神藥劑",
+    "en": "Elixir of Lesser Spirit",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 75,
+    "zh": "次級法血藥劑",
+    "en": "Lesser Mageblood Elixir",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 95,
+    "zh": "次級智力藥劑",
+    "en": "Elixir of Lesser Intellect",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 95,
+    "zh": "次級牧師藥劑",
+    "en": "Lesser Cleric's Elixir",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 120,
+    "zh": "次級秘法藥劑",
+    "en": "Lesser Arcane Elixir",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 130,
+    "zh": "治癒者藥水",
+    "en": "Mender's Potion",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 135,
+    "zh": "法術爆發藥水",
+    "en": "Spellblasting Potion",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 140,
+    "zh": "狂暴藥水",
+    "en": "Frenzy Potion",
+    "cost": 45,
+    "rep": "無"
+   },
+   {
+    "skill": 165,
+    "zh": "強效精神藥劑",
+    "en": "Elixir of Greater Spirit",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 175,
+    "zh": "強效法血藥劑",
+    "en": "Greater Mageblood Elixir",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 195,
+    "zh": "強效牧師藥劑",
+    "en": "Greater Cleric's Elixir",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 200,
+    "zh": "強效堅韌藥劑",
+    "en": "Elixir of Greater Fortitude",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 245,
+    "zh": "龍火藥水",
+    "en": "Dragonfire Potion",
+    "cost": 120,
+    "rep": "友善"
+   },
+   {
+    "skill": 250,
+    "zh": "方陣藥劑",
+    "en": "Elixir of the Phalanx",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 265,
+    "zh": "腐蝕煙霧藥水",
+    "en": "Caustic Smog Potion",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 275,
+    "zh": "狡詐藥劑",
+    "en": "Elixir of Cunning",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 275,
+    "zh": "凶暴藥劑",
+    "en": "Elixir of Ferocity",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 275,
+    "zh": "賢者藥劑",
+    "en": "Elixir of Sages",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 275,
+    "zh": "巨鯨藥劑",
+    "en": "Elixir of the Whale",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 275,
+    "zh": "毒血藥水",
+    "en": "Potion of Venomous Blood",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 280,
+    "zh": "梟之藥劑",
+    "en": "Elixir of the Owl",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 280,
+    "zh": "極效治癒者藥水",
+    "en": "Major Mender's Potion",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 280,
+    "zh": "元素淨化藥水",
+    "en": "Potion of Elemental Purging",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 285,
+    "zh": "自然能量藥劑",
+    "en": "Elixir of Nature Power",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 285,
+    "zh": "邪惡再生藥劑",
+    "en": "Elixir of Wicked Regeneration",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 285,
+    "zh": "極效法術爆發藥水",
+    "en": "Major Spellblasting Potion",
+    "cost": 180,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 290,
+    "zh": "極效狂暴藥水",
+    "en": "Major Frenzy Potion",
+    "cost": 240,
+    "rep": "尊敬"
+   },
+   {
+    "skill": 300,
+    "zh": "灰熊藥劑",
+    "en": "Elixir of the Grizzly",
+    "cost": 240,
     "rep": "尊敬"
    }
   ]
