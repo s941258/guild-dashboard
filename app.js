@@ -134,7 +134,7 @@ function render(){
       <div class="meta">${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")}</div>
       <div class="meta"><span class="dot" style="background:${online?"var(--green)":"#555"}"></span>${ago(m.lastLogin)} · 裝等 ${m.itemLevel ?? "—"}</div></div>
       <div class="lv">${m.level ?? "?"}<div class="meta" style="text-align:right">級</div></div></div>`;
-  }).join("") : `<div class="empty">${n ? "沒有符合條件的成員" : (loading ? "載入中…" : "members.json 裡還沒有成員")}</div>`;
+  }).join("") : `<div class="empty">${n ? "沒有符合條件的成員" : (loading ? "載入中…" : "名單裡還沒有成員")}</div>`;
   $("#errors").innerHTML = failed.map((f)=>`<div class="card err"><div class="avatar">!</div><div><div class="name">${esc(f.label)}</div><div class="meta">${esc(f.error)}</div></div><a class="btn" href="${esc(f.url)}" target="_blank" rel="noopener">開啟</a></div>`).join("");
 }
 
@@ -544,7 +544,7 @@ async function loadAll(){
   loading = true; $("#status").textContent = "正在從 MetaForge 讀取…"; $("#btnRefresh").disabled = true;
   let list;
   try{ const r = await fetch("/members.json", {cache:"no-store"}); list = await r.json(); }
-  catch(e){ $("#status").textContent = "讀不到 members.json"; loading=false; $("#btnRefresh").disabled=false; render(); return; }
+  catch(e){ $("#status").textContent = "讀不到成員名單"; loading=false; $("#btnRefresh").disabled=false; render(); return; }
   try{ const h = await fetch("/data/history.json", {cache:"no-store"}); if (h.ok) history = await h.json(); }catch(e){}
   let roster = { chars: [] };
   try{ const r = await fetch("/data/roster.json", {cache:"no-store"}); if (r.ok) roster = await r.json(); }catch(e){}
