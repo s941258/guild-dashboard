@@ -313,13 +313,50 @@ async function renderFavor(){
     else {
       html += `<div class="fv-filter">${["全部","無","友善","尊敬"].map((r)=>`<button data-frep="${r}" class="${r===favorRep?"on":""}">${r==="無"?"不用聲望":r}</button>`).join("")}</div>
         <input class="fv-search" id="fvQ" placeholder="🔍 搜尋配方（中英文都可以）" value="${esc(favorQ)}">
-        <div class="fv-box">${rows.map((r)=>`<div class="fv-r"><span class="sk">${r.skill}</span><span class="nm">${esc(r.zh)}<span class="en">${esc(r.en)}${r.note?"・⚠️"+esc(r.note):""}</span></span><span class="ct">${r.cost}<small class="rep-${esc(r.rep)}">${r.rep==="無"?"不用聲望":esc(r.rep)}</small></span></div>`).join("") || '<div class="empty">沒有符合的配方</div>'}</div>`;
+        <div class="fv-box">${rows.map((r)=>`<div class="fv-r${r.effect||r.mats?" has-tip":""}" data-tip="${esc(favorProf)}|${esc(r.en)}"><span class="sk">${r.skill}</span><span class="nm">${esc(r.zh)}${r.effect||r.mats?' <span class="ti">ⓘ</span>':""}<span class="en">${esc(r.en)}${r.note?"・⚠️"+esc(r.note):""}</span></span><span class="ct">${r.cost}<small class="rep-${esc(r.rep)}">${r.rep==="無"?"不用聲望":esc(r.rep)}</small></span></div>`).join("") || '<div class="empty">沒有符合的配方</div>'}</div>`;
     }
   }
   html += `<p class="help" style="margin-top:10px">${esc(f.source)}・更新 ${esc(f.updated)}</p>`;
   $("#favorBody").innerHTML = html;
   const qi = $("#fvQ"); if (qi) { qi.addEventListener("input", (e)=>{ favorQ = e.target.value; const pos = e.target.selectionStart; renderFavor().then(()=>{ const n=$("#fvQ"); if(n){ n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){} } }); }); }
 }
+
+
+// ===== 配方說明框（電腦：滑鼠移上去；手機：點一下從下方滑出）=====
+const canHover = (()=>{ try { return matchMedia("(hover: hover) and (pointer: fine)").matches; } catch(e) { return false; } })();
+function tipHtml(key){
+  if (!favor) return "";
+  const [prof, en] = key.split("|");
+  const r = (favor.recipes[prof]||[]).find((x)=>x.en===en); if (!r) return "";
+  return `<div class="tip-t">${esc(r.zh)}</div><div class="tip-en">${esc(r.en)}</div>
+    <div class="tip-m">需要${esc(prof)} ${r.skill}・${r.cost} 恩惠・${r.rep==="無"?"不用聲望":esc(r.rep)}</div>
+    ${r.effect?`<div class="tip-e">${esc(r.effect)}</div>`:""}
+    ${r.mats?`<div class="tip-h">材料</div><div class="tip-mats">${esc(r.mats)}</div>`:'<div class="tip-h">效果和材料整理中</div>'}
+    ${r.note?`<div class="tip-n">⚠️ ${esc(r.note)}</div>`:""}
+    ${r.mats&&/\*/.test(r.mats)?`<div class="tip-n">* Forever 新材料，中文名暫譯</div>`:""}`;
+}
+function tipEl(){ let t = document.getElementById("tip"); if (!t) { t = document.createElement("div"); t.id = "tip"; t.setAttribute("role","tooltip"); document.body.appendChild(t); } return t; }
+function hideTip(){ const t = document.getElementById("tip"); if (t) t.className = ""; }
+document.addEventListener("mouseover", (e)=>{
+  if (!canHover) return;
+  const row = e.target.closest(".fv-r.has-tip"); const t = tipEl();
+  if (!row) { t.className = ""; return; }
+  t.innerHTML = tipHtml(row.dataset.tip); t.className = "show float";
+  const b = row.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
+  // 優先放在列的右邊；右邊放不下就放在列的正下方（不蓋住價格）
+  let x = b.right + 10, y = b.top;
+  if (x + w > innerWidth - 8) { x = Math.min(b.left + 90, innerWidth - w - 8); y = b.bottom + 4; if (y + h > innerHeight - 8) y = b.top - h - 4; }
+  if (y + h > innerHeight - 8) y = Math.max(8, innerHeight - h - 8);
+  if (y < 8) y = 8;
+  t.style.left = x + "px"; t.style.top = y + "px";
+});
+document.addEventListener("click", (e)=>{
+  if (canHover) return;
+  const t = tipEl();
+  const row = e.target.closest(".fv-r.has-tip");
+  if (row) { t.innerHTML = '<div class="tip-grab"></div>' + tipHtml(row.dataset.tip); t.style.left = ""; t.style.top = ""; t.className = "show sheet"; e.stopPropagation(); return; }
+  if (!e.target.closest("#tip") || e.target.closest(".tip-grab")) hideTip();
+}, true);
 
 // ===== 分頁 =====
 let history = { chars: {} }, currentTab = "members";

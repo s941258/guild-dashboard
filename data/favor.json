@@ -402,21 +402,27 @@
     "zh": "附魔武器 - 洞察",
     "en": "Enchant Weapon - Insight",
     "cost": 45,
-    "rep": "無"
+    "rep": "無",
+    "effect": "施法時有機率讓精神提高，持續 10 秒",
+    "mats": "奇異之塵 10、大塊微光碎片 4、強效星界精華 4、黃鐵礦* 4、褶邊地衣* 4"
    },
    {
     "skill": 140,
     "zh": "附魔武器 - 恢復",
     "en": "Enchant Weapon - Recovery",
     "cost": 45,
-    "rep": "無"
+    "rep": "無",
+    "effect": "被招架或閃躲時恢復生命，有冷卻時間",
+    "mats": "靈魂之塵 6、大塊微光碎片 4、強效星界精華 6、黃鐵礦* 4、銀礦石 4"
    },
    {
     "skill": 140,
     "zh": "附魔武器 - 啟示",
     "en": "Enchant Weapon - Revelation",
     "cost": 45,
-    "rep": "無"
+    "rep": "無",
+    "effect": "法術沒爆擊時有機率提高下一個法術的爆擊",
+    "mats": "靈魂之塵 8、大塊微光碎片 6、強效星界精華 2、天藍染料* 4、硫酸* 4"
    },
    {
     "skill": 140,
@@ -451,35 +457,45 @@
     "zh": "附魔項鍊 - 敏捷",
     "en": "Enchant Necklace - Agility",
     "cost": 120,
-    "rep": "友善"
+    "rep": "友善",
+    "effect": "敏捷 +5",
+    "mats": "強效虛空精華 2、大塊強光碎片 8、夢境之塵 6、硫酸* 4、洋紅染料* 4"
    },
    {
     "skill": 210,
     "zh": "附魔項鍊 - 偏斜",
     "en": "Enchant Necklace - Deflection",
     "cost": 120,
-    "rep": "友善"
+    "rep": "友善",
+    "effect": "防禦 +5",
+    "mats": "強效虛空精華 8、大塊強光碎片 2、夢境之塵 2、天藍染料* 4、洋紅染料* 4"
    },
    {
     "skill": 210,
     "zh": "附魔項鍊 - 治療強度",
     "en": "Enchant Necklace - Healing Power",
     "cost": 120,
-    "rep": "友善"
+    "rep": "友善",
+    "effect": "治療法術 +11、傷害法術 +4",
+    "mats": "強效虛空精華 3、大塊強光碎片 5、夢境之塵 4、黃鐵礦* 4、玫瑰帽* 4"
    },
    {
     "skill": 210,
     "zh": "附魔項鍊 - 法術能量",
     "en": "Enchant Necklace - Spell Power",
     "cost": 120,
-    "rep": "友善"
+    "rep": "友善",
+    "effect": "法術能量 +6",
+    "mats": "強效虛空精華 5、大塊強光碎片 3、夢境之塵 8、天藍染料* 4、洋紅染料* 4"
    },
    {
     "skill": 210,
     "zh": "附魔項鍊 - 力量",
     "en": "Enchant Necklace - Strength",
     "cost": 120,
-    "rep": "友善"
+    "rep": "友善",
+    "effect": "力量 +5",
+    "mats": "強效虛空精華 4、大塊強光碎片 4、夢境之塵 10、硫酸* 4、鋁土礦* 4"
    },
    {
     "skill": 210,
@@ -514,7 +530,9 @@
     "zh": "附魔胸甲 - 吸收",
     "en": "Enchant Chest - Absorption",
     "cost": 120,
-    "rep": "友善"
+    "rep": "友善",
+    "effect": "每次被擊中有機率獲得 50 點傷害吸收",
+    "mats": "夢境之塵 10、強效虛空精華 4、大塊強光碎片 2"
    },
    {
     "skill": 220,
@@ -557,84 +575,108 @@
     "zh": "附魔雙手武器 - 強力治療",
     "en": "Enchant 2H Weapon - Mighty Healing Power",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "治療 +100、傷害法術 +34",
+    "mats": "惡魔水晶* 4、強效不滅精華 6、艾澤拉斯錠* 4、絞藤* 4、連結水晶 4、銅鈾雲母 4"
    },
    {
     "skill": 300,
     "zh": "附魔雙手武器 - 強力法術能量",
     "en": "Enchant 2H Weapon - Mighty Spell Power",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "法術能量 +55",
+    "mats": "惡魔水晶* 4、強效不滅精華 6、大地精華 4、不死精華 4、連結水晶 4、銅鈾雲母 2"
    },
    {
     "skill": 300,
     "zh": "附魔雙手武器 - 法術爆發",
     "en": "Enchant 2H Weapon - Spellblasting",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "法術能量 +65",
+    "mats": "連結水晶 3、幻影之塵 24、英雄之血 1、紫蓮花 6"
    },
    {
     "skill": 300,
     "zh": "附魔護腕 - 強效法術能量",
     "en": "Enchant Bracer - Greater Spellpower",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "法術能量 +16",
+    "mats": "強效不滅精華 3、幻影之塵 9、不死精華 12、紫蓮花 2"
    },
    {
     "skill": 300,
     "zh": "附魔護腕 - 超強偏斜",
     "en": "Enchant Bracer - Superior Deflection",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "防禦 +6",
+    "mats": "大塊魔光碎片 3"
    },
    {
     "skill": 300,
     "zh": "附魔護腕 - 超強智力",
     "en": "Enchant Bracer - Superior Intellect",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "智力 +9",
+    "mats": "強效不滅精華 10"
    },
    {
     "skill": 300,
     "zh": "附魔披風 - 敏捷",
     "en": "Enchant Cloak - Agility",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "敏捷 +5",
+    "mats": "強效不滅精華 3、幻影之塵 9、火焰精華 1"
    },
    {
     "skill": 300,
     "zh": "附魔手套 - 秘法能量",
     "en": "Enchant Gloves - Arcane Power",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "秘法傷害 +20",
+    "mats": "連結水晶 2、大塊魔光碎片 5、暗影之皮 2"
    },
    {
     "skill": 300,
     "zh": "附魔手套 - 神聖能量",
     "en": "Enchant Gloves - Holy Power",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "神聖傷害 +20",
+    "mats": "連結水晶 2、大塊魔光碎片 5、斯坦索姆聖水 5、磨損的憎惡縫線 2"
    },
    {
     "skill": 300,
     "zh": "附魔手套 - 自然能量",
     "en": "Enchant Gloves - Natural Power",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "自然傷害 +20",
+    "mats": "連結水晶 2、大塊魔光碎片 5、死亡蓮花* 4"
    },
    {
     "skill": 300,
     "zh": "附魔手套 - 超強力量",
     "en": "Enchant Gloves - Superior Strength",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "力量 +15",
+    "mats": "連結水晶 4、強效不滅精華 8、大地精華 4"
    },
    {
     "skill": 300,
     "zh": "附魔副手 - 智慧",
     "en": "Enchant Off Hand - Wisdom",
     "cost": 240,
-    "rep": "尊敬"
+    "rep": "尊敬",
+    "effect": "智力 +6、精神 +5",
+    "mats": "大塊魔光碎片 6、幻影之塵 18、空氣精華 1、水之精華 1"
    },
    {
     "skill": 300,
@@ -2591,5 +2633,6 @@
     "rep": "尊敬"
    }
   ]
- }
+ },
+ "detailNote": "效果和材料整理自 wow.gg；標 * 的是 Forever 新材料，中文名為暫譯。"
 }

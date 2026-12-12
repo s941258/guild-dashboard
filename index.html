@@ -149,6 +149,14 @@ a.btn{text-decoration:none;display:inline-block}
 .fv-r .sk{color:var(--muted);font-weight:700;font-variant-numeric:tabular-nums}.fv-r .nm{font-weight:600;font-size:14px}.fv-r .en{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
 .fv-r .ct{text-align:right;color:var(--gold);font-weight:700;white-space:nowrap}.fv-r .ct small{display:block;font-size:11px;font-weight:600}
 .rep-無{color:var(--muted)}.rep-友善{color:#7cd67f}.rep-尊敬{color:#6fb3ff}.rep-崇敬{color:#c69bff}.rep-崇拜{color:#ff9e5e}
+.fv-r.has-tip{cursor:help}.fv-r.has-tip:hover{background:rgba(232,184,74,.06)}.fv-r .ti{font-size:12px;color:var(--gold);opacity:.8}
+#tip{display:none;position:fixed;z-index:1000;background:#0d0b14ee;border:1px solid #8a7a52;border-radius:8px;padding:10px 12px;color:#efe6d4;font-size:13.5px;line-height:1.55;box-shadow:0 6px 24px rgba(0,0,0,.6);pointer-events:none}
+#tip.show{display:block}#tip.float{width:300px;max-width:calc(100vw - 16px)}
+#tip.sheet{background:#0d0b14;left:0;right:0;bottom:0;top:auto;box-shadow:0 -8px 30px rgba(0,0,0,.7);border-radius:14px 14px 0 0;padding:8px 16px calc(18px + env(safe-area-inset-bottom));pointer-events:auto;max-height:60vh;overflow:auto;animation:tipUp .18s ease-out}
+@keyframes tipUp{from{transform:translateY(100%)}to{transform:none}}
+#tip .tip-grab{width:40px;height:4px;border-radius:2px;background:#6b6250;margin:2px auto 10px}
+#tip .tip-t{font-weight:800;font-size:15px;color:#fff}#tip .tip-en{font-size:11.5px;color:#a8997e;margin-bottom:4px}#tip .tip-m{font-size:12px;color:var(--gold);margin-bottom:6px}
+#tip .tip-e{color:#1eff00;margin-bottom:6px}#tip .tip-h{font-size:12px;color:#a8997e;margin-top:2px}#tip .tip-mats{}#tip .tip-n{font-size:11.5px;color:#a8997e;margin-top:6px}
 </style>
 </head>
 <body>
