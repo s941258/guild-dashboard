@@ -3,903 +3,2096 @@
  "writs": [
   {
    "name": "高級活動假人",
-   "item": "高級活動假人",
+   "item": "高級假人",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-advanced-target-dummy",
+   "itemSlug": "advanced-target-dummy",
+   "itemTab": "consumables",
+   "itemId": 4392,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 185,
+   "mats": "鐵棒 1、青銅框架 1、發條式同步協調陀螺儀 1、重皮 4"
   },
   {
    "name": "奧金骷髏鑰匙",
    "item": "奧金骷髏鑰匙",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-arcanite-skeleton-key",
+   "itemSlug": "arcanite-skeleton-key",
+   "itemTab": "consumables",
+   "itemId": 15872,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 250,
+   "mats": "奧金錠 1、緻密砂輪 1"
   },
   {
    "name": "蒼藍絲質兜帽",
    "item": "碧藍絲質頭巾",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-azure-silk-hood",
+   "itemSlug": "azure-silk-hood",
+   "itemTab": "armor",
+   "itemId": 7048,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 130,
+   "mats": "絲綢卷 2、藍色染料 2、細線 1"
   },
   {
    "name": "野人手套",
    "item": "野人手套",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-barbaric-gloves",
+   "itemSlug": "barbaric-gloves",
+   "itemTab": "armor",
+   "itemId": 4254,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 150,
+   "mats": "重皮 6、大牙齒 2、細線 1"
   },
   {
    "name": "重磅青銅炸彈",
    "item": "重磅青銅炸彈",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-big-bronze-bomb",
+   "itemSlug": "big-bronze-bomb",
+   "itemTab": "consumables",
+   "itemId": 4380,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 140,
+   "mats": "烈性火藥 2、青銅錠 3、銀觸媒 1"
   },
   {
    "name": "青銅匕首",
    "item": "青銅匕首",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-big-bronze-knife",
+   "itemSlug": "big-bronze-knife",
+   "itemTab": "weapons",
+   "itemId": 3848,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 110,
+   "mats": "青銅錠 6、弱效助熔劑 4、劣質砂輪 2、虎眼石 1、中皮 1"
   },
   {
    "name": "巫毒面具",
    "item": "巫毒面具",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-big-voodoo-mask",
+   "itemSlug": "big-voodoo-mask",
+   "itemTab": "armor",
+   "itemId": 8201,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 215,
+   "mats": "厚皮 8、魔精 6、粗絲線 1"
   },
   {
    "name": "巫毒長袍",
    "item": "巫毒長袍",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-big-voodoo-robe",
+   "itemSlug": "big-voodoo-robe",
+   "itemTab": "armor",
+   "itemId": 8200,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 210,
+   "mats": "厚皮 10、魔精 4、粗絲線 1"
   },
   {
    "name": "黑色魔紋外衣",
    "item": "黑色魔紋外衣",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-black-mageweave-vest",
+   "itemSlug": "black-mageweave-vest",
+   "itemTab": "armor",
+   "itemId": 9998,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 185,
+   "mats": "魔紋布卷 2、絲線 3"
   },
   {
    "name": "藍光斧",
    "item": "藍光斧",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-blue-glittering-axe",
+   "itemSlug": "blue-glittering-axe",
+   "itemTab": "weapons",
+   "itemId": 7942,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 220,
+   "mats": "秘銀錠 16、青綠石 2、堅固的砂輪 1、厚皮 4"
   },
   {
    "name": "藍色罩衫",
    "item": "藍色罩衫",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-blue-overalls",
+   "itemSlug": "blue-overalls",
+   "itemTab": "armor",
+   "itemId": 6263,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 100,
+   "mats": "毛布卷 4、細線 2、藍色染料 2"
   },
   {
    "name": "貓眼藥水",
    "item": "貓眼藥水",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-catseye-draught",
+   "itemSlug": "catseye-draught",
+   "itemTab": "consumables",
+   "itemId": 10592,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 220,
+   "mats": "金棘草 1、枯葉草 1、鉛瓶 1"
   },
   {
    "name": "貓眼超級護目鏡",
    "item": "貓眼超級護目鏡",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-catseye-ultra-goggles",
+   "itemSlug": "catseye-ultra-goggles",
+   "itemTab": "armor",
+   "itemId": 10501,
+   "quality": 2,
+   "prof": "工程學",
+   "skill": 240,
+   "mats": "厚皮 4、青綠石 2、貓眼藥水 1"
   },
   {
    "name": "塞納里奧草藥包",
    "item": "塞納里奧草藥包",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-cenarion-herb-bag",
+   "itemSlug": "cenarion-herb-bag",
+   "itemTab": "containers",
+   "itemId": 22251,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 245,
+   "mats": "符文布卷 5、紫蓮花 10、晨光麥 8、符文線 2"
   },
   {
    "name": "奇美拉外衣",
    "item": "奇美拉外衣",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-chimeric-vest",
+   "itemSlug": "chimeric-vest",
+   "itemTab": "armor",
+   "itemId": 15075,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 285,
+   "mats": "硬甲皮 10、奇美拉皮革 10、符文線 1"
   },
   {
    "name": "灰布長袍",
    "item": "灰布長袍",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-cindercloth-robe",
+   "itemSlug": "cindercloth-robe",
+   "itemTab": "armor",
+   "itemId": 10042,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 205,
+   "mats": "魔紋布卷 5、火焰之心 2、粗絲線 2"
   },
   {
    "name": "多彩褶裙",
    "item": "多彩褶裙",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-colorful-kilt",
+   "itemSlug": "colorful-kilt",
+   "itemTab": "armor",
+   "itemId": 10048,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 95,
+   "mats": "毛布卷 5、紅色染料 3、細線 1"
   },
   {
    "name": "舒適的皮帽",
    "item": "舒適的皮帽",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-comfortable-leather-hat",
+   "itemSlug": "comfortable-leather-hat",
+   "itemTab": "armor",
+   "itemId": 8174,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 195,
+   "mats": "重皮 12、熟化重毛皮 2、絲線 2"
   },
   {
    "name": "精製實心彈丸",
    "item": "精製實心彈丸",
    "qty": 200,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-crafted-solid-shot",
+   "itemSlug": "crafted-solid-shot",
+   "itemTab": "projectiles",
+   "itemId": 8069,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 125,
+   "mats": "烈性火藥 1、青銅錠 1"
   },
   {
    "name": "工匠的單邊鏡片",
    "item": "工匠的單邊鏡片",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-craftsmans-monocle",
+   "itemSlug": "craftsmans-monocle",
+   "itemTab": "armor",
+   "itemId": 4393,
+   "quality": 2,
+   "prof": "工程學",
+   "skill": 205,
+   "mats": "重皮 6、黃水晶 2"
   },
   {
    "name": "深紅絲質長袍",
    "item": "深紅絲質長袍",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-crimson-silk-robe",
+   "itemSlug": "crimson-silk-robe",
+   "itemTab": "armor",
+   "itemId": 7063,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 185,
+   "mats": "絲綢卷 8、元素火焰 4、法力藥水 2、紅色染料 4、絲線 1"
   },
   {
    "name": "黑鐵炸彈",
    "item": "黑鐵炸彈",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-dark-iron-bomb",
+   "itemSlug": "dark-iron-bomb",
+   "itemTab": "consumables",
+   "itemId": 16005,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 305,
+   "mats": "瑟銀零件 2、黑鐵錠 1、緻密炸藥粉 3、符文布 3"
   },
   {
    "name": "黑皮護肩",
    "item": "黑皮護肩",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-dark-leather-shoulders",
+   "itemSlug": "dark-leather-shoulders",
+   "itemTab": "armor",
+   "itemId": 4252,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 140,
+   "mats": "中皮 12、次級敏捷藥劑 1、灰色染料 1、細線 2"
   },
   {
    "name": "黑皮外套",
    "item": "黑皮外套",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-dark-leather-tunic",
+   "itemSlug": "dark-leather-tunic",
+   "itemTab": "armor",
+   "itemId": 2317,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 100,
+   "mats": "中皮 6、細線 1、灰色染料 1"
   },
   {
    "name": "暗色符文護手",
    "item": "暗色符文護手",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-darkrune-gauntlets",
+   "itemSlug": "darkrune-gauntlets",
+   "itemTab": "armor",
+   "itemId": 20549,
+   "quality": 3,
+   "prof": "鍛造",
+   "skill": 320,
+   "mats": "瑟銀錠 12、黑暗符文 6、真銀錠 6、魔化皮 2"
   },
   {
    "name": "蒸餾火水",
    "item": "蒸餾火水",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-distilled-firewater",
+   "itemSlug": "distilled-firewater",
+   "itemTab": "consumables",
+   "itemId": 246948,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 260,
+   "mats": "冬刺草 4、格羅姆之血 2、鉛瓶 1"
   },
   {
    "name": "偵測惡魔藥水",
    "item": "偵測惡魔藥水",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-draught-of-detect-demon",
+   "itemSlug": "draught-of-detect-demon",
+   "itemTab": "consumables",
+   "itemId": 9233,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 265,
+   "mats": "格羅姆之血 2、水晶瓶 1"
   },
   {
    "name": "水下呼吸藥水",
    "item": "水下呼吸藥水",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-draught-of-water-breathing",
+   "itemSlug": "draught-of-water-breathing",
+   "itemTab": "consumables",
+   "itemId": 5996,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 120,
+   "mats": "荊棘藻 1、黑口魚油 2、空瓶 1"
   },
   {
    "name": "昏睡藥水",
    "item": "昏睡藥水",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-dreamless-sleep-potion",
+   "itemSlug": "dreamless-sleep-potion",
+   "itemTab": "consumables",
+   "itemId": 12190,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 245,
+   "mats": "紫蓮花 3、水晶瓶 1"
   },
   {
    "name": "暗色護腕",
    "item": "暗色護腕",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-dusky-bracers",
+   "itemSlug": "dusky-bracers",
+   "itemTab": "armor",
+   "itemId": 7378,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 180,
+   "mats": "重皮 16、黑色染料 1、絲線 2"
   },
   {
    "name": "土靈絲質腰帶",
    "item": "土靈絲質腰帶",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-earthen-silk-belt",
+   "itemSlug": "earthen-silk-belt",
+   "itemTab": "armor",
+   "itemId": 7061,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 180,
+   "mats": "絲綢卷 5、元素之土 4、重皮 4、鐵扣環 1、絲線 2"
   },
   {
    "name": "黑檀剃刃",
    "item": "黑檀剃刃",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-ebon-shiv",
+   "itemSlug": "ebon-shiv",
+   "itemTab": "weapons",
+   "itemId": 7947,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 255,
+   "mats": "秘銀錠 12、真銀錠 6、紅寶石 2、堅固的砂輪 1、厚皮 2"
   },
   {
    "name": "敏捷藥劑",
    "item": "敏捷藥劑",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-elixir-of-agility",
+   "itemSlug": "elixir-of-agility",
+   "itemTab": "consumables",
+   "itemId": 8949,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 205,
+   "mats": "荊棘藻 1、金棘草 1、鉛瓶 1"
   },
   {
    "name": "防禦藥劑",
    "item": "防禦藥劑",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-elixir-of-defense",
+   "itemSlug": "elixir-of-defense",
+   "itemTab": "consumables",
+   "itemId": 8951,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 215,
+   "mats": "野鋼花 1、金棘草 1、鉛瓶 1"
   },
   {
    "name": "次級敏捷藥劑",
    "item": "次級敏捷藥劑",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-elixir-of-lesser-agility",
+   "itemSlug": "elixir-of-lesser-agility",
+   "itemTab": "consumables",
+   "itemId": 3390,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 165,
+   "mats": "野鋼花 1、雨燕草 1、鉛瓶 1"
   },
   {
    "name": "巨魔力量藥劑",
    "item": "巨魔之力藥劑",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-elixir-of-ogres-strength",
+   "itemSlug": "elixir-of-ogre-strength",
+   "itemTab": "consumables",
+   "itemId": 3391,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 175,
+   "mats": "地根草 1、皇血草 1、鉛瓶 1"
   },
   {
    "name": "智慧藥劑",
    "item": "智慧藥劑",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-elixir-of-wisdom",
+   "itemSlug": "elixir-of-wisdom",
+   "itemTab": "consumables",
+   "itemId": 3383,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 120,
+   "mats": "魔皇草 1、石南草 2、空瓶 1"
   },
   {
    "name": "附魔魔紋包",
    "item": "附魔魔紋包",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-enchanted-mageweave-pouch",
+   "itemSlug": "enchanted-mageweave-pouch",
+   "itemTab": "containers",
+   "itemId": 22246,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 205,
+   "mats": "魔紋布卷 4、幻象之塵 4、粗絲線 2"
   },
   {
    "name": "自爆綿羊",
    "item": "自爆綿羊",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-explosive-sheep",
+   "itemSlug": "explosive-sheep",
+   "itemTab": "consumables",
+   "itemId": 4384,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 175,
+   "mats": "青銅框架 1、高速青銅齒輪 1、烈性火藥 2、毛料 2"
   },
   {
    "name": "惡魔布靴",
    "item": "惡魔布靴",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-felcloth-boots",
+   "itemSlug": "felcloth-boots",
+   "itemTab": "armor",
+   "itemId": 14108,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 255,
+   "mats": "符文布卷 6、惡魔布 4、硬甲皮 4、符文線 1"
   },
   {
    "name": "修理機器人74A型",
    "item": "修理機器人74A型",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-field-repair-bot-74a",
+   "itemSlug": "field-repair-bot-74a",
+   "itemTab": "consumables",
+   "itemId": 18232,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 320,
+   "mats": "瑟銀錠 12、硬甲皮 4、保險絲 1、元素之土 2、元素火焰 1"
   },
   {
    "name": "優質皮褲",
    "item": "優質皮褲",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-fine-leather-pants",
+   "itemSlug": "fine-leather-pants",
+   "itemTab": "armor",
+   "itemId": 5958,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 105,
+   "mats": "中皮 8、毛布卷 1、細線 1"
   },
   {
    "name": "火焰護目鏡",
    "item": "火焰護目鏡",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-fire-goggles",
+   "itemSlug": "fire-goggles",
+   "itemTab": "armor",
+   "itemId": 10500,
+   "quality": 2,
+   "prof": "工程學",
+   "skill": 225,
+   "mats": "綠色護目鏡 1、黃水晶 2、元素火焰 2、重皮 4"
   },
   {
    "name": "火焰防護藥水",
    "item": "火焰防護藥水",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-fire-protection-potion",
+   "itemSlug": "fire-protection-potion",
+   "itemTab": "consumables",
+   "itemId": 6049,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 210,
+   "mats": "火囊 1、火焰之油 1、鉛瓶 1"
   },
   {
    "name": "閃光雷",
    "item": "閃光雷",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-flash-bomb",
+   "itemSlug": "flash-bomb",
+   "itemTab": "consumables",
+   "itemId": 4852,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 185,
+   "mats": "藍珍珠 1、烈性火藥 1、絲綢 1"
   },
   {
    "name": "多重抗性精煉藥劑",
    "item": "多重抗性精煉藥劑",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-flask-of-chromatic-resistance",
+   "itemSlug": "flask-of-chromatic-resistance",
+   "itemTab": "consumables",
+   "itemId": 13513,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 315,
+   "mats": "冰蓋草 30、山鼠草 10、黑蓮花 1、水晶瓶 1"
   },
   {
    "name": "自由行動藥劑",
    "item": "自由行動藥劑",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-free-action-potion",
+   "itemSlug": "free-action-potion",
+   "itemTab": "consumables",
+   "itemId": 5634,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 175,
+   "mats": "黑口魚油 2、荊棘藻 1、鉛瓶 1"
   },
   {
    "name": "冰霜防護藥水",
    "item": "冰霜防護藥水",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-frost-protection-potion",
+   "itemSlug": "frost-protection-potion",
+   "itemTab": "consumables",
+   "itemId": 6050,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 205,
+   "mats": "冬刺草 1、金棘草 1、鉛瓶 1"
   },
   {
    "name": "霜刃長靴",
    "item": "霜刃長靴",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-frostsaber-boots",
+   "itemSlug": "frostsaber-boots",
+   "itemTab": "armor",
+   "itemId": 15071,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 270,
+   "mats": "硬甲皮 4、霜刃豹皮革 6、符文線 1"
   },
   {
    "name": "鬼紋外衣",
    "item": "鬼紋外衣",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-ghostweave-vest",
+   "itemSlug": "ghostweave-vest",
+   "itemTab": "armor",
+   "itemId": 14141,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 240,
+   "mats": "符文布卷 6、幻象染料 4、鐵網蛛絲 1、符文線 1"
   },
   {
    "name": "阿薩斯的禮物",
    "item": "阿薩斯的禮物",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-gift-of-arthas",
+   "itemSlug": "gift-of-arthas",
+   "itemTab": "consumables",
+   "itemId": 9088,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 255,
+   "mats": "阿薩斯之淚 1、盲目草 1、水晶瓶 1"
   },
   {
    "name": "地精警報機器人",
    "item": "地精警報機器人",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-gnomish-alarm-o-bot",
+   "itemSlug": "gnomish-alarm-o-bot",
+   "itemTab": "consumables",
+   "itemId": 18645,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 275,
+   "mats": "瑟銀錠 4、瑟銀零件 2、硬甲皮 4、紅寶石 1、保險絲 1"
   },
   {
    "name": "地精通用遙控器",
    "item": "地精通用遙控器",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-gnomish-universal-remote",
+   "itemSlug": "gnomish-universal-remote",
+   "itemTab": "armor",
+   "itemId": 7506,
+   "quality": 2,
+   "prof": "工程學",
+   "skill": 150,
+   "mats": "青銅錠 6、高速青銅齒輪 1、燈油 2、虎眼石 1、孔雀石 1"
   },
   {
    "name": "哥布林起搏器XL型",
    "item": "哥布林起搏器XL型",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-goblin-jumper-cables-xl",
+   "itemSlug": "goblin-jumper-cables-xl",
+   "itemTab": "armor",
+   "itemId": 18587,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 285,
+   "mats": "瑟銀零件 2、真銀變壓器 2、保險絲 2、鐵網蛛絲 2、紅寶石 2"
   },
   {
    "name": "哥布林地雷",
    "item": "哥布林地雷",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-goblin-land-mine",
+   "itemSlug": "goblin-land-mine",
+   "itemTab": "consumables",
+   "itemId": 4395,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 215,
+   "mats": "烈性火藥 3、鐵錠 2、發條式同步協調陀螺儀 1"
   },
   {
    "name": "哥布林火箭燃油",
    "item": "哥布林火箭燃油",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-goblin-rocket-fuel",
+   "itemSlug": "goblin-rocket-fuel",
+   "itemTab": "trade-goods",
+   "itemId": 9061,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 225,
+   "mats": "火焰花 1、烈性朗姆酒 1、鉛瓶 1"
   },
   {
    "name": "金棒",
    "item": "金棒",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-golden-rod",
+   "itemSlug": "golden-rod",
+   "itemTab": "trade-goods",
+   "itemId": 11128,
+   "quality": 1,
+   "prof": "鍛造",
+   "skill": 130,
+   "mats": "金錠 1、粗製砂輪 2"
   },
   {
    "name": "金鱗罩盔",
    "item": "金鱗罩盔",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-golden-scale-coif",
+   "itemSlug": "golden-scale-coif",
+   "itemTab": "armor",
+   "itemId": 3837,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 190,
+   "mats": "鋼錠 8、金錠 2、重砂輪 2"
   },
   {
    "name": "金鱗護手",
    "item": "金鱗護手",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-golden-scale-gauntlets",
+   "itemSlug": "golden-scale-gauntlets",
+   "itemTab": "armor",
+   "itemId": 9366,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 200,
+   "mats": "鋼錠 10、金錠 4、重砂輪 4、黃水晶 1"
   },
   {
    "name": "戈多克巨魔裝",
    "item": "戈多克巨魔裝",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-gordok-ogre-suit",
+   "itemSlug": "gordok-ogre-suit"
   },
   {
    "name": "暴怒藥水",
    "item": "暴怒藥水",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-great-rage-potion",
+   "itemSlug": "great-rage-potion",
+   "itemTab": "consumables",
+   "itemId": 5633,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 195,
+   "mats": "大牙齒 1、皇血草 1、鉛瓶 1"
   },
   {
    "name": "大導師長袍",
    "item": "大師長袍",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-greater-adepts-robe",
+   "itemSlug": "greater-adepts-robe",
+   "itemTab": "armor",
+   "itemId": 6264,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 115,
+   "mats": "毛布卷 5、細線 3、紅色染料 3"
   },
   {
    "name": "強效火焰防護藥水",
    "item": "強效火焰防護藥水",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-greater-fire-protection-potion",
+   "itemSlug": "greater-fire-protection-potion",
+   "itemTab": "consumables",
+   "itemId": 13457,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 305,
+   "mats": "元素火焰 1、夢葉草 1、水晶瓶 1"
   },
   {
    "name": "綠鐵長靴",
    "item": "綠鐵長靴",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-green-iron-boots",
+   "itemSlug": "green-iron-boots",
+   "itemTab": "armor",
+   "itemId": 3484,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 150,
+   "mats": "鐵錠 4、次級月亮石 2、粗製砂輪 2、綠色染料 1"
   },
   {
    "name": "綠鐵護手",
    "item": "綠鐵護手",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-green-iron-gauntlets",
+   "itemSlug": "green-iron-gauntlets",
+   "itemTab": "armor",
+   "itemId": 3485,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 155,
+   "mats": "鐵錠 4、有光澤的小珍珠 2、粗製砂輪 2、綠色染料 1"
   },
   {
    "name": "綠色透鏡",
    "item": "綠色透鏡",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-green-lens",
+   "itemSlug": "green-lens",
+   "itemTab": "armor",
+   "itemId": 10504,
+   "quality": 3,
+   "prof": "工程學",
+   "skill": 265,
+   "mats": "厚皮 8、翡翠 3、青綠石 3、野性之心 2、野葡萄藤 2"
   },
   {
    "name": "守護者披風",
    "item": "守護披風",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-guardian-cloak",
+   "itemSlug": "guardian-cloak",
+   "itemTab": "armor",
+   "itemId": 5965,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 180,
+   "mats": "重皮 14、絲綢卷 2、絲線 2"
   },
   {
    "name": "地精微調器",
    "item": "地精微調器",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-gyromatic-micro-adjuster",
+   "itemSlug": "gyromatic-micro-adjustor",
+   "itemTab": "trade-goods",
+   "itemId": 10498,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 175,
+   "mats": "鋼錠 4"
   },
   {
    "name": "青銅重錘",
    "item": "青銅重錘",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-heavy-bronze-mace",
+   "itemSlug": "heavy-bronze-mace",
+   "itemTab": "weapons",
+   "itemId": 3491,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 135,
+   "mats": "青銅錠 8、強效助熔劑 1、綠瑪瑙 1、暗影石 1、粗製砂輪 2、中皮 2"
   },
   {
    "name": "重皮球",
    "item": "重皮球",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-heavy-leather-ball",
+   "itemSlug": "heavy-leather-ball",
+   "itemTab": "consumables",
+   "itemId": 18662,
+   "quality": 1,
+   "prof": "製皮",
+   "skill": 125,
+   "mats": "重皮 2、細線 1"
   },
   {
    "name": "秘銀重斧",
    "item": "秘銀重斧",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-heavy-mithril-axe",
+   "itemSlug": "heavy-mithril-axe",
+   "itemTab": "weapons",
+   "itemId": 7941,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 210,
+   "mats": "秘銀錠 12、黃水晶 2、堅固的砂輪 1、重皮 4"
   },
   {
    "name": "重型箭袋",
    "item": "重型箭袋",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-heavy-quiver",
+   "itemSlug": "heavy-quiver",
+   "itemTab": "quivers",
+   "itemId": 7371,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 145,
+   "mats": "重皮 8、細線 2"
   },
   {
    "name": "重型蠍殼頭盔",
    "item": "重型蠍殼頭盔",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-heavy-scorpid-helm",
+   "itemSlug": "heavy-scorpid-helm",
+   "itemTab": "armor",
+   "itemId": 15080,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 290,
+   "mats": "硬甲皮 8、厚蠍鱗 12、熟化毛皮 1、符文線 1"
   },
   {
    "name": "草藥師手套",
    "item": "草藥師手套",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-herbalists-gloves",
+   "itemSlug": "herbalists-gloves",
+   "itemTab": "armor",
+   "itemId": 7349,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 135,
+   "mats": "中皮 8、皇血草 4、細線 2"
   },
   {
    "name": "巨型瑟銀戰斧",
-   "item": "巨型瑟銀戰斧",
+   "item": "工匠令狀：巨型瑟銀戰斧",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-huge-thorium-battleaxe-94331",
+   "itemSlug": "craftsmans-writ-huge-thorium-battleaxe-264131",
+   "itemTab": "consumables",
+   "itemId": 264131,
+   "quality": 3
   },
   {
    "name": "帝國鎧甲護胸",
-   "item": "帝國鎧甲護胸",
+   "item": "工匠令狀：帝國鎧甲護胸",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-imperial-plate-chest-94329",
+   "itemSlug": "craftsmans-writ-imperial-plate-chest-264129",
+   "itemTab": "consumables",
+   "itemId": 264129,
+   "quality": 3
   },
   {
    "name": "秘銀杆",
    "item": "秘銀杆",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-inlaid-mithril-cylinder",
+   "itemSlug": "inlaid-mithril-cylinder",
+   "itemTab": "trade-goods",
+   "itemId": 9060,
+   "quality": 1,
+   "prof": "鍛造",
+   "skill": 200,
+   "mats": "秘銀錠 5、金錠 1、真銀錠 1"
   },
   {
    "name": "彩虹之錘",
    "item": "彩虹之錘",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-iridescent-hammer",
+   "itemSlug": "iridescent-hammer",
+   "itemTab": "weapons",
+   "itemId": 5541,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 145,
+   "mats": "青銅錠 10、強效助熔劑 1、彩色珍珠 1、粗製砂輪 2、中皮 2"
   },
   {
    "name": "次級隱形藥水",
    "item": "次級隱形藥水",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-lesser-invisibility-potion",
+   "itemSlug": "lesser-invisibility-potion",
+   "itemTab": "consumables",
+   "itemId": 3823,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 185,
+   "mats": "枯葉草 1、野鋼花 1、鉛瓶 1"
   },
   {
    "name": "次級法力藥水",
    "item": "次級法力藥水",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-lesser-mana-potion",
+   "itemSlug": "lesser-mana-potion",
+   "itemTab": "consumables",
+   "itemId": 3385,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 145,
+   "mats": "魔皇草 1、荊棘藻 1、空瓶 1"
   },
   {
    "name": "次級石盾藥水",
    "item": "次級石盾藥水",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-lesser-stoneshield-potion",
+   "itemSlug": "lesser-stoneshield-potion",
+   "itemTab": "consumables",
+   "itemId": 4623,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 230,
+   "mats": "秘銀礦石 1、金棘草 1、鉛瓶 1"
   },
   {
    "name": "次級食人妖之血藥劑",
    "item": "次級食人妖之血藥劑",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-lesser-trolls-blood-elixir",
+   "itemSlug": "lesser-trolls-blood-elixir",
+   "itemTab": "consumables",
+   "itemId": 3388,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 150,
+   "mats": "跌打草 2、石南草 2、鉛瓶 1"
   },
   {
    "name": "次級巫師袍",
    "item": "次級巫師袍",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-lesser-wizards-robe",
+   "itemSlug": "lesser-wizards-robe",
+   "itemTab": "armor",
+   "itemId": 5766,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 130,
+   "mats": "絲綢卷 2、細線 2、蜘蛛絲 2"
   },
   {
    "name": "仿真機械蟾蜍",
-   "item": "仿真機械蟾蜍",
+   "item": "仿真機械蛙",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-lifelike-mechanical-toad",
+   "itemSlug": "lifelike-mechanical-toad",
+   "itemTab": "miscellaneous",
+   "itemId": 15996,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 285,
+   "mats": "生命精華 1、瑟銀零件 4、黃金能量核心 1、硬甲皮 1"
   },
   {
    "name": "有限無敵藥水",
    "item": "有限無敵藥水",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-limited-invulnerability-potion",
+   "itemSlug": "limited-invulnerability-potion",
+   "itemTab": "consumables",
+   "itemId": 3387,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 275,
+   "mats": "盲目草 2、幽靈菇 1、水晶瓶 1"
   },
   {
    "name": "魔紋包",
    "item": "魔紋包",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-mageweave-bag",
+   "itemSlug": "mageweave-bag",
+   "itemTab": "containers",
+   "itemId": 10050,
+   "quality": 1,
+   "prof": "裁縫",
+   "skill": 205,
+   "mats": "魔紋布卷 4、絲線 2"
   },
   {
    "name": "極效活力藥水",
    "item": "極效活力藥水",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-major-rejuvenation-potion",
+   "itemSlug": "major-rejuvenation-potion",
+   "itemTab": "consumables",
+   "itemId": 18253,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 310,
+   "mats": "野性之心 1、黃金蔘 4、夢葉草 4、灌魔之瓶 1"
   },
   {
    "name": "法力藥水",
    "item": "法力藥水",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-mana-potion",
+   "itemSlug": "mana-potion",
+   "itemTab": "consumables",
+   "itemId": 3827,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 180,
+   "mats": "荊棘藻 1、皇血草 1、鉛瓶 1"
   },
   {
    "name": "精工活動假人",
-   "item": "精工活動假人",
+   "item": "高級活動假人",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-masterwork-target-dummy",
+   "itemSlug": "masterwork-target-dummy",
+   "itemTab": "consumables",
+   "itemId": 16023,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 295,
+   "mats": "秘銀外殼 1、瑟銀管 1、瑟銀零件 2、真銀錠 1、硬甲皮 2、符文布 4"
   },
   {
    "name": "機械幼龍",
    "item": "機械幼龍",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-mechanical-dragonling",
+   "itemSlug": "mechanical-dragonling",
+   "itemTab": "armor",
+   "itemId": 4396,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 220,
+   "mats": "青銅框架 1、鐵棒 4、發條式同步協調陀螺儀 4、黃水晶 2、保險絲 1"
   },
   {
    "name": "機械修理包",
    "item": "機械修理包",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-mechanical-repair-kit",
+   "itemSlug": "mechanical-repair-kit",
+   "itemTab": "consumables",
+   "itemId": 11590,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 200,
+   "mats": "秘銀錠 1、魔紋布 1、實心炸藥 1"
   },
   {
    "name": "初級淨化器",
-   "item": "初級淨化器",
+   "item": "自動淨化裝置",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-minor-recombobulator",
+   "itemSlug": "minor-recombobulator",
+   "itemTab": "armor",
+   "itemId": 4381,
+   "quality": 2,
+   "prof": "工程學",
+   "skill": 165,
+   "mats": "青銅管 1、高速青銅齒輪 2、中皮 2、綠瑪瑙 1"
   },
   {
    "name": "秘銀破片炸彈",
    "item": "秘銀破片炸彈",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-mithril-frag-bomb",
+   "itemSlug": "mithril-frag-bomb",
+   "itemTab": "consumables",
+   "itemId": 10514,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 215,
+   "mats": "秘銀外殼 1、不牢固的扳機 1、實心炸藥 1"
   },
   {
    "name": "秘銀馬刺",
    "item": "秘銀馬刺",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-mithril-spurs",
+   "itemSlug": "mithril-spurs",
+   "itemTab": "consumables",
+   "itemId": 7969,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 230,
+   "mats": "秘銀錠 4、堅固的砂輪 3"
   },
   {
    "name": "夜視步槍",
    "item": "夜視步槍",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-moonsight-rifle",
+   "itemSlug": "moonsight-rifle",
+   "itemTab": "weapons",
+   "itemId": 4383,
+   "quality": 2,
+   "prof": "工程學",
+   "skill": 170,
+   "mats": "青銅管 3、高速青銅齒輪 3、沉重的樹幹 1、次級月亮石 2"
   },
   {
    "name": "月鋼寬劍",
    "item": "月鋼寬劍",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-moonsteel-broadsword",
+   "itemSlug": "moonsteel-broadsword",
+   "itemTab": "weapons",
+   "itemId": 3853,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 180,
+   "mats": "鋼錠 8、強效助熔劑 2、重砂輪 2、次級月亮石 3、重皮 3"
   },
   {
    "name": "自然防護藥水",
    "item": "自然防護藥水",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-nature-protection-potion",
+   "itemSlug": "nature-protection-potion",
+   "itemTab": "consumables",
+   "itemId": 6052,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 210,
+   "mats": "活根草 1、荊棘藻 1、鉛瓶 1"
   },
   {
    "name": "夜色護肩",
    "item": "夜色護肩",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-nightscape-shoulders",
+   "itemSlug": "nightscape-shoulders",
+   "itemTab": "armor",
+   "itemId": 8192,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 205,
+   "mats": "厚皮 8、魔紋布 6、絲線 3"
   },
   {
    "name": "橙色軍用襯衣",
    "item": "橙色軍用襯衣",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-orange-martial-shirt",
+   "itemSlug": "orange-martial-shirt",
+   "itemTab": "armor",
+   "itemId": 10052,
+   "quality": 1,
+   "prof": "裁縫",
+   "skill": 190,
+   "mats": "魔紋布卷 2、橙色染料 2、粗絲線 1"
   },
   {
    "name": "獸人護腿",
    "item": "獸人護腿",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-orcish-war-leggings",
+   "itemSlug": "orcish-war-leggings",
+   "itemTab": "armor",
+   "itemId": 7929,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 225,
+   "mats": "秘銀錠 12、元素之土 1"
   },
   {
    "name": "華麗秘銀護肩",
    "item": "華麗秘銀護肩",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-ornate-mithril-shoulders",
+   "itemSlug": "ornate-mithril-shoulders",
+   "itemTab": "armor",
+   "itemId": 7928,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 220,
+   "mats": "秘銀錠 12、真銀錠 1、厚皮 6"
   },
   {
    "name": "華麗望遠鏡",
    "item": "精製望遠鏡",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-ornate-spyglass",
+   "itemSlug": "ornate-spyglass",
+   "itemTab": "consumables",
+   "itemId": 5507,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 160,
+   "mats": "青銅管 2、高速青銅齒輪 2、銅質調節器 1、綠瑪瑙 1"
   },
   {
    "name": "珍珠握柄匕首",
    "item": "珍珠匕首",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-pearl-handled-dagger",
+   "itemSlug": "pearl-handled-dagger",
+   "itemTab": "weapons",
+   "itemId": 5540,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 115,
+   "mats": "青銅錠 6、強效助熔劑 1、有光澤的小珍珠 2、粗製砂輪 2"
   },
   {
    "name": "鳳凰束褲",
    "item": "鳳凰短褲",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-phoenix-pants",
+   "itemSlug": "phoenix-pants",
+   "itemTab": "armor",
+   "itemId": 4317,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 125,
+   "mats": "毛布卷 6、彩色珍珠 1、細線 3"
   },
   {
    "name": "竊賊手套",
    "item": "竊賊手套",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-pilferers-gloves",
+   "itemSlug": "pilferers-gloves",
+   "itemTab": "armor",
+   "itemId": 7358,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 140,
+   "mats": "中皮 10、好運符 2、細線 2"
   },
   {
    "name": "屠魔藥水",
    "item": "屠魔藥水",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-potion-of-demonslaying",
+   "itemSlug": "potion-of-demon-slaying",
+   "itemTab": "consumables",
+   "itemId": 9224,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 265,
+   "mats": "格羅姆之血 1、幽靈菇 1、水晶瓶 1"
   },
   {
    "name": "練習鎖",
    "item": "練習鎖",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-practice-lock",
+   "itemSlug": "practice-lock",
+   "itemTab": "miscellaneous",
+   "itemId": 6712,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 115,
+   "mats": "青銅錠 1、一把螺栓 2、弱效助熔劑 1"
   },
   {
    "name": "快捷箭袋",
    "item": "快捷箭袋",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-quickdraw-quiver",
+   "itemSlug": "quickdraw-quiver",
+   "itemTab": "quivers",
+   "itemId": 8217,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 220,
+   "mats": "厚皮 12、熟化厚毛皮 1、敏捷藥劑 1、絲線 4"
   },
   {
    "name": "輻光腰帶",
    "item": "輻光腰帶",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-radiant-belt",
+   "itemSlug": "radiant-belt",
+   "itemTab": "armor",
+   "itemId": 12416,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 255,
+   "mats": "瑟銀錠 10、火焰之心 2"
   },
   {
    "name": "輻光頭環",
-   "item": "輻光頭環",
+   "item": "工匠令狀：輻光頭環",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-radiant-circlet-94325",
+   "itemSlug": "craftsmans-writ-radiant-circlet-264125",
+   "itemTab": "consumables",
+   "itemId": 264125,
+   "quality": 3
   },
   {
    "name": "紅色魔紋束褲",
-   "item": "紅色魔紋束褲",
+   "item": "紅色魔紋短褲",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-red-mageweave-pants",
+   "itemSlug": "red-mageweave-pants",
+   "itemTab": "armor",
+   "itemId": 10009,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 195,
+   "mats": "魔紋布卷 3、紅色染料 2、粗絲線 1"
   },
   {
    "name": "紅色幼龍手套",
-   "item": "紅色幼龍手套",
+   "item": "紅色雛龍手套",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-red-whelp-gloves",
+   "itemSlug": "red-whelp-gloves",
+   "itemTab": "armor",
+   "itemId": 7284,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 120,
+   "mats": "紅色雛龍鱗片 6、中皮 4、細線 1"
   },
   {
    "name": "紅色毛紡靴",
    "item": "紅色毛紡靴",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-red-woolen-boots",
+   "itemSlug": "red-woolen-boots",
+   "itemTab": "armor",
+   "itemId": 4313,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 80,
+   "mats": "毛布卷 4、輕皮 2、細線 1、紅色染料 2"
   },
   {
    "name": "劣質青銅護腿",
    "item": "劣質青銅護腿",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-rough-bronze-leggings",
+   "itemSlug": "rough-bronze-leggings",
+   "itemTab": "armor",
+   "itemId": 2865,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 95,
+   "mats": "青銅錠 6"
   },
   {
    "name": "符文布包",
-   "item": "符文布包",
+   "item": "工匠令狀：符文布包",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-runecloth-bag-94353",
+   "itemSlug": "craftsmans-writ-runecloth-bag-264153",
+   "itemTab": "consumables",
+   "itemId": 264153,
+   "quality": 3
   },
   {
    "name": "符文布靴",
-   "item": "符文布靴",
+   "item": "工匠令狀：符文布靴",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-runecloth-boots-94354",
+   "itemSlug": "craftsmans-writ-runecloth-boots-264154",
+   "itemTab": "consumables",
+   "itemId": 264154,
+   "quality": 3
   },
   {
    "name": "符刻皮甲護腕",
    "item": "符刻皮甲護腕",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-runic-leather-bracers",
+   "itemSlug": "runic-leather-bracers",
+   "itemTab": "armor",
+   "itemId": 15092,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 270,
+   "mats": "硬甲皮 6、黑珍珠 1、符文布 6、符文線 1"
   },
   {
    "name": "符刻皮甲頭帶",
-   "item": "符刻皮甲頭帶",
+   "item": "符刻皮甲頭環",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-runic-leather-headband",
+   "itemSlug": "runic-leather-headband",
+   "itemTab": "armor",
+   "itemId": 15094,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 285,
+   "mats": "硬甲皮 14、符文布 10、符文線 1"
   },
   {
    "name": "暗影護目鏡",
    "item": "暗影護目鏡",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-shadow-goggles",
+   "itemSlug": "shadow-goggles",
+   "itemTab": "armor",
+   "itemId": 4373,
+   "quality": 2,
+   "prof": "工程學",
+   "skill": 145,
+   "mats": "中皮 4、暗影石 2"
   },
   {
    "name": "暗影之油",
    "item": "暗影之油",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-shadow-oil",
+   "itemSlug": "shadow-oil",
+   "itemTab": "consumables",
+   "itemId": 3824,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 190,
+   "mats": "枯葉草 4、墓地苔 4、鉛瓶 1"
   },
   {
    "name": "暗影防護藥水",
    "item": "暗影防護藥水",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-shadow-protection-potion",
+   "itemSlug": "shadow-protection-potion",
+   "itemTab": "consumables",
+   "itemId": 6048,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 160,
+   "mats": "墓地苔 1、皇血草 1、鉛瓶 1"
   },
   {
    "name": "影紋手套",
-   "item": "影紋手套",
+   "item": "暗紋手套",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-shadoweave-gloves",
+   "itemSlug": "shadoweave-gloves",
+   "itemTab": "armor",
+   "itemId": 10023,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 205,
+   "mats": "魔紋布卷 5、暗影蛛絲 5、粗絲線 2"
   },
   {
    "name": "影紋面罩",
-   "item": "影紋面罩",
+   "item": "暗紋面罩",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-shadoweave-mask",
+   "itemSlug": "shadoweave-mask",
+   "itemTab": "armor",
+   "itemId": 10025,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 215,
+   "mats": "魔紋布卷 2、暗影蛛絲 8、粗絲線 2"
   },
   {
    "name": "影紋長袍",
-   "item": "影紋長袍",
+   "item": "暗紋長袍",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-shadoweave-robe",
+   "itemSlug": "shadoweave-robe",
+   "itemTab": "armor",
+   "itemId": 10004,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 195,
+   "mats": "魔紋布卷 3、暗影蛛絲 2、粗絲線 1"
   },
   {
    "name": "銀骷髏鑰匙",
    "item": "銀骷髏鑰匙",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-silver-skeleton-key",
+   "itemSlug": "silver-skeleton-key",
+   "itemTab": "consumables",
+   "itemId": 15869,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 75,
+   "mats": "銀錠 1、劣質砂輪 1"
   },
   {
    "name": "絲綢小包",
    "item": "絲綢小包",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-small-silk-pack",
+   "itemSlug": "small-silk-pack",
+   "itemTab": "containers",
+   "itemId": 4245,
+   "quality": 1,
+   "prof": "裁縫",
+   "skill": 145,
+   "mats": "絲綢卷 3、重皮 2、細線 3"
   },
   {
    "name": "狙擊瞄準鏡",
    "item": "狙擊瞄準鏡",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-sniper-scope",
+   "itemSlug": "sniper-scope",
+   "itemTab": "consumables",
+   "itemId": 10548,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 260,
+   "mats": "秘銀管 1、紅寶石 1、真銀錠 2"
   },
   {
    "name": "堅固的磨刀石",
    "item": "堅固的磨刀石",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-solid-sharpening-stone",
+   "itemSlug": "solid-sharpening-stone",
+   "itemTab": "consumables",
+   "itemId": 7964,
+   "quality": 1,
+   "prof": "鍛造",
+   "skill": 175,
+   "mats": "堅固的石頭 1"
   },
   {
    "name": "靈魂袋",
    "item": "靈魂袋",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-soul-pouch",
+   "itemSlug": "soul-pouch",
+   "itemTab": "containers",
+   "itemId": 21340,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 230,
+   "mats": "符文布卷 6、硬甲皮 4、亡靈腐液 2、符文線 1"
   },
   {
    "name": "蛛絲軟靴",
    "item": "蛛絲便鞋",
    "qty": 1,
-   "rep": 175
+   "rep": 175,
+   "quest": "craftsmans-writ-spider-silk-slippers",
+   "itemSlug": "spider-silk-slippers",
+   "itemTab": "armor",
+   "itemId": 4321,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 135,
+   "mats": "絲綢卷 3、蜘蛛絲 1、細線 2"
   },
   {
    "name": "星辰腰帶",
    "item": "星辰腰帶",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-star-belt",
+   "itemSlug": "star-belt",
+   "itemTab": "armor",
+   "itemId": 4329,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 185,
+   "mats": "魔紋布卷 4、重皮 4、黃水晶 1、鐵扣環 1、絲線 1"
   },
   {
    "name": "鋼質頭盔",
    "item": "鋼質頭盔",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-steel-plate-helm",
+   "itemSlug": "steel-plate-helm",
+   "itemTab": "armor",
+   "itemId": 7922,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 210,
+   "mats": "鋼錠 14、堅固的砂輪 1"
   },
   {
    "name": "鋼質武器鍊",
-   "item": "鋼質武器鍊",
+   "item": "鋼質武器鏈",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-steel-weapon-chain",
+   "itemSlug": "steel-weapon-chain",
+   "itemTab": "consumables",
+   "itemId": 6041,
+   "quality": 1,
+   "prof": "鍛造",
+   "skill": 190,
+   "mats": "鋼錠 8、重砂輪 2、重皮 4"
   },
   {
    "name": "迅捷之靴",
    "item": "迅捷之靴",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-swift-boots",
+   "itemSlug": "swift-boots",
+   "itemTab": "armor",
+   "itemId": 7391,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 195,
+   "mats": "重皮 10、迅捷藥水 2、粗蜘蛛絲 2、絲線 1"
   },
   {
    "name": "厚皮彈藥包",
    "item": "厚皮彈藥包",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-thick-leather-ammo-pouch",
+   "itemSlug": "thick-leather-ammo-pouch",
+   "itemTab": "quivers",
+   "itemId": 8218,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 220,
+   "mats": "厚皮 10、熟化厚毛皮 1、防禦藥劑 1、絲線 6"
   },
   {
    "name": "安靜的機械雪人",
    "item": "安靜的機械雪人",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-tranquil-mechanical-yeti",
+   "itemSlug": "tranquil-mechanical-yeti",
+   "itemTab": "miscellaneous",
+   "itemId": 21277,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 320,
+   "mats": "熟化毛皮 1、瑟銀零件 4、純水之球 2、真銀變壓器 2、黃金能量核心 1"
   },
   {
    "name": "真銀棒",
    "item": "真銀棒",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-truesilver-rod",
+   "itemSlug": "truesilver-rod",
+   "itemTab": "trade-goods",
+   "itemId": 11144,
+   "quality": 1,
+   "prof": "鍛造",
+   "skill": 180,
+   "mats": "真銀錠 1、重砂輪 1"
   },
   {
    "name": "真銀變壓器",
    "item": "真銀變壓器",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-truesilver-transformer",
+   "itemSlug": "truesilver-transformer",
+   "itemTab": "trade-goods",
+   "itemId": 18631,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 270,
+   "mats": "真銀錠 2、元素之土 2、元素空氣 1"
   },
   {
    "name": "龜殼胸甲",
    "item": "龜殼胸甲",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-turtle-scale-breastplate",
+   "itemSlug": "turtle-scale-breastplate",
+   "itemTab": "armor",
+   "itemId": 8189,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 205,
+   "mats": "厚皮 6、龜殼 12、粗絲線 1"
   },
   {
    "name": "禮服夾克",
    "item": "禮服夾克",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-tuxedo-jacket",
+   "itemSlug": "tuxedo-jacket",
+   "itemTab": "armor",
+   "itemId": 10036,
+   "quality": 1,
+   "prof": "裁縫",
+   "skill": 155,
+   "mats": "魔紋布卷 5、粗絲線 3"
   },
   {
    "name": "不牢固的扳機",
    "item": "不牢固的扳機",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-unstable-trigger",
+   "itemSlug": "unstable-trigger",
+   "itemTab": "trade-goods",
+   "itemId": 10560,
+   "quality": 1,
+   "prof": "工程學",
+   "skill": 200,
+   "mats": "秘銀錠 1、魔紋布 1、實心炸藥 1"
   },
   {
    "name": "火山胸甲",
    "item": "火山胸甲",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-volcanic-breastplate",
+   "itemSlug": "volcanic-breastplate",
+   "itemTab": "armor",
+   "itemId": 15053,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 280,
+   "mats": "硬甲皮 8、火焰精華 1、大地精華 1、符文線 1"
   },
   {
    "name": "白色強盜面罩",
    "item": "白色強盜面罩",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-white-bandit-mask",
+   "itemSlug": "white-bandit-mask",
+   "itemTab": "armor",
+   "itemId": 10008,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 185,
+   "mats": "魔紋布卷 1、漂白液 1、粗絲線 1"
   },
   {
    "name": "邪惡皮甲護腕",
    "item": "邪惡皮甲護腕",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-wicked-leather-bracers",
+   "itemSlug": "wicked-leather-bracers",
+   "itemTab": "armor",
+   "itemId": 15084,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 260,
+   "mats": "硬甲皮 8、黑色染料 1、符文線 1"
   },
   {
    "name": "邪惡皮甲束褲",
-   "item": "邪惡皮甲束褲",
+   "item": "邪惡皮甲短褲",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-wicked-leather-pants",
+   "itemSlug": "wicked-leather-pants",
+   "itemTab": "armor",
+   "itemId": 15087,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 285,
+   "mats": "硬甲皮 16、熟化毛皮 1、黑色染料 3、符文線 1"
   },
   {
    "name": "秘銀魔劍",
    "item": "秘銀魔劍",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-wicked-mithril-blade",
+   "itemSlug": "wicked-mithril-blade",
+   "itemTab": "weapons",
+   "itemId": 7943,
+   "quality": 2,
+   "prof": "鍛造",
+   "skill": 225,
+   "mats": "秘銀錠 14、真銀錠 4、堅固的砂輪 1、厚皮 2"
   },
   {
    "name": "蠻皮盔帽",
    "item": "蠻皮頭盔",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-wild-leather-helmet",
+   "itemSlug": "wild-leather-helmet",
+   "itemTab": "armor",
+   "itemId": 8214,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 220,
+   "mats": "厚皮 10、野葡萄藤 2、熟化厚毛皮 1"
   },
   {
    "name": "蠻皮護肩",
    "item": "蠻皮護肩",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-wild-leather-shoulders",
+   "itemSlug": "wild-leather-shoulders",
+   "itemTab": "armor",
+   "itemId": 8210,
+   "quality": 2,
+   "prof": "製皮",
+   "skill": 215,
+   "mats": "厚皮 10、野葡萄藤 1、熟化厚毛皮 1"
   },
   {
    "name": "野葡萄藥水",
    "item": "野葡萄藥水",
    "qty": 1,
-   "rep": 225
+   "rep": 225,
+   "quest": "craftsmans-writ-wildvine-potion",
+   "itemSlug": "wildvine-potion",
+   "itemTab": "consumables",
+   "itemId": 9144,
+   "quality": 1,
+   "prof": "鍊金術",
+   "skill": 225,
+   "mats": "野葡萄藤 1、紫蓮花 1、水晶瓶 1"
   },
   {
    "name": "巫紋頭巾",
    "item": "巫紋頭巾",
    "qty": 1,
-   "rep": 300
+   "rep": 300,
+   "quest": "craftsmans-writ-wizardweave-turban",
+   "itemSlug": "wizardweave-turban",
+   "itemTab": "armor",
+   "itemId": 14130,
+   "quality": 2,
+   "prof": "裁縫",
+   "skill": 275,
+   "mats": "符文布卷 6、夢境之塵 4、紅寶石 1、符文線 1"
   }
+ ],
+ "enrichedAt": "2026-12-13T05:32:28.934Z",
+ "enrichStats": {
+  "total": 150,
+  "ok": 144,
+  "questsFound": 150
+ },
+ "enrichMisses": [
+  "戈多克巨魔裝（找不到成品頁）",
+  "巨型瑟銀戰斧（沒有製作資料）",
+  "帝國鎧甲護胸（沒有製作資料）",
+  "輻光頭環（沒有製作資料）",
+  "符文布包（沒有製作資料）",
+  "符文布靴（沒有製作資料）"
  ]
 }
