@@ -357,17 +357,17 @@ local function buildRecipes(pane)
 
   local right = CreateFrame("Frame", nil, pane)
   right:SetPoint("TOPLEFT", SIDE_W + 10, 0); right:SetPoint("BOTTOMRIGHT", 0, 0)
-  local search = EditBox(right, 240, 30); search:SetPoint("TOPLEFT", 8, -4)
+  local sl = Label(right, "small", { 0.66, 0.6, 0.49 }); sl:SetPoint("TOPLEFT", 6, -9); sl:SetText("搜尋")
+  local search = EditBox(right, 240, 30); search:SetPoint("TOPLEFT", 44, -4)
+  search:SetPoint("RIGHT", right, "RIGHT", -30, 0)
   search:SetScript("OnTextChanged", function() UI.Refresh() end)
-  local hint = Label(right, "small", { 0.5, 0.46, 0.38 }); hint:SetPoint("LEFT", search, "RIGHT", 10, 0)
-  hint:SetText("搜尋配方　滑鼠移到配方上看全部工匠")
   pane.search = search
 
   recipeList = List(right, 22, function(row)
-    row.name = Label(row, "small"); row.name:SetPoint("LEFT", 6, 0)
-    row.name:SetPoint("RIGHT", row, "RIGHT", -WHO_W - 6, 0); row.name:SetWordWrap(false)
     row.who = Label(row, "small"); row.who:SetPoint("RIGHT", -4, 0); row.who:SetWidth(WHO_W)
     row.who:SetWordWrap(false)
+    row.name = Label(row, "small"); row.name:SetPoint("LEFT", 6, 0)
+    row.name:SetPoint("RIGHT", row.who, "LEFT", -8, 0); row.name:SetWordWrap(false)
     row.head = Label(row, "small", { 0.91, 0.72, 0.29 }); row.head:SetPoint("LEFT", 2, -2)
     row.head:SetPoint("RIGHT", -4, 0); row.head:SetWordWrap(false)
     row.hl = row:CreateTexture(nil, "HIGHLIGHT"); row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 0.82, 0, 0.10)
@@ -401,6 +401,9 @@ local function buildRecipes(pane)
       row.name:Hide(); row.who:Hide(); row.hl:SetAlpha(0)
     else
       row.head:Hide(); row.name:Show(); row.who:Show(); row.hl:SetAlpha(1)
+      local w = row:GetWidth()
+      if not w or w <= 0 then w = 480 end
+      row.who:SetWidth(math.max(WHO_W, math.floor(w * 0.42)))
       row.name:SetText(e.name)
       row.who:SetText(crafterNames(e, 2))
     end
@@ -511,7 +514,7 @@ local function buildSettings(pane)
 
   -- 底部：狀態一行＋三個按鈕（固定在最下面，不會和文字重疊）
   local foot = Divider(pane, 0)
-  foot:ClearAllPoints(); foot:SetPoint("BOTTOMLEFT", 0, 34); foot:SetPoint("BOTTOMRIGHT", 0, 34)
+  foot:ClearAllPoints(); foot:SetPoint("BOTTOMLEFT", 0, 58); foot:SetPoint("BOTTOMRIGHT", 0, 58)
   local sync = Button(pane, "立即同步", 84, 22); sync:SetPoint("BOTTOMRIGHT", -4, 6)
   sync:SetScript("OnClick", function() ns.Sync.Hello(); ns.Print("已向公會要求同步") end)
   local exp = Button(pane, "匯出名單", 84, 22); exp:SetPoint("RIGHT", sync, "LEFT", -6, 0)
@@ -522,7 +525,7 @@ local function buildSettings(pane)
     for _, line in ipairs(HELP) do ns.Print("  " .. line) end
   end)
   pane.info = Label(pane, "small", { 0.66, 0.6, 0.49 })
-  pane.info:SetPoint("BOTTOMLEFT", 8, 10); pane.info:SetPoint("RIGHT", help, "LEFT", -8, 0)
+  pane.info:SetPoint("BOTTOMLEFT", 8, 38); pane.info:SetPoint("RIGHT", pane, "RIGHT", -8, 0)
   pane.info:SetWordWrap(false)
 end
 
@@ -549,16 +552,39 @@ local function build()
   main:SetMovable(true); main:EnableMouse(true); main:SetClampedToScreen(true)
   main:RegisterForDrag("LeftButton")
   main:SetScript("OnDragStart", main.StartMoving)
-  main:SetScript("OnDragStop", main.StopMovingOrSizing)
+  main:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); UI.SaveLayout() end)
   main:Hide()
   tinsert(UISpecialFrames, "TianBengFrame") -- Esc 可關閉
   local title = main.TitleText or Label(main)
   if not main.TitleText then title:SetPoint("TOP", 0, -5) end
   title:SetText(GOLD .. "天崩助手|r  " .. GRAY .. "天崩開局穿越整頓聯盟|r")
+  -- 底部狀態列：左邊署名，右邊版本
+  local barLine = main:CreateTexture(nil, "ARTWORK"); barLine:SetColorTexture(0.91, 0.72, 0.29, 0.25)
+  barLine:SetPoint("BOTTOMLEFT", 12, 30); barLine:SetPoint("BOTTOMRIGHT", -12, 30); barLine:SetHeight(1)
   local by = Label(main, "small")
-  by:SetPoint("TOPRIGHT", -16, -36)
-  by:SetJustifyH("RIGHT")
-  by:SetText(GRAY .. "由 |r" .. GOLD .. "liuvr|r" .. GRAY .. " 製作 · " .. ns.VERSION .. (ns.IsForever and "（永恆版）" or "") .. "|r")
+  by:SetPoint("BOTTOMLEFT", 16, 11)
+  by:SetText(GRAY .. "由 |r" .. GOLD .. "liuvr|r" .. GRAY .. " 製作|r")
+  local ver = Label(main, "small")
+  ver:SetPoint("BOTTOMRIGHT", -34, 11); ver:SetJustifyH("RIGHT")
+  ver:SetText(GRAY .. "版本 " .. ns.VERSION .. (ns.IsForever and "（永恆版）" or "") .. "|r")
+
+  -- 右下角拖拉改大小
+  main:SetResizable(true)
+  if main.SetResizeBounds then pcall(main.SetResizeBounds, main, 560, 400, 1400, 1000)
+  elseif main.SetMinResize then pcall(main.SetMinResize, main, 560, 400); pcall(main.SetMaxResize, main, 1400, 1000) end
+  local grip = CreateFrame("Button", nil, main)
+  grip:SetSize(16, 16); grip:SetPoint("BOTTOMRIGHT", -6, 6)
+  grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
+  grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
+  grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
+  grip:SetScript("OnMouseDown", function() main:StartSizing("BOTTOMRIGHT") end)
+  grip:SetScript("OnMouseUp", function() main:StopMovingOrSizing(); UI.SaveLayout(); UI.Refresh() end)
+  local pending = false
+  main:SetScript("OnSizeChanged", function()
+    if pending then return end
+    pending = true
+    C_Timer.After(0.15, function() pending = false; UI.Refresh() end)
+  end)
 
   for i, t in ipairs(TABS) do
     local b = Flat(main, t[2], 96, 26, "tab")
@@ -567,12 +593,31 @@ local function build()
     tabs[t[1]] = b
     local pane = CreateFrame("Frame", nil, main)
     pane:SetPoint("TOPLEFT", 12, -64)
-    pane:SetPoint("BOTTOMRIGHT", -12, 10)
+    pane:SetPoint("BOTTOMRIGHT", -12, 36)
     t[3](pane)
     panes[t[1]] = pane
   end
   Divider(main, -55, 12, -12)
+  UI.LoadLayout()
   main:SetScript("OnShow", function() ns.RequestRoster(); UI.Refresh() end)
+end
+
+-- 記住視窗大小與位置
+function UI.SaveLayout()
+  if not main or not ns.db then return end
+  local point, _, rel, x, y = main:GetPoint(1)
+  ns.db.settings.win = { w = math.floor(main:GetWidth() + 0.5), h = math.floor(main:GetHeight() + 0.5),
+    point = point, rel = rel, x = x, y = y }
+end
+
+function UI.LoadLayout()
+  local w = ns.db and ns.db.settings.win
+  if type(w) ~= "table" then return end
+  if w.w and w.h then main:SetSize(math.max(560, math.min(1400, w.w)), math.max(400, math.min(1000, w.h))) end
+  if w.point then
+    main:ClearAllPoints()
+    main:SetPoint(w.point, UIParent, w.rel or w.point, w.x or 0, w.y or 0)
+  end
 end
 
 function UI.Refresh()
