@@ -5,21 +5,65 @@ local ADDON, ns = ...
 local Crates = {}
 ns.Crates = Crates
 
--- 依物品名稱找木箱類型：名稱要有「木箱」，而且包含木箱類型（例如「中級草藥」）
--- 「已封裝的木箱」已經裝好了，不顯示
-function Crates.Find(itemName)
+-- 找木箱類型。名稱要有「木箱」；「已封裝的木箱」已經裝好了，不顯示。
+-- 優先用說明框列出的材料比對（遊戲裡的正式名稱和攻略站的翻譯不一定一樣，例如「珍品」／「奇物」），
+-- 比對不到再用類型名稱。
+local function score(crate, text)
+  local hit = 0
+  for _, fill in ipairs(crate.fills) do
+    local all = true
+    for _, m in ipairs(fill) do
+      if not text:find(m[3], 1, true) then all = false; break end
+    end
+    if all then hit = hit + 1 end
+  end
+  return hit
+end
+
+function Crates.Find(itemName, lines)
   if type(itemName) ~= "string" or not ns.FavorData then return nil end
   if not itemName:find("木箱", 1, true) or itemName:find("已封裝", 1, true) then return nil end
-  local best
+  local best, bestScore = nil, 0
+  if type(lines) == "string" and lines ~= "" then
+    for _, c in ipairs(ns.FavorData.crates) do
+      local sc = score(c, lines)
+      if sc > bestScore then best, bestScore = c, sc end
+    end
+    if best and bestScore >= 2 then return best end
+    best = nil
+  end
   for _, c in ipairs(ns.FavorData.crates) do
     if itemName:find(c.name, 1, true) and (not best or #c.name > #best.name) then best = c end
   end
   return best
 end
 
+-- 讀說明框目前的所有文字（材料清單在這裡）
+local function tooltipText(tt, data)
+  local parts = {}
+  if type(data) == "table" and type(data.lines) == "table" then
+    for _, l in ipairs(data.lines) do
+      if type(l) == "table" and type(l.leftText) == "string" then parts[#parts + 1] = l.leftText end
+    end
+  end
+  if #parts == 0 and tt.GetName and tt.NumLines then
+    local okN, n = pcall(tt.NumLines, tt)
+    local name = tt:GetName()
+    if okN and name then
+      for i = 1, n or 0 do
+        local fs = _G[name .. "TextLeft" .. i]
+        local ok, t = pcall(function() return fs and fs:GetText() end)
+        if ok and type(t) == "string" then parts[#parts + 1] = t end
+      end
+    end
+  end
+  return table.concat(parts, "\n")
+end
+
 -- 直接用類型名稱找（給 /tb crate 用）
 function Crates.FindByType(text)
   if type(text) ~= "string" or text == "" or not ns.FavorData then return nil end
+  text = text:gsub("奇物", "珍品")
   local best
   for _, c in ipairs(ns.FavorData.crates) do
     if (c.name == text) or (c.name:find(text, 1, true) and not best) then best = c end
@@ -103,11 +147,11 @@ function Crates.AddTooltip(tt, crate)
 end
 
 -- ---------- 掛到物品說明框 ----------
-local function onItem(tt)
+local function onItem(tt, data)
   if not tt or not tt.GetItem then return end
   local ok, name = pcall(tt.GetItem, tt)
-  if not ok then return end
-  local crate = Crates.Find(name)
+  if not ok or type(name) ~= "string" or not name:find("木箱", 1, true) then return end
+  local crate = Crates.Find(name, tooltipText(tt, data))
   if crate then
     local ok2, err = pcall(Crates.AddTooltip, tt, crate)
     if not ok2 then ns.Debug("木箱建議出錯：" .. tostring(err)) end
@@ -120,8 +164,8 @@ local function hook()
   if hooked then return end
   if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType
     and Enum.TooltipDataType.Item then
-    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt)
-      if tt == GameTooltip or tt == ItemRefTooltip then onItem(tt) end
+    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, function(tt, data)
+      if tt == GameTooltip or tt == ItemRefTooltip then onItem(tt, data) end
     end)
     hooked = true
   elseif GameTooltip and GameTooltip.HookScript then
