@@ -383,6 +383,32 @@ async function renderFavor(){
 }
 
 
+// ===== 拍賣場分頁：物價查詢、撿便宜 =====
+let ahView = "search", ahQ = "";
+const whLink = (id, name)=>`<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(id)}" data-wh-rename-link="false" target="_blank" rel="noopener">${esc(name)}</a>`;
+async function renderAh(){
+  for (const b of document.querySelectorAll("[data-ahv]")) b.classList.toggle("on", b.dataset.ahv === ahView);
+  if (!ah) { await loadAh(); }
+  if (!ah) { $("#ahBody").innerHTML = '<div class="empty">拍賣場資料暫時讀不到，請稍後再試</div>'; return; }
+  let html = "";
+  if (ahView === "search") {
+    const q = ahQ.trim();
+    const all = Object.entries(ah.p);
+    const rows = (q ? all.filter(([n])=>n.includes(q)).sort((a,b)=>(a[0]===q?-1:b[0]===q?1:0) || b[1][2]-a[1][2]) : all.sort((a,b)=>b[1][2]-a[1][2])).slice(0, 60);
+    html = `<input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，例如：符文布、魔皇草、奧金錠" value="${esc(q)}">
+      <p class="help" style="margin:0 0 8px">${q?`找到 ${all.filter(([n])=>n.includes(q)).length} 樣${rows.length>=60?"，只列前 60 樣":""}`:"還沒輸入：先列出掛最多的 60 樣"}・市價是最便宜 15% 數量的平均，比最低價更能代表行情</p>
+      <div class="fv-box">${rows.map(([n,v])=>`<div class="ah-r"><span class="nm">${whLink(v[3], n)}<span class="sub">最低 ${money(v[0])}・掛 ${v[2].toLocaleString()} 個${v[4]?`・商人收 ${money(v[4])}`:""}</span></span><span class="pr">${money(v[1])}<small>市價</small></span></div>`).join("") || '<div class="empty">拍賣場現在沒有這樣東西，或暴雪資料庫還查不到它的名稱</div>'}</div>`;
+  } else {
+    const list = ah.flip || [];
+    html = `<p class="help" style="margin:0 0 8px">這些東西在拍賣場的一口價<b>比賣給商人還便宜</b>：在遊戲裡買下來，直接賣給任何商人就賺差價。<br>資料每小時更新，別人也看得到，可能已經被買走。</p>
+      <div class="fv-box">${list.map(([n,id,low,sell,units,profit])=>`<div class="ah-r"><span class="nm">${whLink(id, n)}<span class="sub">最低 ${money(low)}・商人收 ${money(sell)}・可撿 ${units.toLocaleString()} 個</span></span><span class="pr up">+${money(profit)}<small>全買總賺</small></span></div>`).join("") || '<div class="empty">現在沒有低於商人收購價的東西，下個小時再來看看</div>'}</div>`;
+  }
+  html += `<p class="help" style="margin-top:10px">${esc(ahNote())}・拍賣場賣東西要付 5% 手續費，賣給商人不用</p>`;
+  $("#ahBody").innerHTML = html;
+  loadWowheadTooltips(); try { if (window.$WowheadPower) window.$WowheadPower.refreshLinks(); } catch(_) {}
+  const qi = $("#ahQ"); if (qi) qi.addEventListener("input", (e)=>{ ahQ = e.target.value; const pos = e.target.selectionStart; renderAh().then(()=>{ const n=$("#ahQ"); if(n){ n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){} } }); });
+}
+
 // ===== 配方說明框（電腦：滑鼠移上去；手機：點一下從下方滑出）=====
 const canHover = (()=>{ try { return matchMedia("(hover: hover) and (pointer: fine)").matches; } catch(e) { return false; } })();
 function writTipHtml(name){
@@ -448,6 +474,7 @@ function renderExtras(){
   else if (currentTab === "orders") loadOrders();
   else if (currentTab === "guides") renderGuides();
   else if (currentTab === "favor") renderFavor();
+  else if (currentTab === "ah") renderAh();
 }
 const nameCell = (m)=>{ const [,color]=cls(m); return `<span class="link" data-open="${esc(m.key)}" style="color:${color}">${esc(m.name)}</span>${!m._isMain?` <span class="meta">（${esc(m.player || m._mainName)} 的小號）</span>`:""}`; };
 
@@ -674,6 +701,7 @@ document.addEventListener("click",(e)=>{
   const fr = e.target.closest("[data-frep]"); if (fr) { favorRep = fr.dataset.frep; renderFavor(); }
   const wp = e.target.closest("[data-wprof]"); if (wp) { writProf = wp.dataset.wprof; renderFavor(); }
   const wr = e.target.closest("[data-wrep]"); if (wr) { writRep = +wr.dataset.wrep; renderFavor(); }
+  const av = e.target.closest("[data-ahv]"); if (av) { ahView = av.dataset.ahv; renderAh(); }
   const ws = e.target.closest("[data-wsort]"); if (ws) { writSort = ws.dataset.wsort; renderFavor(); }
 });
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click",(e)=>{ if(e.target===d) d.close(); });

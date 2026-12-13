@@ -163,6 +163,7 @@ a.btn{text-decoration:none;display:inline-block}
 .wr-r .rp{font-weight:800;white-space:nowrap;text-align:right}.rp175{color:#7cd67f}.rp225{color:#6fb3ff}.rp300{color:#c69bff}
 .wr-who{grid-column:1/3;display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}.wr-who span{font-size:12px;padding:1px 8px;border-radius:999px;background:rgba(76,175,80,.15);color:#9fe0a2}
 .wr-r .rp .wc{display:block;font-size:11.5px;font-weight:600;color:var(--gold)}.fv-fills span small{margin-left:5px;color:var(--muted);font-size:11.5px}.fv-fills span.best{border-color:var(--gold);background:rgba(232,184,74,.1)}.fv-fills span.best small{color:var(--gold)}#tip .tip-mat{display:flex;justify-content:space-between;gap:12px;font-size:13px}#tip .tip-mat .pc{color:#e8c66a;white-space:nowrap}#tip .tip-mat.tot{border-top:1px solid rgba(255,255,255,.12);margin-top:3px;padding-top:3px;font-weight:700}
+.ah-r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 12px;border-top:1px solid var(--line)}.ah-r:first-child{border-top:0}.ah-r .nm{font-weight:600;font-size:14px}.ah-r .nm a{color:inherit;text-decoration:none}.ah-r .sub{display:block;font-size:12px;color:var(--muted);font-weight:400}.ah-r .pr{text-align:right;white-space:nowrap;font-weight:800;color:var(--gold)}.ah-r .pr small{display:block;font-size:11.5px;color:var(--muted);font-weight:500}.ah-r .pr.up{color:#7cd67f}
 .wr-r.has-tip{cursor:help}.wr-r.has-tip:hover{background:rgba(232,184,74,.06)}
 </style>
 </head>
@@ -179,7 +180,7 @@ a.btn{text-decoration:none;display:inline-block}
 <main>
   <section class="kpis" id="kpis"></section>
   <nav class="tabs">
-    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="guides">專業攻略</button><button data-tab="favor">商人貢獻點</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
+    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="guides">專業攻略</button><button data-tab="favor">商人貢獻點</button><button data-tab="ah">拍賣場</button><button data-tab="feed">成就動態</button><button data-tab="ranks">升級排行</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
   </nav>
   <div data-pane="members">
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
@@ -216,6 +217,12 @@ a.btn{text-decoration:none;display:inline-block}
     <div class="panel"><h2>商人貢獻點 <span class="meta">遭攔截的木箱・配方</span></h2>
       <div class="guide-pick"><div class="gp-row" id="favorPick"><button data-fv="crates" class="on">📦 木箱</button><button data-fv="turnin">🤝 交件與聲望</button><button data-fv="recipes">📜 配方</button><button data-fv="writs">📋 工匠令狀</button></div></div>
       <div id="favorBody"><div class="empty">載入中…</div></div>
+    </div>
+  </div>
+  <div data-pane="ah" hidden>
+    <div class="panel"><h2>拍賣場 <span class="meta">台服永恆版・PvP 部落</span></h2>
+      <div class="guide-pick"><div class="gp-row"><button data-ahv="search" class="on">🔍 物價查詢</button><button data-ahv="flip">🪙 撿便宜</button></div></div>
+      <div id="ahBody"><div class="empty">載入中…</div></div>
     </div>
   </div>
   <div data-pane="addons" hidden>
