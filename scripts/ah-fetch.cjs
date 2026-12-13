@@ -87,7 +87,7 @@ function watchNames() {
   const cache = readJson(namesFile, {});
   const now = Date.now(), ttl = NAME_TTL_DAYS * 864e5;
   for (const k of Object.keys(cache)) if (!stats.has(+k) && now - cache[k][1] > KEEP_DAYS * 864e5) delete cache[k];
-  const stale = (id) => !cache[id] || now - cache[id][1] > (cache[id][0] ? ttl : MISS_TTL_DAYS * 864e5);
+  const stale = (id) => !cache[id] || now - cache[id][1] > (cache[id][0] ? ttl : MISS_TTL_DAYS * 864e5) || (cache[id][0] && cache[id].length < 3);
   // 可堆疊材料優先（公會最常查的），再來才是裝備
   const comIds = new Set((c.j.auctions || []).map((x) => x.item && x.item.id));
   const need = [...stats.keys()].filter(stale).sort((x, y) => (comIds.has(y) ? 1 : 0) - (comIds.has(x) ? 1 : 0)).slice(0, MAX_NAME_FETCH);
@@ -95,7 +95,7 @@ function watchNames() {
   for (let i = 0; i < need.length; i += 6) {
     await Promise.all(need.slice(i, i + 6).map(async (id) => {
       const r = await api(`/data/wow/item/${id}`, NS_STATIC, 4);
-      if (r.status === 200 && r.j && r.j.name) { cache[id] = [r.j.name, now]; nameOk++; }
+      if (r.status === 200 && r.j && r.j.name) { cache[id] = [r.j.name, now, r.j.sell_price || 0]; nameOk++; }
       else if (r.status === 404) { cache[id] = [null, now]; nameMiss++; }
       else nameErr++;                                // 暫時錯誤不記，下次再試
     }));
@@ -107,17 +107,28 @@ function watchNames() {
   const p = {};
   for (const [id, s] of stats) {
     const nm = cache[id] && cache[id][0]; if (!nm) continue;
-    if (!p[nm] || p[nm][2] < s[2]) p[nm] = [s[0], s[1], s[2], id];
+    if (!p[nm] || p[nm][2] < s[2]) p[nm] = [s[0], s[1], s[2], id, cache[id][2] || 0];
   }
+
+  // 5) 撿便宜：拍賣場一口價比商人收購價還低的掛單（買下直接賣 NPC 就賺）
+  const flipBy = new Map();
+  for (const [id, arr] of by) {
+    const sell = cache[id] && cache[id][0] && cache[id][2]; if (!sell) continue;
+    let units = 0, profit = 0;
+    for (const [u, q] of arr) if (u < sell) { units += q; profit += (sell - u) * q; }
+    if (profit >= 100) flipBy.set(id, [cache[id][0], id, arr[0][0], sell, units, profit]);
+  }
+  const flip = [...flipBy.values()].sort((x, y) => y[5] - x[5]).slice(0, 80);
   const updatedAt = new Date().toISOString();
   fs.writeFileSync(path.join(OUT, "ah.json"), JSON.stringify({
     source: "Blizzard Entertainment 官方 API・魔獸世界：永恆 台服・PvP 部落拍賣場",
     updatedAt, blizzardLastModified: a.lm || null,
     listings: listings.length, items: stats.size, named: Object.keys(p).length,
-    unit: "銅（1 金 = 10000 銅）", fields: ["最低單價", "市價", "總數量", "物品ID"], p,
+    unit: "銅（1 金 = 10000 銅）", fields: ["最低單價", "市價", "總數量", "物品ID", "商人收購價"], p,
+    flipFields: ["名稱", "物品ID", "最低單價", "商人收購價", "可撿數量", "總利潤"], flip,
   }));
 
-  // 5) 每日走勢（只記公會用得到的物品的市價），最多 30 天
+  // 6) 每日走勢（只記公會用得到的物品的市價），最多 30 天
   const histFile = path.join(OUT, "history.json");
   const hist = readJson(histFile, {});
   const watch = watchNames(), d = today(), day = {};
@@ -127,5 +138,5 @@ function watchNames() {
   for (const k of Object.keys(hist)) if (k < cutoff) delete hist[k];
   fs.writeFileSync(histFile, JSON.stringify(hist));
 
-  console.log(`掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
+  console.log(`撿便宜 ${flip.length} 樣・掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
 })().catch((e) => { console.error(String(e.message || e)); process.exit(1); });
