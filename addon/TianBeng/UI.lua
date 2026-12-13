@@ -122,6 +122,79 @@ local orderList, newPanel
 local ACTION_TEXT = { take = "接單", release = "放棄", done = "完成", cancel = "取消", delete = "刪除" }
 local ACTION_FN = { take = "Take", release = "Release", done = "Done", cancel = "Cancel", delete = "Delete" }
 
+-- ---------- 連結與製作頁面 ----------
+-- 我會不會做這個配方（看自己掃描到的配方）
+function UI.ICanCraft(recipeID)
+  local me = ns.db and ns.db.recipes and ns.db.recipes[ns.Me()]
+  if not me or not recipeID then return false end
+  for _, p in pairs(me.profs or {}) do
+    for _, id in ipairs(p.ids or {}) do if id == recipeID then return true end end
+  end
+  return false
+end
+
+-- 配方的連結：優先用成品的物品連結，查不到就用配方連結
+function UI.RecipeLink(recipeID)
+  local s = ns.Prices and ns.Prices.Schematic(recipeID)
+  if s and s.o then
+    local link
+    if C_Item and C_Item.GetItemInfo then
+      local ok, _, l = pcall(C_Item.GetItemInfo, s.o); if ok then link = l end
+    end
+    if not link and GetItemInfo then
+      local ok, _, l = pcall(GetItemInfo, s.o); if ok then link = l end
+    end
+    if link then return link end
+  end
+  local T = C_TradeSkillUI
+  if T and T.GetRecipeLink then
+    local ok, l = pcall(T.GetRecipeLink, recipeID); if ok and l then return l end
+  end
+  if C_Spell and C_Spell.GetSpellLink then
+    local ok, l = pcall(C_Spell.GetSpellLink, recipeID); if ok and l then return l end
+  end
+  if GetSpellLink then
+    local ok, l = pcall(GetSpellLink, recipeID); if ok and l then return l end
+  end
+  return nil
+end
+
+-- 把連結放進聊天框（沒開就打開）
+function UI.SendLinkToChat(link)
+  if not link then ns.Print("查不到這個物品的連結，等一下再試（遊戲可能還在載入物品資料）。") return false end
+  local done = false
+  if ChatFrameUtil and ChatFrameUtil.InsertLink then
+    local ok, r = pcall(ChatFrameUtil.InsertLink, link); done = ok and r
+  end
+  if not done and ChatEdit_InsertLink then
+    local ok, r = pcall(ChatEdit_InsertLink, link); done = ok and r
+  end
+  if not done then
+    if ChatFrameUtil and ChatFrameUtil.OpenChat then done = pcall(ChatFrameUtil.OpenChat, link)
+    elseif ChatFrame_OpenChat then done = pcall(ChatFrame_OpenChat, link) end
+  end
+  return done
+end
+
+-- 打開專業視窗並跳到這個配方
+function UI.OpenRecipe(recipeID, prof)
+  if not recipeID or recipeID == 0 then
+    ns.Print("這張是手寫的委託，沒有綁定配方，沒辦法直接打開製作頁面。")
+    return
+  end
+  if not UI.ICanCraft(recipeID) then
+    ns.Print("你還不會這個配方（或還沒打開過" .. (prof or "專業") .. "視窗讓插件記下），沒辦法打開製作頁面。")
+    return
+  end
+  local T = C_TradeSkillUI
+  if T and T.OpenRecipe then
+    if C_AddOns and C_AddOns.LoadAddOn then pcall(C_AddOns.LoadAddOn, "Blizzard_Professions") end
+    local ok = pcall(T.OpenRecipe, recipeID)
+    if ok then return end
+  end
+  ns.Print("這個版本的遊戲沒辦法直接跳到配方，請自己打開" .. (prof or "專業") .. "視窗。")
+end
+
 local function buildOrderRow(row)
   row.prof = Label(row, nil, { 0.91, 0.72, 0.29 })
   row.prof:SetPoint("TOPLEFT", 4, -6); row.prof:SetWidth(70)
@@ -143,9 +216,22 @@ local function buildOrderRow(row)
     else
       GameTooltip:AddLine("手寫的委託，沒有綁定配方，無法估算材料", 0.66, 0.6, 0.49, true)
     end
+    if (o.recipe or 0) > 0 and UI.ICanCraft(o.recipe) then
+      GameTooltip:AddLine("點一下：打開製作頁面", 0.5, 0.8, 1)
+    end
+    if (o.recipe or 0) > 0 then GameTooltip:AddLine("Shift＋點：把物品連結貼到聊天框", 0.5, 0.8, 1) end
     GameTooltip:Show()
   end)
   row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  row:SetScript("OnMouseUp", function(self)
+    local o = self.order
+    if not o then return end
+    if IsShiftKeyDown and IsShiftKeyDown() then
+      if (o.recipe or 0) > 0 then UI.SendLinkToChat(UI.RecipeLink(o.recipe)) end
+      return
+    end
+    UI.OpenRecipe(o.recipe, o.prof)
+  end)
   row.btns = {}
   for i = 1, 3 do
     local b = Button(row, "", 46, 20)
@@ -212,6 +298,7 @@ function UI.RecipeTooltip(owner, e, clickHint)
       on and 0.25 or 1, 1, on and 0.25 or 1, 0.66, 0.6, 0.49)
   end
   if clickHint then GameTooltip:AddLine(clickHint, 0.5, 0.8, 1) end
+  GameTooltip:AddLine("Shift＋點：把物品連結貼到聊天框", 0.5, 0.8, 1)
   GameTooltip:Show()
 end
 
@@ -279,7 +366,10 @@ local function buildRecipeRow(row)
   row:SetScript("OnEnter", function(self) UI.RecipeTooltip(self, self.entry, self.hint) end)
   row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   row:SetScript("OnMouseUp", function(self)
-    if self.entry and not self.entry.header and self.onPick then self.onPick(self.entry) end
+    local e = self.entry
+    if not e or e.header then return end
+    if IsShiftKeyDown and IsShiftKeyDown() then UI.SendLinkToChat(UI.RecipeLink(e.id)); return end
+    if self.onPick then self.onPick(e) end
   end)
 end
 
