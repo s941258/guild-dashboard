@@ -1,5 +1,18 @@
 {
   "functions": {
-    "api/line.js": { "maxDuration": 60 }
-  }
+    "api/line.js": {
+      "maxDuration": 60
+    }
+  },
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
+        }
+      ]
+    }
+  ]
 }
