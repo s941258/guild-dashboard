@@ -1,0 +1,21 @@
+name: 令狀試抓
+on:
+  push:
+    branches: [main]
+    paths: [scripts/writs-probe.cjs]
+permissions:
+  contents: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node scripts/writs-probe.cjs
+      - run: |
+          git config user.name "guild-snapshot-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/_probe
+          git commit -m "令狀試抓結果" || exit 0
+          git pull --rebase origin main && git push
