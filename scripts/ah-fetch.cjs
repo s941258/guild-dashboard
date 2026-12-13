@@ -12,7 +12,8 @@ const RULESET = 1;                             // 1 = PvP
 const HOUSE = 113;                             // PvP 部落拍賣場（對照 wowfah 掛單數確認）
 const KEEP_DAYS = 30;                          // 暴雪條款：資料最多保留 30 天
 const NAME_TTL_DAYS = 25;                      // 物品名稱也是暴雪資料，25 天重抓一次
-const MAX_NAME_FETCH = 3000;
+const MAX_NAME_FETCH = 5000;
+const MISS_TTL_DAYS = 3;                        // 查無名稱的物品，3 天後再試
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
@@ -86,15 +87,19 @@ function watchNames() {
   const cache = readJson(namesFile, {});
   const now = Date.now(), ttl = NAME_TTL_DAYS * 864e5;
   for (const k of Object.keys(cache)) if (!stats.has(+k) && now - cache[k][1] > KEEP_DAYS * 864e5) delete cache[k];
-  const need = [...stats.keys()].filter((id) => !cache[id] || now - cache[id][1] > ttl).slice(0, MAX_NAME_FETCH);
-  let nameOk = 0, nameMiss = 0;
-  for (let i = 0; i < need.length; i += 8) {
-    await Promise.all(need.slice(i, i + 8).map(async (id) => {
-      const r = await api(`/data/wow/item/${id}`, NS_STATIC, 2);
+  const stale = (id) => !cache[id] || now - cache[id][1] > (cache[id][0] ? ttl : MISS_TTL_DAYS * 864e5);
+  // 可堆疊材料優先（公會最常查的），再來才是裝備
+  const comIds = new Set((c.j.auctions || []).map((x) => x.item && x.item.id));
+  const need = [...stats.keys()].filter(stale).sort((x, y) => (comIds.has(y) ? 1 : 0) - (comIds.has(x) ? 1 : 0)).slice(0, MAX_NAME_FETCH);
+  let nameOk = 0, nameMiss = 0, nameErr = 0;
+  for (let i = 0; i < need.length; i += 6) {
+    await Promise.all(need.slice(i, i + 6).map(async (id) => {
+      const r = await api(`/data/wow/item/${id}`, NS_STATIC, 4);
       if (r.status === 200 && r.j && r.j.name) { cache[id] = [r.j.name, now]; nameOk++; }
-      else { cache[id] = [null, now]; nameMiss++; }
+      else if (r.status === 404) { cache[id] = [null, now]; nameMiss++; }
+      else nameErr++;                                // 暫時錯誤不記，下次再試
     }));
-    await sleep(120);
+    await sleep(100);
   }
   fs.writeFileSync(namesFile, JSON.stringify(cache));
 
@@ -122,5 +127,5 @@ function watchNames() {
   for (const k of Object.keys(hist)) if (k < cutoff) delete hist[k];
   fs.writeFileSync(histFile, JSON.stringify(hist));
 
-  console.log(`掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
+  console.log(`掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
 })().catch((e) => { console.error(String(e.message || e)); process.exit(1); });
