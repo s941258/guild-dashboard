@@ -17,6 +17,14 @@ end
 
 local function store() return ns.db.recipes end
 
+-- 只算目前還在公會的人（公會名單還沒載入時全部都算，自己一定算）
+local function member(owner)
+  if not next(ns.roster) then return true end
+  return ns.InGuild(owner) or ns.SamePlayer(owner, ns.Me())
+end
+Recipes.IsMember = member
+
+
 -- 存一個專業（owner 的 prof），tu 較新才覆蓋
 function Recipes.Store(owner, prof, r, m, tu, ids)
   local c = store()[owner]
@@ -225,6 +233,7 @@ function Recipes.Search(query, profFilter)
   query = (query or ""):lower()
   local byId = {}
   for owner, c in pairs(store()) do
+    if member(owner) then
     for prof, p in pairs(c.profs) do
       if not profFilter or profFilter == prof then
         for _, id in ipairs(p.ids) do
@@ -239,6 +248,7 @@ function Recipes.Search(query, profFilter)
           if e then table.insert(e.crafters, { owner = owner, r = p.r }) end
         end
       end
+    end
     end
   end
   local out = {}
@@ -258,9 +268,11 @@ end
 function Recipes.Professions()
   local list = {}
   for owner, c in pairs(store()) do
+    if member(owner) then
     for prof, p in pairs(c.profs) do
       list[prof] = list[prof] or {}
       table.insert(list[prof], { owner = owner, r = p.r, m = p.m, n = #p.ids })
+    end
     end
   end
   return list
@@ -279,5 +291,29 @@ ns.Comm.Handle("R", function(sender, f)
 end)
 ns.Comm.Handle("RR", function(sender, f)
   local owner, prof, r, m, tu, ids = decode(f)
-  if owner then Recipes.Store(owner, prof, r, m, tu, ids) end
+  if not owner then return end
+  -- 轉傳的資料：主人不在公會就不收（避免已退會成員的舊資料一直被傳來傳去）
+  if next(ns.roster) and not ns.InGuild(owner) then
+    ns.Debug("拒收轉傳配方：" .. tostring(owner) .. " 不在公會名單上")
+    return
+  end
+  Recipes.Store(owner, prof, r, m, tu, ids)
 end)
+
+-- 清掉已經不在公會的人的配方資料
+-- 公會名單太少（還沒載入完整）時不動，避免誤刪
+function Recipes.Prune()
+  local n = 0
+  for _ in pairs(ns.roster) do n = n + 1 end
+  if n < 3 then return 0 end
+  local removed = 0
+  for owner in pairs(store()) do
+    if not ns.InGuild(owner) and not ns.SamePlayer(owner, ns.Me()) then
+      store()[owner] = nil
+      removed = removed + 1
+      ns.Debug("移除已不在公會的成員配方：" .. tostring(owner))
+    end
+  end
+  return removed
+end
+ns.On("GUILD_ROSTER_UPDATE", function() Recipes.Prune() end)
