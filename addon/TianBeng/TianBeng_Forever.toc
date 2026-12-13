@@ -3,11 +3,13 @@
 ## Notes: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、升級播報、PvP 警報器｜由 liuvr 製作
 ## Notes-zhTW: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、升級播報、PvP 警報器｜由 liuvr 製作
 ## Author: liuvr（天崩開局穿越整頓聯盟）
-## Version: 0.1.9
+## Version: 0.2.0
 ## SavedVariables: TianBengDB
+## OptionalDeps: Auctionator
 ## IconTexture: Interface\Icons\INV_Misc_Book_09
 
 Core.lua
+Prices.lua
 Comm.lua
 Orders.lua
 Recipes.lua

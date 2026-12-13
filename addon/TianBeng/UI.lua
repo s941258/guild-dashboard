@@ -83,6 +83,21 @@ local function buildOrderRow(row)
   row.sub = Label(row, "small", { 0.66, 0.6, 0.49 })
   row.sub:SetPoint("TOPLEFT", 78, -24); row.sub:SetPoint("RIGHT", row, "RIGHT", -150, 0)
   row.sub:SetWordWrap(false)
+  row.hl = row:CreateTexture(nil, "HIGHLIGHT"); row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 0.82, 0, 0.08)
+  row:EnableMouse(true)
+  row:SetScript("OnEnter", function(self)
+    local o = self.order
+    if not o or not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine("【" .. o.prof .. "】" .. o.text .. ns.Orders.QtyText(o), 0.91, 0.72, 0.29)
+    if (o.recipe or 0) > 0 and ns.Prices then
+      ns.Prices.AddTooltip(GameTooltip, o.recipe, o.qty or 1)
+    else
+      GameTooltip:AddLine("手寫的委託，沒有綁定配方，無法估算材料", 0.66, 0.6, 0.49, true)
+    end
+    GameTooltip:Show()
+  end)
+  row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   row.btns = {}
   for i = 1, 3 do
     local b = Button(row, "", 46, 20)
@@ -93,7 +108,13 @@ end
 
 local function updateOrderRow(row, o)
   row.prof:SetText("【" .. o.prof .. "】")
-  row.text:SetText(o.text .. ((o.qty or 1) > 1 and (GOLD .. "  ×" .. o.qty .. "|r") or ""))
+  row.order = o
+  local cost = ""
+  if (o.recipe or 0) > 0 and ns.Prices then
+    local c = ns.Prices.Cost(o.recipe, o.qty or 1)
+    if c and c.mats > 0 then cost = GRAY .. "  材料約 |r" .. ns.Prices.Money(c.mats) .. (c.matsMissing > 0 and (GRAY .. "+|r") or "") end
+  end
+  row.text:SetText(o.text .. ((o.qty or 1) > 1 and (GOLD .. "  ×" .. o.qty .. "|r") or "") .. cost)
   local who = "下單 " .. ns.ClassColor(o.req) .. ns.Short(o.req) .. "|r"
   if o.asg then who = who .. GRAY .. " · 接單 |r" .. ns.ClassColor(o.asg) .. ns.Short(o.asg) .. "|r" end
   if o.tgt and not o.asg then who = who .. GRAY .. " · 指定 " .. ns.Short(o.tgt) .. "|r" end
@@ -165,6 +186,22 @@ local function buildNewPanel(parent)
     tgtBtn:SetText("指定工匠：" .. (c and ns.Short(c.owner) or "不指定"))
   end)
 
+  local costLine = Label(p, "small"); costLine:SetPoint("TOPLEFT", 70, y - 110)
+  costLine:SetPoint("RIGHT", p, "RIGHT", -8, 0); costLine:SetWordWrap(false)
+  local function updateCost()
+    if sel.recipe == 0 or not ns.Prices then costLine:SetText(""); return end
+    local c = ns.Prices.Cost(sel.recipe, getQty())
+    if not c then
+      costLine:SetText(GRAY .. "材料：還沒有這個配方的資料（會做的人打開一次專業視窗就會記下）|r")
+    elseif not ns.Prices.HasAuctionator() then
+      costLine:SetText(GRAY .. "沒有安裝 Auctionator，無法估算價格|r")
+    else
+      local t = ns.Prices.ShortText(c)
+      costLine:SetText(t ~= "" and (t .. (c.age and (GRAY .. "（" .. ns.Prices.AgeText(c.age) .. "的價格）|r") or "")) or (GRAY .. "Auctionator 還沒有這些材料的價格|r"))
+    end
+  end
+  qty:SetScript("OnTextChanged", updateCost)
+
   local send = Button(p, "送出委託", 100, 24); send:SetPoint("BOTTOMLEFT", 66, 8)
   local cancel = Button(p, "返回", 80, 24); cancel:SetPoint("LEFT", send, "RIGHT", 8, 0)
 
@@ -172,17 +209,19 @@ local function buildNewPanel(parent)
     sel.recipe, sel.crafters, sel.ti = 0, {}, 0
     search:SetText(""); prof:SetText(""); text:SetText(""); qty:SetText("1")
     tgtBtn:SetText("指定工匠：不指定")
+    updateCost()
   end
   function UI.SelectRecipe(e)
     sel.recipe, sel.crafters, sel.ti = e.id, e.crafters, 0
     prof:SetText(e.prof); text:SetText(e.name)
     tgtBtn:SetText("指定工匠：不指定（點此切換）")
+    updateCost()
   end
   search:SetScript("OnTextChanged", function(self)
     results:SetData(ns.Recipes.Search(self:GetText()))
   end)
   text:SetScript("OnTextChanged", function(self, user)
-    if user then sel.recipe = 0 end -- 手動改內容就不再綁定配方
+    if user then sel.recipe = 0; updateCost() end -- 手動改內容就不再綁定配方
   end)
   send:SetScript("OnClick", function()
     local c = sel.crafters[sel.ti]
@@ -282,6 +321,15 @@ local function buildRecipes(pane)
       if not e or not GameTooltip then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:AddLine("【" .. e.prof .. "】" .. e.name, 0.91, 0.72, 0.29)
+      if ns.Prices then
+        local c = ns.Prices.Cost(e.id, 1)
+        if c and c.value then
+          GameTooltip:AddDoubleLine("成品市價", ns.Prices.Money(c.value), 0.66, 0.6, 0.49, 1, 1, 1)
+        end
+        if c and c.mats > 0 then
+          GameTooltip:AddDoubleLine("材料約", ns.Prices.Money(c.mats) .. (c.matsMissing > 0 and "+" or ""), 0.66, 0.6, 0.49, 1, 1, 1)
+        end
+      end
       for _, c in ipairs(e.crafters) do
         local on = ns.IsOnline(c.owner)
         GameTooltip:AddDoubleLine(ns.Short(c.owner), (on and "在線 · " or "") .. "技能 " .. tostring(c.r),

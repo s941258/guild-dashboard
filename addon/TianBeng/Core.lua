@@ -1,6 +1,6 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.1.9"
+ns.VERSION = "0.2.0"
 ns.PREFIX = "TianBeng"
 ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 
@@ -332,6 +332,8 @@ SlashCmdList.TIANBENG = function(msg)
   elseif msg == "scan" then
     if ns.Recipes then ns.Recipes.ScanSkills(true); ns.Recipes.Scan() end
     ns.Print("已重新讀取專業")
+  elseif msg:match("^price") or msg:match("^價格") then
+    if ns.Prices then ns.Prices.Command(msg:gsub("^price%s*", ""):gsub("^價格%s*", "")) end
   elseif msg == "version" or msg == "v" then
     ns.Print("版本 " .. ns.VERSION .. (ns.IsForever and "（永恆版）" or "") .. "　由 liuvr 製作")
   else

@@ -102,6 +102,12 @@ function Recipes.Scan()
     end
   end
   table.sort(ids)
+  -- 順便記下每個配方的材料與成品（給委託單算成本用）
+  if ns.Prices then
+    local got = 0
+    for _, id in ipairs(ids) do if ns.Prices.Capture(id) then got = got + 1 end end
+    ns.Debug(("記下 %d/%d 個配方的材料"):format(got, #ids))
+  end
   local me, prof = ns.Me(), info.professionName
   local old = store()[me] and store()[me].profs[prof]
   local changed = not old or old.r ~= info.skillLevel or old.m ~= info.maxSkillLevel or #old.ids ~= #ids
