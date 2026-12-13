@@ -1,0 +1,100 @@
+# 給 Claude 的專案說明：天崩開局穿越整頓聯盟
+
+這個專案包含公會的三樣東西，都由會長 Louis（署名 liuvr）和 Claude 一起維護：
+
+1. **公會網站**（儀表板）：https://guild-dashboard-pearl.vercel.app/
+2. **遊戲內插件「天崩助手」**（TianBeng）：`addon/TianBeng/`
+3. **LINE 機器人「天崩小幫手」**：`api/line.js`、`lib/`（2026/12 暫時移出公會群組）
+
+遊戲是 **魔獸世界：永恆（WoW Forever）台服**，公會在**部落、PvP 規則**伺服器。
+
+## 溝通方式
+
+- 一律用**繁體中文**回覆，用語照台灣玩家習慣（「UI」指的就是插件 AddOns）。
+- Louis 會自己進遊戲測試，用截圖回報；改完要說清楚「要怎麼測」。
+- 不用 Word 檔，結果直接寫在對話裡。
+
+## 原則（一定要遵守）
+
+- **暴雪官方 API 的規定**：標註資料來源；**所有暴雪資料最多保留 30 天**；只公開彙整後的數字。
+- **管理原則**：插件和網站都**不越權**、**資訊透明**（管理動作要留紀錄）、**由人手動確認**，不做自動踢人或自動升降階。
+- **網站不公開**：只給公會成員用，已擋搜尋引擎（`vercel.json` 的 noindex 標頭和頁面標籤），目前不做登入。
+- **不做「公會產業鏈」**這類牽涉分帳的功能。
+- **委託單只在遊戲內下**：網站／LINE 那套委託單先不發展。
+- 網站頁尾和插件都掛名「由 liuvr 製作」。
+- 金鑰只放在 GitHub Secrets 和 Vercel 環境變數，**不能寫進程式碼**。
+
+## 公會網站
+
+- `index.html` + `app.js`：整個儀表板（單頁），分頁有成員、專業名冊、動態、排行、指南、插件推薦、商人貢獻點、拍賣場等。
+- `members.json`：成員名單（MetaForge 角色頁網址，備註寫誰是誰的小號）。新增成員時，Louis 會貼角色網址給 Claude。
+- `api/`（Vercel 伺服器函式）
+  - `member.js`：角色資料。即時資料用暴雪官方 API，天賦、成就、每日成長紀錄用 MetaForge（保留長期曲線）。
+  - `bitem.js`：暴雪官方物品搜尋與說明框；`item.js`：wowf.io 物品屬性。
+  - `line.js`、`orders.js`：LINE 機器人與它的委託單。
+- `lib/`：暴雪 API（`bnet.js`）、LINE 機器人 AI（`ai.js`、`forever-kb.js`、`slang.js`）、Redis（`store.js`）。
+- `scripts/` + `.github/workflows/`（GitHub Actions 自動執行）
+  - `snapshot.cjs`（每天）：成員快照 → `data/history.json`、`data/roster.json`。
+  - `ah-fetch.cjs`（每小時）：部落拍賣場價格、黑水灣套利、配方中文對照 → 存在 **`ah-data` 分支**（`ah.json`、`history.json`、`names.json`、`recipes.json`），保留 30 天。
+  - `favor-enrich.cjs`、`writs-enrich.cjs`（每週）：商人貢獻點與工匠令狀資料 → `data/favor.json`、`data/writs.json`。
+  - `addon-favor.cjs`：把 `data/favor.json` 的木箱資料轉成插件用的 `addon/TianBeng/FavorData.lua`（見下方）。
+- 推到 `main` 後，Vercel 會自動部署，大約一分鐘生效。
+
+## 天崩助手（插件）
+
+### 檔案
+
+| 檔案 | 用途 |
+|---|---|
+| `Core.lua` | 共用函式、存檔（`TianBengDB`）、`/tb` 指令 |
+| `Prices.lua` | 讀 **Auctionator** 的價格、記下配方的材料與成品、算成本 |
+| `FavorData.lua` | 遭攔截的木箱資料（**自動產生，不要手改**） |
+| `Crates.lua` | 木箱裝箱建議（說明框比價、`/tb crate`） |
+| `Comm.lua` | 公會插件頻道收發 |
+| `Orders.lua` | 委託單（含數量，舊版相容） |
+| `Recipes.lua` | 專業名冊（打開專業視窗時掃描） |
+| `Sync.lua` | 上線同步 |
+| `Announce.lua` | 升級、配方播報 |
+| `Alarm.lua` | PvP 警報器（含練習模式） |
+| `UI.lua` | 主視窗（委託單、專業名冊、設定） |
+
+### 永恆版的限制（踩過的坑）
+
+- 插件**不能連網**。網站的資料只能打包進插件 zip，或在遊戲裡讀其他插件（例如 Auctionator）的資料。
+- **拍賣場價格不打包進插件**（價格天天變，大家不會天天更新插件），一律讀成員自己的 Auctionator 掃描結果；沒裝就不顯示價格。
+- 只有**變動很慢的資料**才打包進插件（木箱裝法、未來的配方名單、小號對照）。
+- 新版遊戲**不准插件自動發聊天訊息**，也**不准讀戰鬥紀錄**。自動訊息改走插件頻道，要發到公會頻道必須是玩家親手按按鈕或打指令（`/tb post`）。
+- **一個 Lua 檔最多 200 個區域變數**。曾經因為超過上限，整個檔案載入失敗（HealBot 修改版的教訓）。新增函式前留意檔案大小；接近上限就改用 table 欄位或全域名稱。
+- 呼叫遊戲或其他插件的介面一律用 `pcall` 包起來，永恆版不一定有那個函式。
+
+### 發布新版本
+
+1. 改 `Core.lua` 的 `ns.VERSION`，以及兩個 `.toc` 的 `## Version`。
+2. `addon/README.md` 補上版本紀錄。
+3. 打包：`rm -f downloads/TianBeng-*.zip && (cd addon && zip -qr ../downloads/TianBeng-X.Y.Z.zip TianBeng)`
+4. `index.html` 裡的下載連結和「TianBeng · X.Y.Z · 由 liuvr 製作」一起改。
+5. 推到 `main`，再把 zip 傳給 Louis 測試。插件卡片目前標示「測試中」。
+
+### 更新木箱資料
+
+`data/favor.json` 的木箱有變動時：
+
+```bash
+git fetch --depth=1 origin ah-data && git show FETCH_HEAD:names.json > /tmp/names.json
+node scripts/addon-favor.cjs /tmp/names.json
+```
+
+對不到物品編號的材料（拍賣場沒出現過），加進腳本裡的 `MANUAL`。
+
+### 測試
+
+沒有遊戲可以跑，所以用 Python 的 `lupa`（Lua）建一個模擬環境：假的 `CreateFrame`、`C_TradeSkillUI`、`Auctionator` 等，載入 `.toc` 列出的全部檔案，再模擬點按鈕、下單、滑鼠移到物品上。測試程式不放在專案裡，每次在工作環境重建。要測到：
+
+- 全部檔案都能載入（也就是編譯得過）
+- 其他插件不存在或出錯時，天崩助手不會跟著壞掉
+- 舊版插件的成員收到新格式資料時，不會出問題
+
+## 其他
+
+- **HealBot 修改版**（預設用最高等級法術、`/hb maxrank` 開關）不在這個專案裡，是另外打包給公會內部用的，不公開散布。
+- 網站的「插件」分頁推薦了其他插件（Questie、Auctionator、TSM、WowHandbook 等）。成員反映過「跟 NPC 對話會自動接任務」，八成是 WowHandbook 的自動任務功能（Questie 的自動接任務是關著的）。
