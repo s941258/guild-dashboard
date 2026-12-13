@@ -1,15 +1,15 @@
 {
- "wowcalc": {
+ "hrefs": [
+  "#quests",
+  "#questions",
+  "/zh-TW/forever/guides/class-quests"
+ ],
+ "mf_quests_q": {
   "status": 200,
-  "len": 374657
+  "len": 115729
  },
- "wowcalcIds": [],
- "wowf_3389": {
+ "mf_quest_one": {
   "status": 200,
-  "len": 138288
- },
- "mf_item": {
-  "status": 200,
-  "len": 21025
+  "len": 27318
  }
 }
