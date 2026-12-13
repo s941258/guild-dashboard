@@ -1,7 +1,9 @@
-// 從 MetaForge 抓單一角色資料，解析後回傳精簡 JSON。
+// 單一角色資料：暴雪官方 API（等級、裝備、專業、已學配方、上線時間）＋ MetaForge（天賦、成就、聲望等）。
+// 兩邊都抓，官方資料優先；MetaForge 抓不到時只用官方資料，官方抓不到時退回 MetaForge。
 // 只允許 members.json 裡登記過的網址，避免被當成任意代理伺服器。
 const members = require("../members.json");
 const { wowParse } = require("../lib/extract.js");
+const { bnet, charPath } = require("../lib/bnet.js");
 
 const HOST = "metaforge.app";
 const CACHE_SECONDS = 1800; // Vercel CDN 快取 30 分鐘
@@ -16,8 +18,55 @@ function norm(u) {
     return "";
   }
 }
-
 const allowed = new Set(members.map((m) => norm(m.url)).filter(Boolean));
+
+const QUALITY = { POOR: 0, COMMON: 1, UNCOMMON: 2, RARE: 3, EPIC: 4, LEGENDARY: 5, ARTIFACT: 6, HEIRLOOM: 7 };
+// 專業用 id 對照，跟網站其他地方的中文名稱一致
+const PROF = { 164: "鍛造", 165: "製皮", 171: "鍊金術", 197: "裁縫", 202: "工程學", 333: "附魔", 182: "草藥學", 186: "採礦", 393: "剝皮", 185: "烹飪", 129: "急救", 356: "釣魚" };
+const CLASS_EN = { 1: "Warrior", 2: "Paladin", 3: "Hunter", 4: "Rogue", 5: "Priest", 7: "Shaman", 8: "Mage", 9: "Warlock", 11: "Druid" };
+
+async function fromMetaForge(page) {
+  const r = await fetch(encodeURI(page + "/__data.json"), {
+    headers: { accept: "application/json", "user-agent": "guild-dashboard/1.0 (small guild roster, cached 30 min)" },
+  });
+  if (!r.ok) throw new Error("MetaForge 回應 HTTP " + r.status);
+  const parsed = wowParse(await r.text());
+  if (!parsed.members || !parsed.members.length) throw new Error("MetaForge 資料裡找不到角色");
+  return { m: parsed.members[0], partial: !!parsed.repaired };
+}
+
+async function fromBlizzard(slug) {
+  const p = await bnet(charPath(slug));
+  if (!p) return null;
+  const [eq, pr] = await Promise.all([bnet(charPath(slug) + "/equipment").catch(() => null), bnet(charPath(slug) + "/professions").catch(() => null)]);
+  const gear = eq && eq.equipped_items ? eq.equipped_items.map((x) => ({
+    slot: x.slot && x.slot.type, id: x.item && x.item.id, name: x.name,
+    quality: x.quality ? QUALITY[x.quality.type] ?? 1 : 1, itemLevel: x.level && x.level.value,
+    enchants: (x.enchantments || []).map((e) => e.display_string).filter(Boolean), lines: [],
+  })) : null;
+  const profs = [];
+  const recipes = {};
+  for (const [list, secondary] of [[pr && pr.primaries, false], [pr && pr.secondaries, true]]) {
+    for (const x of list || []) {
+      const id = x.profession && x.profession.id; const name = PROF[id] || (x.profession && x.profession.name); if (!name) continue;
+      const tiers = x.tiers || []; const t = tiers.reduce((a, b) => ((b.skill_points || 0) > (a.skill_points || 0) ? b : a), tiers[0] || {});
+      const skill = t.skill_points ?? x.skill_points, max = t.max_skill_points ?? x.max_skill_points;
+      profs.push({ name, skill, max, secondary });
+      const known = tiers.flatMap((tt) => (tt.known_recipes || []).map((k) => k.name)).filter(Boolean);
+      if (known.length) recipes[name] = known;
+    }
+  }
+  const ilv = gear ? gear.filter((g) => g.slot !== "SHIRT" && g.slot !== "TABARD" && g.itemLevel) : [];
+  return {
+    name: p.name, realm: p.surname, level: p.level,
+    classId: p.character_class && p.character_class.id, className: CLASS_EN[p.character_class && p.character_class.id] || (p.character_class && p.character_class.name),
+    raceId: p.race && p.race.id, raceName: p.race && p.race.name,
+    faction: p.faction && String(p.faction.type || "").toLowerCase(), ruleset: p.ruleset && p.ruleset.name,
+    guild: p.guild && p.guild.name, lastLogin: p.last_login_timestamp,
+    gear, itemLevel: ilv.length ? Math.round((ilv.reduce((a, g) => a + g.itemLevel, 0) / ilv.length) * 10) / 10 : undefined,
+    professions: pr ? profs : null, recipes: pr ? recipes : null,
+  };
+}
 
 module.exports = async (req, res) => {
   const page = norm(req.query.u || "");
@@ -25,17 +74,28 @@ module.exports = async (req, res) => {
     res.setHeader("Cache-Control", "no-store");
     return res.status(404).json({ ok: false, error: "這個網址不在 members.json 名單裡" });
   }
-  try {
-    const r = await fetch(encodeURI(page + "/__data.json"), {
-      headers: { accept: "application/json", "user-agent": "guild-dashboard/1.0 (small guild roster, cached 30 min)" },
-    });
-    if (!r.ok) throw new Error("MetaForge 回應 HTTP " + r.status);
-    const parsed = wowParse(await r.text());
-    if (!parsed.members || !parsed.members.length) throw new Error("資料裡找不到角色");
-    res.setHeader("Cache-Control", `public, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=600`);
-    return res.status(200).json({ ok: true, fetchedAt: Date.now(), partial: !!parsed.repaired, member: parsed.members[0] });
-  } catch (e) {
+  const slug = page.split("/").pop();
+  const [mf, bz] = await Promise.allSettled([fromMetaForge(page), fromBlizzard(slug)]);
+  const off = bz.status === "fulfilled" ? bz.value : null;
+  let m = mf.status === "fulfilled" ? mf.value.m : null;
+  if (!m && !off) {
     res.setHeader("Cache-Control", "public, s-maxage=60");
-    return res.status(502).json({ ok: false, error: String((e && e.message) || e) });
+    const why = [mf.reason && mf.reason.message, bz.reason && bz.reason.message, bz.status === "fulfilled" && !off ? "暴雪查不到這個角色" : ""].filter(Boolean).join("；");
+    return res.status(502).json({ ok: false, error: why || "讀不到資料" });
   }
+  if (!m) m = { key: "tw/" + slug, region: "tw", slug, updatedAt: Date.now(), importedAt: Date.now() };
+  if (off) {
+    for (const k of ["name", "realm", "level", "classId", "className", "raceId", "raceName", "faction", "ruleset", "guild", "lastLogin", "itemLevel"]) if (off[k] != null) m[k] = off[k];
+    if (off.professions) m.professions = off.professions;
+    if (off.recipes) m.recipes = off.recipes;
+    // 裝備：同一件物品保留 MetaForge 的屬性說明；換了裝備就用官方的（屬性由網站另外讀取）
+    if (off.gear) {
+      const old = new Map((m.gear || []).map((g) => [g.slot + ":" + g.id, g]));
+      m.gear = off.gear.map((g) => { const o = old.get(g.slot + ":" + g.id); return o ? Object.assign({}, o, { itemLevel: g.itemLevel ?? o.itemLevel }) : g; });
+    }
+    m.updatedAt = Date.now();
+  }
+  m.sources = { blizzard: !!off, metaforge: mf.status === "fulfilled" };
+  res.setHeader("Cache-Control", `public, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=600`);
+  return res.status(200).json({ ok: true, fetchedAt: Date.now(), partial: mf.status === "fulfilled" ? mf.value.partial : true, member: m });
 };

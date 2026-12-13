@@ -344,8 +344,13 @@ async function renderFavor(){
     const PROF_ORDER = ["鍛造","裁縫","製皮","鍊金術","工程學","附魔","烹飪","急救"];
     const profs = ["全部", ...PROF_ORDER.filter((p)=>all.some((w)=>w.prof===p)), ...(all.some((w)=>!w.prof)?["其他"]:[])];
     // 公會裡誰做得出來：同專業、技能 ≥ 成品需要的技能
-    const crafters = (w)=>{ if (!w.prof || w.skill==null) return []; const out=[]; const seen=new Set();
-      for (const m of members) for (const pr of m.professions||[]) if (pr.name===w.prof && pr.skill>=Math.min(w.skill,300) && !seen.has(m.key)) { seen.add(m.key); out.push(m.name); } return out; };
+    // 有暴雪官方「已學配方」就用它判斷；沒有才用技能點數推估
+    const crafters = (w)=>{ if (!w.prof) return []; const item = writItem(w); const out=[]; const seen=new Set();
+      for (const m of members) { if (seen.has(m.key)) continue; const known = m.recipes && m.recipes[w.prof];
+        if (known) { if (known.includes(item)) { seen.add(m.key); out.push(m.name); } continue; }
+        if (w.skill==null) continue;
+        for (const pr of m.professions||[]) if (pr.name===w.prof && pr.skill>=Math.min(w.skill,300)) { seen.add(m.key); out.push(m.name); break; } }
+      return out; };
     const q = favorQ.trim();
     const rows = all.filter((w)=>(writProf==="全部" || (writProf==="其他" ? !w.prof : w.prof===writProf)) && (!writRep || w.rep===writRep) && (!q || w.name.includes(q) || (w.item||"").includes(q) || (w.mats||"").includes(q)))
       .sort((a,b)=>{ if (writSort==="cost") { const ca = writCost(a).best, cb = writCost(b).best; const ra = ca==null?Infinity:ca/a.rep, rb = cb==null?Infinity:cb/b.rep; if (ra!==rb) return ra-rb; }
@@ -357,7 +362,7 @@ async function renderFavor(){
       <div class="fv-filter">${[[0,"全部聲望"],[175,"+175"],[225,"+225"],[300,"+300"]].map(([v,l])=>`<button data-wrep="${v}" class="${v===writRep?"on":""}">${l}</button>`).join("")}</div>
       ${ah?`<div class="fv-filter">${[["prof","依專業排"],["cost","💰 依花費排（每點聲望）"]].map(([v,l])=>`<button data-wsort="${v}" class="${v===writSort?"on":""}">${l}</button>`).join("")}</div>`:""}
       <input class="fv-search" id="fvQ" placeholder="🔍 搜尋令狀、成品或材料" value="${esc(favorQ)}">
-      <p class="help" style="margin:0 0 8px">共 ${rows.length} 張・技能是大約值（製作變黃的點數）・📍 是公會裡技能已到這個點數的人${writs.enrichedAt?"":"・專業和材料資料整理中"}</p>
+      <p class="help" style="margin:0 0 8px">共 ${rows.length} 張・技能是大約值（製作變黃的點數）・📍 是公會裡會做的人（依暴雪官方已學配方）${writs.enrichedAt?"":"・專業和材料資料整理中"}</p>
       <div class="fv-box">${rows.map((w)=>{ const who = crafters(w); const tip = w.mats||w.prof;
         return `<div class="wr-r${tip?" has-tip":""}" data-wtip="${esc(w.name)}"><span class="nm">${esc(w.name)}${tip?' <span class="ti">ⓘ</span>':""}<span class="sub">交 ${esc(writItem(w))} ×${w.qty||1}${w.prof?`・${esc(w.prof)}${w.skill?" 約 "+Math.min(w.skill,300):""}`:""}</span></span><span class="rp rp${w.rep}">+${w.rep}${(()=>{ const c = ah && writCost(w); return c && c.best!=null ? `<small class="wc">≈ ${money(c.best)}</small>` : ""; })()}</span>${who.length?`<div class="wr-who">${who.slice(0,6).map((n)=>`<span>📍 ${esc(n)}</span>`).join("")}${who.length>6?`<span>+${who.length-6}</span>`:""}</div>`:""}</div>`; }).join("") || '<div class="empty">沒有符合的令狀</div>'}</div>`;
     if (ah) html += `<p class="help" style="margin-top:8px">💰 花費是交一次令狀的拍賣場價（買成品和自己做取便宜的）。商人有賣的材料（例如線、染料）可能更便宜。<br>${esc(ahNote())}</p>`;
@@ -432,6 +437,7 @@ function tipHtml(key){
     ${r.effect?`<div class="tip-e">${esc(r.effect)}</div>`:""}
     ${r.mats?`<div class="tip-h">材料</div><div class="tip-mats">${ah?matsHtml(r.mats):esc(r.mats)}</div>`:'<div class="tip-h">效果和材料整理中</div>'}
     ${ah&&r.creates&&ahPrice(r.creates.name)!=null?`<div class="tip-mat"><span>成品在拍賣場</span><span class="pc">≈ ${money(ahPrice(r.creates.name))}</span></div>`:""}
+    ${(()=>{ const who = members.filter((m)=>m.recipes && (m.recipes[prof]||[]).includes(r.zh)).map((m)=>m.name); return who.length?`<div class="tip-h">公會裡已學會</div><div class="tip-who">${who.map((n)=>"📍 "+esc(n)).join("　")}</div>`:""; })()}
     ${r.note?`<div class="tip-n">⚠️ ${esc(r.note)}</div>`:""}
     ${r.mats&&/\*/.test(r.mats)?`<div class="tip-n">* Forever 新材料，中文名暫譯</div>`:""}
     ${r.slug?`<div class="tip-n">資料：MetaForge${ah?"・"+esc(ahNote()):""}</div>`:""}`;
