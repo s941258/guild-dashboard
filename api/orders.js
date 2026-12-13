@@ -12,6 +12,7 @@ module.exports = async (req, res) => {
     }));
     return res.status(200).json({ ok: true, configured: true, orders });
   } catch (e) {
-    return res.status(502).json({ ok: false, error: String((e && e.message) || e) });
+    console.error("orders failed:", e && e.message);
+    return res.status(502).json({ ok: false, error: "暫時讀不到委託單" });
   }
 };
