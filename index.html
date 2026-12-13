@@ -169,6 +169,9 @@ details.rec{border-top:1px solid var(--line);padding:2px 0}details.rec summary{d
 .rec-g{font-size:12px;color:var(--muted);margin:6px 2px 3px}.rec-c{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 4px}.rec-c span{font-size:12.5px;padding:2px 9px;border-radius:999px;background:var(--panel2);border:1px solid var(--line)}
 .q0{color:#9d9d9d}.q1{color:#e8e2d5}.q2{color:#1eff00}.q3{color:#4a9eff}.q4{color:#c470ff}.q5{color:#ff8000}
 .who-r{border-top:1px solid var(--line);padding:8px 2px}.who-h{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:14px}.who-c{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}.who-c span{cursor:pointer;font-size:12.5px;padding:1px 9px;border-radius:999px;background:rgba(76,175,80,.15);color:#9fe0a2}.who-c small{color:var(--muted);margin-left:2px}
+.it-link,[data-item]{cursor:pointer}.it-link{text-decoration:underline dotted rgba(232,184,74,.5);text-underline-offset:3px}.ah-r[data-item]:hover{background:rgba(232,184,74,.05)}
+.it-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.it-grid div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.it-grid b{display:block;color:var(--gold);font-size:16px}.it-grid span{font-size:12px;color:var(--muted)}
+.it-uses{margin:4px 0 0;padding-left:18px;font-size:13.5px;line-height:1.7}
 .wr-r.has-tip{cursor:help}.wr-r.has-tip:hover{background:rgba(232,184,74,.06)}
 </style>
 </head>
@@ -302,6 +305,7 @@ details.rec{border-top:1px solid var(--line);padding:2px 0}details.rec summary{d
 </footer>
 
 <dialog id="dlgDetail"><div id="detail"></div></dialog>
+<dialog id="dlgItem" style="width:min(560px,96vw)"><div id="itemBody"></div></dialog>
 <div class="toast" id="toast"></div>
 <script src="/app.js"></script>
 </body>

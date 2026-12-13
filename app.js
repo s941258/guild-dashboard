@@ -352,7 +352,7 @@ async function renderFavor(){
       const rows = list.filter((c)=>!q || c.name.includes(q) || c.fills.some((x)=>x.includes(q)));
       if (!rows.length) continue; n += rows.length;
       html += `<div class="fv-cat">${esc(cat)}</div>` + rows.map((c)=>{ const costs = c.fills.map((x)=>matsCost(x)); const ok = costs.filter((v)=>v!=null); const min = ok.length ? Math.min(...ok) : null;
-        return `<div class="fv-crate"><span class="lv">需要 ${c.level} 級</span><b>遭攔截的木箱：${esc(c.name)}</b><div class="fv-fills">${c.fills.map((x,i)=>`<span class="${q&&x.includes(q)?"hit":""}${min!=null&&costs[i]===min&&ok.length>1?" best":""}">${min!=null&&costs[i]===min&&ok.length>1?"💰 ":""}${esc(x)}${costs[i]!=null?`<small>≈ ${money(costs[i])}</small>`:""}</span>`).join("")}</div></div>`; }).join("");
+        return `<div class="fv-crate"><span class="lv">需要 ${c.level} 級</span><b>遭攔截的木箱：${esc(c.name)}</b><div class="fv-fills">${c.fills.map((x,i)=>`<span${itemAttr(x.replace(/\s+\d+$/,""))} class="${q&&x.includes(q)?"hit":""}${min!=null&&costs[i]===min&&ok.length>1?" best":""}">${min!=null&&costs[i]===min&&ok.length>1?"💰 ":""}${esc(x)}${costs[i]!=null?`<small>≈ ${money(costs[i])}</small>`:""}</span>`).join("")}</div></div>`; }).join("");
     }
     if (!n) html += '<div class="empty">沒有木箱收這個材料</div>';
     html += `<p class="help" style="margin-top:10px">每個木箱只要從清單裡選<b>一組</b>裝滿就好。標好類型的木箱可以在拍賣場買，挑最便宜的裝。${ah?"<br>💰 是現在拍賣場最便宜的裝法。":""}</p>${ah?`<p class="help">${esc(ahNote())}</p>`:""}`;
@@ -428,25 +428,86 @@ async function renderAh(){
     const rows = (q ? all.filter(([n])=>n.includes(q)).sort((a,b)=>(a[0]===q?-1:b[0]===q?1:0) || b[1][2]-a[1][2]) : all.sort((a,b)=>b[1][2]-a[1][2])).slice(0, 60);
     html = `<input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，例如：符文布、魔皇草、奧金錠" value="${esc(q)}">
       <p class="help" style="margin:0 0 8px">${q?`找到 ${all.filter(([n])=>n.includes(q)).length} 樣${rows.length>=60?"，只列前 60 樣":""}`:"還沒輸入：先列出掛最多的 60 樣"}・市價是最便宜 15% 數量的平均，比最低價更能代表行情</p>
-      <div class="fv-box">${rows.map(([n,v])=>`<div class="ah-r"><span class="nm">${whLink(v[3], n)}<span class="sub">最低 ${money(v[0])}・掛 ${v[2].toLocaleString()} 個${v[4]?`・商人收 ${money(v[4])}`:""}</span></span><span class="pr">${money(v[1])}<small>市價</small></span></div>`).join("") || '<div class="empty">拍賣場現在沒有這樣東西，或暴雪資料庫還查不到它的名稱</div>'}</div>`;
+      <div class="fv-box">${rows.map(([n,v])=>`<div class="ah-r"${itemAttr(n, v[3])}><span class="nm"><span class="it-link">${esc(n)}</span><span class="sub">最低 ${money(v[0])}・掛 ${v[2].toLocaleString()} 個${v[4]?`・商人收 ${money(v[4])}`:""}</span></span><span class="pr">${money(v[1])}<small>市價</small></span></div>`).join("") || '<div class="empty">拍賣場現在沒有這樣東西，或暴雪資料庫還查不到它的名稱</div>'}</div>`;
   } else if (ahView === "arb") {
     const list = (arbDir === "to" ? ah.arbToBW : ah.arbFromBW) || [];
     const fee = ah.arbFee || { faction: 0.05, blackwater: 0.15 };
     const [buyAt, sellAt, sellFee] = arbDir === "to" ? ["部落", "黑水灣", fee.blackwater] : ["黑水灣", "部落", fee.faction];
     html = `<div class="fv-filter">${[["to","部落買 → 黑水灣賣"],["from","黑水灣買 → 部落賣"]].map(([v,l])=>`<button data-arb="${v}" class="${v===arbDir?"on":""}">${l}</button>`).join("")}</div>
       <p class="help" style="margin:0 0 8px">在<b>${buyAt}</b>拍賣場用最低價買進，到<b>${sellAt}</b>拍賣場用對面現在的最低價掛出，利潤已扣掉${sellAt}的 ${Math.round(sellFee*100)}% 成交手續費。<br>可做數量不超過對面現在掛的總數，避免一次灌爆行情；對面開價比這邊貴 4 倍以上的多半賣不掉，已排除。掛單保證金另計，賣不掉會損失一點保證金。</p>
-      <div class="fv-box">${list.map(([n,id,buy,sell,units,profit,depth])=>`<div class="ah-r"><span class="nm">${whLink(id, n)}<span class="sub">${buyAt}買 ${money(buy)} → ${sellAt}賣 ${money(sell)}・可做 ${units.toLocaleString()} 個・對面掛 ${depth.toLocaleString()} 個${depth<5?"・⚠️ 對面量少，價格可能不準":""}</span></span><span class="pr up">+${money(profit)}<small>全做總賺</small></span></div>`).join("") || (ah.arbToBW ? '<div class="empty">現在沒有划算的價差，下個小時再來看看</div>' : '<div class="empty">套利資料下次整點更新後就會出現</div>')}</div>
+      <div class="fv-box">${list.map(([n,id,buy,sell,units,profit,depth])=>`<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(n, id)}>${esc(n)}</span><span class="sub">${buyAt}買 ${money(buy)} → ${sellAt}賣 ${money(sell)}・可做 ${units.toLocaleString()} 個・對面掛 ${depth.toLocaleString()} 個${depth<5?"・⚠️ 對面量少，價格可能不準":""}</span></span><span class="pr up">+${money(profit)}<small>全做總賺</small></span></div>`).join("") || (ah.arbToBW ? '<div class="empty">現在沒有划算的價差，下個小時再來看看</div>' : '<div class="empty">套利資料下次整點更新後就會出現</div>')}</div>
       <p class="help" style="margin-top:8px">黑水灣是中立拍賣場，部落和聯盟都能用；手續費依經典版規則估算（陣營 5%、中立 15%），實際以遊戲內為準。</p>`;
   } else {
     const list = ah.flip || [];
     html = `<p class="help" style="margin:0 0 8px">這些東西在拍賣場的一口價<b>比賣給商人還便宜</b>：在遊戲裡買下來，直接賣給任何商人就賺差價。<br>資料每小時更新，別人也看得到，可能已經被買走。</p>
-      <div class="fv-box">${list.map(([n,id,low,sell,units,profit])=>`<div class="ah-r"><span class="nm">${whLink(id, n)}<span class="sub">最低 ${money(low)}・商人收 ${money(sell)}・可撿 ${units.toLocaleString()} 個</span></span><span class="pr up">+${money(profit)}<small>全買總賺</small></span></div>`).join("") || '<div class="empty">現在沒有低於商人收購價的東西，下個小時再來看看</div>'}</div>`;
+      <div class="fv-box">${list.map(([n,id,low,sell,units,profit])=>`<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(n, id)}>${esc(n)}</span><span class="sub">最低 ${money(low)}・商人收 ${money(sell)}・可撿 ${units.toLocaleString()} 個</span></span><span class="pr up">+${money(profit)}<small>全買總賺</small></span></div>`).join("") || '<div class="empty">現在沒有低於商人收購價的東西，下個小時再來看看</div>'}</div>`;
   }
   html += `<p class="help" style="margin-top:10px">${esc(ahNote())}・拍賣場賣東西要付 5% 手續費，賣給商人不用</p>`;
   $("#ahBody").innerHTML = html;
   loadWowheadTooltips(); try { if (window.$WowheadPower) window.$WowheadPower.refreshLinks(); } catch(_) {}
   bindSearch("#ahQ", (v)=>{ ahQ = v; }, renderAh);
 }
+
+// ===== 物品頁：點物品名稱，一次看拍賣場價格、走勢、公會裡誰會做、哪裡用得到 =====
+const HIST_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/history.json";
+let ahHist = null, histTried = false;
+async function loadHist(){ if (histTried) return ahHist; histTried = true;
+  try { const r = await fetch(HIST_URL, {cache:"no-cache"}); if (r.ok) ahHist = await r.json(); } catch(e) {} return ahHist; }
+const itemAttr = (name, id)=>` data-item="${esc(name)}"${id?` data-iid2="${esc(id)}"`:""}`;
+function itemUses(name){
+  const out = [];
+  const matsHas = (str)=>parseMats(str).some((m)=>m.name.replace(/\*$/,"")===name);
+  for (const w of (writs && writs.writs) || []) {
+    if (writItem(w) === name) out.push(`📋 交「工匠令狀：${esc(w.name)}」×${w.qty||1}，+${w.rep} 聲望`);
+    else if (matsHas(w.mats)) out.push(`📋 做令狀成品「${esc(writItem(w))}」的材料`);
+  }
+  if (favor) {
+    for (const list of Object.values(favor.crates||{})) for (const c of list) for (const fl of c.fills) if (matsHas(fl)) out.push(`📦 裝「遭攔截的木箱：${esc(c.name)}」（${esc(fl)}）`);
+    for (const [prof, list] of Object.entries(favor.recipes||{})) for (const r of list) if (matsHas(r.mats)) out.push(`📜 ${esc(prof)}配方「${esc(r.zh)}」的材料`);
+  }
+  return out;
+}
+function priceChart(points){
+  if (points.length < 2) return '<p class="help" style="margin:4px 0 0">走勢要累積兩天以上的價格才會出現。</p>';
+  const big = Math.max(...points.map((x)=>x.p)) >= 10000, div = big ? 10000 : 100, unit = big ? "金" : "銀";
+  const pts = points.map((x)=>({d: x.d, p: Math.round(x.p/div*100)/100}));
+  return lineChart(pts, "p", `近 30 天每日市價（${unit}）`, "#e8b84a");
+}
+async function showItem(name, id){
+  const dlg = $("#dlgItem"), box = $("#itemBody");
+  await Promise.all([loadAh(), loadRec(), loadHist(),
+    favor ? null : fetch("data/favor.json").then((r)=>r.json()).then((j)=>{ favor = favor || j; }).catch(()=>{}),
+    writs ? null : fetch("data/writs.json").then((r)=>r.json()).then((j)=>{ writs = writs || j; }).catch(()=>{})]);
+  const p = ah && ah.p[name];
+  id = id || (p && p[3]) || null;
+  // 公會裡誰會做：配方對照表裡成品是這個物品（或配方名稱相同）的人
+  const who = [];
+  for (const m of members) for (const [prof, list] of Object.entries(m.recipes||{})) for (const k of list) {
+    const r = recInfo(k);
+    if ((id && r.item === +id) || r.zh === name) { if (!who.some((x)=>x.m.key===m.key)) who.push({m, prof}); break; }
+  }
+  const q = (()=>{ for (const v of Object.values(recMap||{})) if (v && (v[1] === +id || v[0] === name)) return v[2]; return 1; })();
+  const hist = ahHist ? Object.entries(ahHist).sort((a,b)=>a[0].localeCompare(b[0])).filter(([,d])=>d[name]!=null).map(([d,v])=>({d, p: v[name]})) : [];
+  const uses = itemUses(name);
+  box.innerHTML = `<div class="dlg-head"><div><div class="name q${q}" style="font-size:18px">${esc(name)}</div>
+      <div class="meta">${id?`物品 ID ${esc(id)}・<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(id)}" target="_blank" rel="noopener">在 Wowhead 看完整資料 ↗</a>`:"拍賣場上沒有掛單"}</div></div>
+      <button class="x" data-close>✕</button></div>
+    <div class="dlg-body">
+      <h3>拍賣場 <span class="meta">PvP 部落</span></h3>
+      ${p ? `<div class="it-grid"><div><b>${money(p[1])}</b><span>市價</span></div><div><b>${money(p[0])}</b><span>最低價</span></div><div><b>${p[2].toLocaleString()}</b><span>掛單數量</span></div><div><b>${p[4]?money(p[4]):"—"}</b><span>商人收購</span></div></div>` : '<p class="help">現在拍賣場沒有人賣。</p>'}
+      ${ah && p ? priceChart(hist) : ""}
+      <h3>公會裡誰會做</h3>
+      ${who.length ? `<div class="who-c">${who.map(({m,prof})=>`<span data-open="${esc(m.key)}">${esc(m.name)}<small>（${esc(prof)}）</small></span>`).join("")}</div>` : '<p class="help">公會裡還沒有人學會，或這不是做得出來的東西。</p>'}
+      <h3>哪裡用得到</h3>
+      ${uses.length ? `<ul class="it-uses">${uses.slice(0,12).map((u)=>`<li>${u}</li>`).join("")}</ul>${uses.length>12?`<p class="help">還有 ${uses.length-12} 處</p>`:""}` : '<p class="help">商人貢獻點的令狀、木箱、配方都用不到它。</p>'}
+      <p class="help" style="margin-top:14px">${esc(ahNote())}</p>
+    </div>`;
+  if (!dlg.open) dlg.showModal();
+}
+document.addEventListener("click", (e)=>{
+  const it = e.target.closest("[data-item]"); if (!it || e.target.closest("a[href]")) return;
+  e.preventDefault(); showItem(it.dataset.item, it.dataset.iid2);
+});
 
 // ===== 配方說明框（電腦：滑鼠移上去；手機：點一下從下方滑出）=====
 const canHover = (()=>{ try { return matchMedia("(hover: hover) and (pointer: fine)").matches; } catch(e) { return false; } })();
@@ -556,7 +617,7 @@ function recipesHtml(m){
     for (const r of list) (groups[r.group] = groups[r.group] || []).push(r);
     const order = Object.keys(groups).sort((a,b)=>(a==="其他")-(b==="其他") || groups[b].length-groups[a].length);
     return `<details class="rec"><summary><span>${title}</span><span class="meta">${list.length} 個</span></summary>
-      ${order.map((g)=>`<div class="rec-g">${esc(g)}</div><div class="rec-c">${groups[g].sort((a,b)=>(a.zh||a.en).localeCompare(b.zh||b.en,"zh-Hant")).map((r)=>`<span class="q${r.q}">${recLabel(r)}</span>`).join("")}</div>`).join("")}</details>`;
+      ${order.map((g)=>`<div class="rec-g">${esc(g)}</div><div class="rec-c">${groups[g].sort((a,b)=>(a.zh||a.en).localeCompare(b.zh||b.en,"zh-Hant")).map((r)=>`<span class="q${r.q}"${r.zh?itemAttr(r.zh, r.item):""}>${recLabel(r)}</span>`).join("")}</div>`).join("")}</details>`;
   };
   const prim = Object.keys(m.recipes).filter((n)=>!isSec(n));
   const sec = Object.keys(m.recipes).filter((n)=>isSec(n));
@@ -578,7 +639,7 @@ function whoHtml(){
   const hit = [...idx.values()].filter((r)=>(r.zh||"").toLowerCase().includes(q) || (r.en||"").toLowerCase().includes(q))
     .sort((a,b)=>((b.zh||b.en).toLowerCase()===q)-((a.zh||a.en).toLowerCase()===q) || b.who.length-a.who.length);
   html += `<p class="help" style="margin:0 0 6px">找到 ${hit.length} 樣${hit.length>40?"，只列前 40 樣":""}</p>`;
-  html += hit.slice(0,40).map((r)=>`<div class="who-r"><div class="who-h"><span class="q${r.q}">${recLabel(r)}</span><span class="meta">${esc(r.prof)}</span></div>
+  html += hit.slice(0,40).map((r)=>`<div class="who-r"><div class="who-h"><span class="q${r.q} it-link"${r.zh?itemAttr(r.zh, r.item):""}>${recLabel(r)}</span><span class="meta">${esc(r.prof)}</span></div>
     <div class="who-c">${r.who.map((m)=>`<span data-open="${esc(m.key)}">${esc(m.name)}${!m._isMain?`<small>（${esc(m.player||m._mainName||"")} 的小號）</small>`:""}</span>`).join("")}</div></div>`).join("") || '<div class="empty">公會裡還沒有人會做，或是名稱打法不一樣（中英文都可以搜）</div>';
   return html + `</div>`;
 }
