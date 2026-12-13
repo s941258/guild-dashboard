@@ -49,11 +49,15 @@
   },
   {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/紫璃玫瑰-輔助",
-    "note": ""
+    "note": "",
+    "player": "紫璃玫瑰",
+    "main": true
   },
   {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/北境-戰鐵瑞",
-    "note": ""
+    "note": "",
+    "player": "北境",
+    "main": true
   },
   {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/三刀流-刮鬍刀",
@@ -95,7 +99,8 @@
   },
   {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/浪浪小野貓-北境",
-    "note": ""
+    "note": "",
+    "player": "北境"
   },
   {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/熊熊跟你說聲-骸",
@@ -122,6 +127,7 @@
       "level": 7,
       "classId": 8,
       "className": "法師"
-    }
+    },
+    "player": "紫璃玫瑰"
   }
 ]
