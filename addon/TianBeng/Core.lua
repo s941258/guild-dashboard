@@ -7,6 +7,7 @@ ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PRO
 local DEFAULTS = {
   orders = {},        -- [id] = 委託單
   recipes = {},       -- [角色全名] = { profs = { [專業] = { r, m, tu, ids = {spellID,...} } } }
+  prices = {},        -- [物品] = { p = 單價, d = 掃描日, by = 誰掃的 }（公會分享的拍賣價格，30 天後清掉）
   settings = {
     announceLevel = true,   -- 公會頻道播報升級
     everyLevel = false,     -- false = 只播整 10 級
@@ -16,6 +17,7 @@ local DEFAULTS = {
     officerRank = 1,        -- 階級編號小於等於此值視為幹部（0 = 會長）
     alarmSend = true,       -- 被聯盟攻擊／擊殺時在公會頻道發警報
     alarmRecv = true,       -- 同地圖的成員發警報時，播放音效並顯示畫面提醒
+    sharePrices = true,     -- 用 Auctionator 掃描完，自動把價格分享給公會
     minimap = { angle = 200, hide = false },
   },
 }

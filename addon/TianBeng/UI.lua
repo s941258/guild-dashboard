@@ -399,8 +399,8 @@ local function buildNewPanel(parent)
     local c = ns.Prices.Cost(sel.recipe, getQty())
     if not c then
       costLine:SetText(GRAY .. "材料：還沒有這個配方的資料（會做的人打開一次專業視窗就會記下）|r")
-    elseif not ns.Prices.HasAuctionator() then
-      costLine:SetText(GRAY .. "沒有安裝 Auctionator，無法估算價格|r")
+    elseif not ns.Prices.HasAny() then
+      costLine:SetText(GRAY .. "還沒有價格：裝 Auctionator 去拍賣場掃描，或等公會成員分享|r")
     else
       local ct = ns.Prices.ShortText(c)
       costLine:SetText(ct ~= "" and (ct .. (c.age and (GRAY .. "（" .. ns.Prices.AgeText(c.age) .. "的價格）|r") or "")) or (GRAY .. "Auctionator 還沒有這些材料的價格|r"))
@@ -555,6 +555,7 @@ local SETTING_GROUPS = {
     { "notifyOrders", "有人下我會做的委託時，在聊天框提示" },
     { "orderSound", "提示時播放音效" },
     { "announceRecipe", "學會新配方時通知公會" },
+    { "sharePrices", "用 Auctionator 掃描完，自動把價格分享給公會" },
   } },
   { "升級播報", {
     { "announceLevel", "升級時通知公會（可再手動發到公會頻道）" },
@@ -575,7 +576,8 @@ local HELP = {
   "/tb post　把我的最後一則警報發到公會頻道",
   "/tb go　導航到最後一則警報",
   "/tb crate 木箱類型　查木箱最省錢的裝法",
-  "/tb price　檢查 Auctionator；後面 Shift+點物品可查價格",
+  "/tb price　看價格狀態；後面 Shift+點物品可查價格",
+  "/tb price share　手動把自己掃描的價格分享給公會",
   "/tb export　匯出公會名單",
   "/tb status　診斷",
 }

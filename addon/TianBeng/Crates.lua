@@ -139,10 +139,10 @@ function Crates.AddTooltip(tt, crate)
     local mark = (o == cheapest) and "|cffffd700★|r " or "   "
     tt:AddDoubleLine(mark .. matText(o), right, 1, 1, 1, 1, 1, 1)
   end
-  if not (ns.Prices and ns.Prices.HasAuctionator()) then
-    tt:AddLine("沒有安裝 Auctionator，無法比價", 0.66, 0.6, 0.49, true)
+  if not (ns.Prices and ns.Prices.HasAny()) then
+    tt:AddLine("還沒有價格：裝 Auctionator 去拍賣場掃描，或等公會成員分享", 0.66, 0.6, 0.49, true)
   else
-    tt:AddLine("★ 最省錢的裝法｜價格來自你的 Auctionator 掃描，只算還缺的材料", 0.5, 0.5, 0.5, true)
+    tt:AddLine("★ 最省錢的裝法｜只算還缺的材料｜價格來自 Auctionator 掃描", 0.5, 0.5, 0.5, true)
   end
 end
 
