@@ -18,6 +18,54 @@ local function Button(parent, text, w, h)
   return b
 end
 
+-- 平面按鈕：分頁、篩選、專業選單共用。選中時金字＋底線（或左側金條＋淡金底），沒選中是灰字。
+-- style = "tab"（底線）或 "item"（左側金條，右邊可放數字）
+local function Flat(parent, text, w, h, style)
+  local b = CreateFrame("Button", nil, parent)
+  b:SetSize(w or 80, h or 24)
+  b.style = style or "tab"
+  local fs = b:CreateFontString(nil, "OVERLAY", b.style == "item" and "GameFontHighlightSmall" or "GameFontHighlight")
+  fs:SetPoint("LEFT", b.style == "item" and 10 or 0, 0)
+  fs:SetPoint("RIGHT", b.style == "item" and -30 or 0, 0)
+  fs:SetJustifyH(b.style == "item" and "LEFT" or "CENTER")
+  fs:SetWordWrap(false)
+  b.label = fs
+  if b.style == "item" then
+    b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    b.count:SetPoint("RIGHT", -8, 0); b.count:SetJustifyH("RIGHT")
+    b.bg = b:CreateTexture(nil, "BACKGROUND"); b.bg:SetAllPoints(); b.bg:SetColorTexture(0.91, 0.72, 0.29, 0.16)
+    b.bar = b:CreateTexture(nil, "ARTWORK"); b.bar:SetColorTexture(0.91, 0.72, 0.29, 1)
+    b.bar:SetPoint("TOPLEFT", 0, 0); b.bar:SetPoint("BOTTOMLEFT", 0, 0); b.bar:SetWidth(3)
+  else
+    b.bar = b:CreateTexture(nil, "ARTWORK"); b.bar:SetColorTexture(0.91, 0.72, 0.29, 1)
+    b.bar:SetPoint("BOTTOMLEFT", 6, 0); b.bar:SetPoint("BOTTOMRIGHT", -6, 0); b.bar:SetHeight(2)
+  end
+  local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.08)
+  function b:SetLabel(t, n)
+    self.label:SetText(t)
+    if self.style == "item" then self.count:SetText(n and tostring(n) or "") end
+  end
+  function b:SetSelected(on)
+    self.selected = on and true or false
+    if on then self.label:SetTextColor(0.91, 0.72, 0.29) else self.label:SetTextColor(0.66, 0.6, 0.49) end
+    if self.style == "item" then
+      if on then self.count:SetTextColor(0.91, 0.72, 0.29) else self.count:SetTextColor(0.5, 0.46, 0.38) end
+    end
+    self.bar:SetShown(on)
+    if self.style == "item" then self.bg:SetShown(on) end
+  end
+  b:SetLabel(text or "")
+  b:SetSelected(false)
+  return b
+end
+
+local function Divider(parent, y, x1, x2)
+  local t = parent:CreateTexture(nil, "ARTWORK")
+  t:SetColorTexture(0.91, 0.72, 0.29, 0.25)
+  t:SetPoint("TOPLEFT", x1 or 0, y); t:SetPoint("TOPRIGHT", x2 or 0, y); t:SetHeight(1)
+  return t
+end
+
 local function Label(parent, size, color)
   local fs = parent:CreateFontString(nil, "OVERLAY", size == "small" and "GameFontHighlightSmall" or "GameFontHighlight")
   fs:SetJustifyH("LEFT")
@@ -245,8 +293,8 @@ local function buildOrders(pane)
   local x = 4
   pane.fbtn = {}
   for _, f in ipairs(filters) do
-    local b = Button(pane, f[2], 64, 22)
-    b:SetPoint("TOPLEFT", x, -4); x = x + 68
+    local b = Flat(pane, f[2], 64, 24, "tab")
+    b:SetPoint("TOPLEFT", x, -2); x = x + 68
     b:SetScript("OnClick", function() ordersFilter = f[1]; UI.Refresh() end)
     pane.fbtn[f[1]] = b
   end
@@ -267,7 +315,7 @@ local function refreshOrders(pane)
   local showList = not newPanel:IsShown()
   orderList.scroll:SetShown(showList)
   pane.add:SetShown(showList)
-  for k, b in pairs(pane.fbtn) do b:SetShown(showList); b:SetEnabled(k ~= ordersFilter) end
+  for k, b in pairs(pane.fbtn) do b:SetShown(showList); b:SetSelected(k == ordersFilter) end
   if not showList then pane.empty:SetText(""); return end
   local items = ns.Orders.List(ordersFilter)
   orderList:SetData(items)
@@ -275,16 +323,17 @@ local function refreshOrders(pane)
 end
 
 -- ---------- 專業名冊分頁 ----------
--- 左邊：專業選單（全部／各專業與人數）；右邊：搜尋、該專業摘要、配方清單
+-- 左邊：專業選單；右邊：搜尋＋配方清單。選「全部」時按專業分段，每段一行標題。
 local recipeList
 local recipeProf = nil -- nil = 全部
-local SIDE_W = 150
+local SIDE_W = 124
+local WHO_W = 170
 
 local function crafterNames(e, max)
   local names = {}
   for i, c in ipairs(e.crafters) do
     if max and i > max then
-      names[#names + 1] = GRAY .. "等 " .. #e.crafters .. " 人|r"
+      names[#names + 1] = GRAY .. "+" .. (#e.crafters - max) .. "|r"
       break
     end
     names[#names + 1] = (ns.IsOnline(c.owner) and GREEN or "|cffffffff") .. ns.Short(c.owner) .. "|r"
@@ -292,33 +341,40 @@ local function crafterNames(e, max)
   return table.concat(names, "、")
 end
 
+local function profInfo(prof, list)
+  local top = list[1]
+  for _, c in ipairs(list) do if c.r > top.r then top = c end end
+  return ("%s · %d 人 · 最高 %s %d"):format(prof, #list, ns.Short(top.owner), top.r)
+end
+
 local function buildRecipes(pane)
-  -- 左側專業選單
   local side = CreateFrame("Frame", nil, pane)
   side:SetPoint("TOPLEFT", 0, 0); side:SetPoint("BOTTOMLEFT", 0, 0); side:SetWidth(SIDE_W)
   local bg = side:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.25)
+  local line = side:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(0.91, 0.72, 0.29, 0.25)
+  line:SetPoint("TOPRIGHT", 0, 0); line:SetPoint("BOTTOMRIGHT", 0, 0); line:SetWidth(1)
   pane.side, pane.profBtns = side, {}
 
-  -- 右側
   local right = CreateFrame("Frame", nil, pane)
-  right:SetPoint("TOPLEFT", SIDE_W + 8, 0); right:SetPoint("BOTTOMRIGHT", 0, 0)
-  local l = Label(right, "small"); l:SetPoint("TOPLEFT", 4, -8); l:SetText("搜尋")
-  local search = EditBox(right, 200, 30); search:SetPoint("TOPLEFT", 44, -4)
+  right:SetPoint("TOPLEFT", SIDE_W + 10, 0); right:SetPoint("BOTTOMRIGHT", 0, 0)
+  local search = EditBox(right, 240, 30); search:SetPoint("TOPLEFT", 8, -4)
   search:SetScript("OnTextChanged", function() UI.Refresh() end)
+  local hint = Label(right, "small", { 0.5, 0.46, 0.38 }); hint:SetPoint("LEFT", search, "RIGHT", 10, 0)
+  hint:SetText("搜尋配方　滑鼠移到配方上看全部工匠")
   pane.search = search
-  pane.summary = Label(right, "small", { 0.66, 0.6, 0.49 })
-  pane.summary:SetPoint("TOPLEFT", 4, -34); pane.summary:SetPoint("RIGHT", right, "RIGHT", -4, 0)
-  pane.summary:SetWordWrap(false)
 
-  recipeList = List(right, 24, function(row)
-    row.name = Label(row); row.name:SetPoint("LEFT", 4, 0); row.name:SetWidth(190); row.name:SetWordWrap(false)
-    row.who = Label(row, "small"); row.who:SetPoint("LEFT", 200, 0); row.who:SetPoint("RIGHT", -4, 0)
+  recipeList = List(right, 22, function(row)
+    row.name = Label(row, "small"); row.name:SetPoint("LEFT", 6, 0)
+    row.name:SetPoint("RIGHT", row, "RIGHT", -WHO_W - 6, 0); row.name:SetWordWrap(false)
+    row.who = Label(row, "small"); row.who:SetPoint("RIGHT", -4, 0); row.who:SetWidth(WHO_W)
     row.who:SetWordWrap(false)
+    row.head = Label(row, "small", { 0.91, 0.72, 0.29 }); row.head:SetPoint("LEFT", 2, -2)
+    row.head:SetPoint("RIGHT", -4, 0); row.head:SetWordWrap(false)
     row.hl = row:CreateTexture(nil, "HIGHLIGHT"); row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 0.82, 0, 0.10)
     row:EnableMouse(true)
     row:SetScript("OnEnter", function(self)
       local e = self.entry
-      if not e or not GameTooltip then return end
+      if not e or e.header or not GameTooltip then return end
       GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
       GameTooltip:AddLine("【" .. e.prof .. "】" .. e.name, 0.91, 0.72, 0.29)
       if ns.Prices then
@@ -340,10 +396,16 @@ local function buildRecipes(pane)
     row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   end, function(row, e)
     row.entry = e
-    row.name:SetText((recipeProf and "" or (GOLD .. "【" .. e.prof .. "】|r")) .. e.name)
-    row.who:SetText(crafterNames(e, 3))
+    if e.header then
+      row.head:SetText(e.header); row.head:Show()
+      row.name:Hide(); row.who:Hide(); row.hl:SetAlpha(0)
+    else
+      row.head:Hide(); row.name:Show(); row.who:Show(); row.hl:SetAlpha(1)
+      row.name:SetText(e.name)
+      row.who:SetText(crafterNames(e, 2))
+    end
   end)
-  recipeList.scroll:SetPoint("TOPLEFT", 4, -56)
+  recipeList.scroll:SetPoint("TOPLEFT", 4, -32)
   recipeList.scroll:SetPoint("BOTTOMRIGHT", -26, 4)
   pane.empty = Label(right); pane.empty:SetPoint("TOP", 0, -110); pane.empty:SetJustifyH("CENTER")
 end
@@ -351,10 +413,8 @@ end
 local function profButton(pane, i)
   local b = pane.profBtns[i]
   if not b then
-    b = Button(pane.side, "", SIDE_W - 8, 22)
-    b:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 25)
-    local fs = b:GetFontString()
-    if fs then fs:SetJustifyH("LEFT"); fs:ClearAllPoints(); fs:SetPoint("LEFT", 8, 0); fs:SetPoint("RIGHT", -6, 0) end
+    b = Flat(pane.side, "", SIDE_W - 2, 24, "item")
+    b:SetPoint("TOPLEFT", 0, -4 - (i - 1) * 25)
     pane.profBtns[i] = b
   end
   return b
@@ -367,68 +427,103 @@ local function refreshRecipes(pane)
   table.sort(names)
   if recipeProf and not profs[recipeProf] then recipeProf = nil end
 
-  -- 專業選單
-  local entries = { { nil, "全部" } }
-  for _, prof in ipairs(names) do entries[#entries + 1] = { prof, prof .. "  " .. GRAY .. #profs[prof] .. " 人|r" } end
+  local entries = { { nil, "全部", #names } }
+  for _, prof in ipairs(names) do entries[#entries + 1] = { prof, prof, #profs[prof] } end
   for i, en in ipairs(entries) do
     local b = profButton(pane, i)
-    b:SetText(en[2]); b:Show()
-    b:SetEnabled(en[1] ~= recipeProf)
+    b:SetLabel(en[2], en[3]); b:Show()
+    b:SetSelected(en[1] == recipeProf)
     b:SetScript("OnClick", function() recipeProf = en[1]; UI.Refresh() end)
   end
   for i = #entries + 1, #pane.profBtns do pane.profBtns[i]:Hide() end
 
-  -- 摘要（只顯示目前選的專業，或總數）
-  if recipeProf then
-    local list = profs[recipeProf]
-    table.sort(list, function(a, b) return a.r > b.r end)
-    local top = list[1]
-    pane.summary:SetText(("%s%s|r · %d 人 · 最高 %s %d"):format(GOLD, recipeProf, #list, ns.Short(top.owner), top.r))
-  else
-    pane.summary:SetText(#names > 0 and ("共 %d 種專業 · 滑鼠移到配方上可看全部工匠與技能"):format(#names) or "")
+  local found = ns.Recipes.Search(pane.search:GetText(), recipeProf)
+  -- 按專業分段：每個專業前面插一行標題（只選一個專業時也有標題，當摘要用）
+  local items, last = {}, nil
+  for _, e in ipairs(found) do
+    if e.prof ~= last then
+      last = e.prof
+      items[#items + 1] = { header = profs[e.prof] and profInfo(e.prof, profs[e.prof]) or e.prof }
+    end
+    items[#items + 1] = e
   end
-
-  local items = ns.Recipes.Search(pane.search:GetText(), recipeProf)
   recipeList:SetData(items)
-  pane.empty:SetText(#items == 0 and (GRAY .. "還沒有配方資料。\n大家裝好插件後，打開各自的專業視窗一次就會自動加入。|r") or "")
+  pane.empty:SetText(#found == 0 and (GRAY .. "還沒有配方資料。\n大家裝好插件後，打開各自的專業視窗一次就會自動加入。|r") or "")
 end
 
 -- ---------- 設定分頁 ----------
-local function buildSettings(pane)
-  local opts = {
-    { "announceLevel", "升級時通知公會（有裝插件的成員看得到，可再手動發到公會頻道）" },
-    { "everyLevel", "每一級都播報（關閉時只播整 10 級）" },
-    { "announceRecipe", "學會新配方時通知公會" },
+local SETTING_GROUPS = {
+  { "委託與專業", {
     { "notifyOrders", "有人下我會做的委託時，在聊天框提示" },
     { "orderSound", "提示時播放音效" },
+    { "announceRecipe", "學會新配方時通知公會" },
+  } },
+  { "升級播報", {
+    { "announceLevel", "升級時通知公會（可再手動發到公會頻道）" },
+    { "everyLevel", "每一級都播報（關閉時只播整 10 級）" },
+  } },
+  { "PvP 警報", {
     { "alarmSend", "被聯盟攻擊／擊殺時發出警報（含座標與敵人）" },
-    { "alarmRecv", "同地圖的公會成員發警報時，播放音效並顯示畫面提醒" },
-  }
+    { "alarmRecv", "同地圖成員發警報時，播放音效並顯示畫面提醒" },
+  } },
+  { "介面", {
+    { "minimap", "顯示小地圖按鈕" },
+  } },
+}
+
+local HELP = {
+  "/tb　開關視窗",
+  "/tb sos　求救（發出自己的位置）",
+  "/tb post　把我的最後一則警報發到公會頻道",
+  "/tb go　導航到最後一則警報",
+  "/tb crate 木箱類型　查木箱最省錢的裝法",
+  "/tb price　檢查 Auctionator；後面 Shift+點物品可查價格",
+  "/tb export　匯出公會名單",
+  "/tb status　診斷",
+}
+
+local function buildSettings(pane)
   pane.checks = {}
-  for i, o in ipairs(opts) do
-    local c = CreateFrame("CheckButton", nil, pane, "UICheckButtonTemplate")
-    c:SetPoint("TOPLEFT", 4, -4 - (i - 1) * 30)
-    local l = Label(pane); l:SetPoint("LEFT", c, "RIGHT", 4, 0); l:SetText(o[2])
-    c:SetScript("OnClick", function(self) ns.db.settings[o[1]] = self:GetChecked() and true or false end)
-    pane.checks[o[1]] = c
+  local y = -2
+  for _, g in ipairs(SETTING_GROUPS) do
+    local h = Label(pane, "small", { 0.91, 0.72, 0.29 }); h:SetPoint("TOPLEFT", 8, y); h:SetText(g[1])
+    Divider(pane, y - 15, 8, -8)
+    y = y - 20
+    for _, o in ipairs(g[2]) do
+      local c = CreateFrame("CheckButton", nil, pane, "UICheckButtonTemplate")
+      c:SetSize(24, 24)
+      c:SetPoint("TOPLEFT", 10, y)
+      local l = Label(pane); l:SetPoint("LEFT", c, "RIGHT", 4, 0); l:SetText(o[2])
+      if o[1] == "minimap" then
+        c:SetScript("OnClick", function(self)
+          ns.db.settings.minimap.hide = not self:GetChecked()
+          if UI.minimap then UI.minimap:SetShown(self:GetChecked()) end
+        end)
+        pane.mm = c
+      else
+        c:SetScript("OnClick", function(self) ns.db.settings[o[1]] = self:GetChecked() and true or false end)
+        pane.checks[o[1]] = c
+      end
+      y = y - 25
+    end
+    y = y - 8
   end
-  local mm = CreateFrame("CheckButton", nil, pane, "UICheckButtonTemplate")
-  mm:SetPoint("TOPLEFT", 4, -4 - #opts * 30)
-  local ml = Label(pane); ml:SetPoint("LEFT", mm, "RIGHT", 4, 0); ml:SetText("顯示小地圖按鈕")
-  mm:SetScript("OnClick", function(self)
-    ns.db.settings.minimap.hide = not self:GetChecked()
-    if UI.minimap then UI.minimap:SetShown(self:GetChecked()) end
-  end)
-  pane.mm = mm
-  pane.info = Label(pane, "small", { 0.66, 0.6, 0.49 })
-  pane.info:SetPoint("BOTTOMLEFT", 4, 8); pane.info:SetPoint("RIGHT", pane, "RIGHT", -4, 0)
-  pane.info:SetWordWrap(true)
-  local exp = Button(pane, "匯出公會名單", 110, 22)
-  exp:SetPoint("BOTTOMRIGHT", -100, 40)
-  exp:SetScript("OnClick", function() UI.ShowExport() end)
-  local sync = Button(pane, "立即同步", 90, 22)
-  sync:SetPoint("BOTTOMRIGHT", -4, 40)
+
+  -- 底部：狀態一行＋三個按鈕（固定在最下面，不會和文字重疊）
+  local foot = Divider(pane, 0)
+  foot:ClearAllPoints(); foot:SetPoint("BOTTOMLEFT", 0, 34); foot:SetPoint("BOTTOMRIGHT", 0, 34)
+  local sync = Button(pane, "立即同步", 84, 22); sync:SetPoint("BOTTOMRIGHT", -4, 6)
   sync:SetScript("OnClick", function() ns.Sync.Hello(); ns.Print("已向公會要求同步") end)
+  local exp = Button(pane, "匯出名單", 84, 22); exp:SetPoint("RIGHT", sync, "LEFT", -6, 0)
+  exp:SetScript("OnClick", function() UI.ShowExport() end)
+  local help = Button(pane, "指令說明", 84, 22); help:SetPoint("RIGHT", exp, "LEFT", -6, 0)
+  help:SetScript("OnClick", function()
+    ns.Print("指令說明：")
+    for _, line in ipairs(HELP) do ns.Print("  " .. line) end
+  end)
+  pane.info = Label(pane, "small", { 0.66, 0.6, 0.49 })
+  pane.info:SetPoint("BOTTOMLEFT", 8, 10); pane.info:SetPoint("RIGHT", help, "LEFT", -8, 0)
+  pane.info:SetWordWrap(false)
 end
 
 local function refreshSettings(pane)
@@ -436,8 +531,7 @@ local function refreshSettings(pane)
   pane.mm:SetChecked(not ns.db.settings.minimap.hide)
   local n = 0
   for _ in pairs(ns.db.recipes) do n = n + 1 end
-  pane.info:SetText(("版本 %s%s · 由 liuvr 製作 · 已知 %d 位成員的專業資料\n幹部（可刪除他人委託）：公會階級第 %d 階以上\n指令：/tb 開關視窗　/tb sos 求救　/tb post 把我的最後一則警報發到公會頻道　/tb go 導航到最後一則警報　/tb export 匯出名單　/tb status 診斷"):format(
-    ns.VERSION, ns.IsForever and "（永恆版）" or "", n, (ns.db.settings.officerRank or 1) + 1))
+  pane.info:SetText(("已知 %d 位成員的專業 · 幹部：公會階級第 %d 階以上"):format(n, (ns.db.settings.officerRank or 1) + 1))
 end
 
 -- ---------- 主視窗 ----------
@@ -464,19 +558,20 @@ local function build()
   local by = Label(main, "small")
   by:SetPoint("TOPRIGHT", -16, -36)
   by:SetJustifyH("RIGHT")
-  by:SetText(GRAY .. "由 |r" .. GOLD .. "liuvr|r" .. GRAY .. " 製作|r")
+  by:SetText(GRAY .. "由 |r" .. GOLD .. "liuvr|r" .. GRAY .. " 製作 · " .. ns.VERSION .. (ns.IsForever and "（永恆版）" or "") .. "|r")
 
   for i, t in ipairs(TABS) do
-    local b = Button(main, t[2], 100, 24)
-    b:SetPoint("TOPLEFT", 12 + (i - 1) * 104, -30)
+    local b = Flat(main, t[2], 96, 26, "tab")
+    b:SetPoint("TOPLEFT", 14 + (i - 1) * 100, -28)
     b:SetScript("OnClick", function() current = t[1]; UI.Refresh() end)
     tabs[t[1]] = b
     local pane = CreateFrame("Frame", nil, main)
-    pane:SetPoint("TOPLEFT", 12, -60)
+    pane:SetPoint("TOPLEFT", 12, -64)
     pane:SetPoint("BOTTOMRIGHT", -12, 10)
     t[3](pane)
     panes[t[1]] = pane
   end
+  Divider(main, -55, 12, -12)
   main:SetScript("OnShow", function() ns.RequestRoster(); UI.Refresh() end)
 end
 
@@ -485,7 +580,7 @@ function UI.Refresh()
   for _, t in ipairs(TABS) do
     local on = (t[1] == current)
     panes[t[1]]:SetShown(on)
-    tabs[t[1]]:SetEnabled(not on)
+    tabs[t[1]]:SetSelected(on)
     if on then t[4](panes[t[1]]) end
   end
 end
