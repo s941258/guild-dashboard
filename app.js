@@ -309,7 +309,7 @@ function writCost(w){ const q = w.qty||1; const buy = ahPrice(writItem(w)); cons
   const b = buy!=null ? buy*q : null, m = make!=null ? make*q : null;
   const best = b==null ? m : m==null ? b : Math.min(b,m);
   return { buy: b, make: m, best, way: best==null ? "" : best===b ? "買成品" : "自己做" }; }
-const ahNote = ()=> ah ? `價格：Blizzard 官方 API・PvP 部落拍賣場市價・${new Date(ah.updatedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} 更新` : "";
+const ahNote = ()=> ah ? `價格：Blizzard 官方 API・PvP 部落拍賣場市價・非即時，約每小時更新，以遊戲內為準・${new Date(ah.updatedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} 更新` : "";
 
 // 搜尋框：注音／拼音選字中（組字中）不要重畫，選完字才更新，不然注音會被打斷變成符號
 function bindSearch(sel, set, rerender){
@@ -457,19 +457,22 @@ async function renderAh(){
   if (!ah) { $("#ahBody").innerHTML = '<div class="empty">拍賣場資料暫時讀不到，請稍後再試</div>'; return; }
   let html = "";
   if (ahView === "search") {
-    html = `<input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，例如：符文布、長靴、奧金錠" value="${esc(ahQ)}">
+    html = `<div class="ah-delay">⏱️ 價格<b>不是即時的</b>：暴雪約每小時更新一次，網站看到的可能是 10 分鐘到 1 個多小時前的價格。進遊戲買賣請以拍賣場實際價格為準，想看最新的請重新整理網頁。</div>
+      <input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，例如：符文布、長靴、奧金錠" value="${esc(ahQ)}">
       <div id="ahResults">${ahResultsHtml()}</div>`;
   } else if (ahView === "arb") {
     const list = (arbDir === "to" ? ah.arbToBW : ah.arbFromBW) || [];
     const fee = ah.arbFee || { faction: 0.05, blackwater: 0.15 };
     const [buyAt, sellAt, sellFee] = arbDir === "to" ? ["部落", "黑水灣", fee.blackwater] : ["黑水灣", "部落", fee.faction];
     html = `<div class="fv-filter">${[["to","部落買 → 黑水灣賣"],["from","黑水灣買 → 部落賣"]].map(([v,l])=>`<button data-arb="${v}" class="${v===arbDir?"on":""}">${l}</button>`).join("")}</div>
+      <div class="ah-delay">⏱️ 價格不是即時的（約每小時更新），兩邊價格都可能已經變了。進遊戲請先確認實際價格再動手。</div>
       <p class="help" style="margin:0 0 8px">在<b>${buyAt}</b>拍賣場用最低價買進，到<b>${sellAt}</b>拍賣場用對面現在的最低價掛出，利潤已扣掉${sellAt}的 ${Math.round(sellFee*100)}% 成交手續費。<br>可做數量不超過對面現在掛的總數，避免一次灌爆行情；對面開價比這邊貴 4 倍以上的多半賣不掉，已排除。掛單保證金另計，賣不掉會損失一點保證金。</p>
       <div class="fv-box">${list.map(([n,id,buy,sell,units,profit,depth])=>`<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(n, id)}>${esc(n)}</span><span class="sub">${buyAt}買 ${money(buy)} → ${sellAt}賣 ${money(sell)}・可做 ${units.toLocaleString()} 個・對面掛 ${depth.toLocaleString()} 個${depth<5?"・⚠️ 對面量少，價格可能不準":""}</span></span><span class="pr up">+${money(profit)}<small>全做總賺</small></span></div>`).join("") || (ah.arbToBW ? '<div class="empty">現在沒有划算的價差，下個小時再來看看</div>' : '<div class="empty">套利資料下次整點更新後就會出現</div>')}</div>
       <p class="help" style="margin-top:8px">黑水灣是中立拍賣場，部落和聯盟都能用；手續費依經典版規則估算（陣營 5%、中立 15%），實際以遊戲內為準。</p>`;
   } else {
     const list = ah.flip || [];
-    html = `<p class="help" style="margin:0 0 8px">這些東西在拍賣場的一口價<b>比賣給商人還便宜</b>：在遊戲裡買下來，直接賣給任何商人就賺差價。<br>資料每小時更新，別人也看得到，可能已經被買走。</p>
+    html = `<div class="ah-delay">⏱️ 價格不是即時的（約每小時更新），別人也看得到，可能已經被買走。進遊戲請以實際價格為準。</div>
+      <p class="help" style="margin:0 0 8px">這些東西在拍賣場的一口價<b>比賣給商人還便宜</b>：在遊戲裡買下來，直接賣給任何商人就賺差價。</p>
       <div class="fv-box">${list.map(([n,id,low,sell,units,profit])=>`<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(n, id)}>${esc(n)}</span><span class="sub">最低 ${money(low)}・商人收 ${money(sell)}・可撿 ${units.toLocaleString()} 個</span></span><span class="pr up">+${money(profit)}<small>全買總賺</small></span></div>`).join("") || '<div class="empty">現在沒有低於商人收購價的東西，下個小時再來看看</div>'}</div>`;
   }
   html += `<p class="help" style="margin-top:10px">${esc(ahNote())}・拍賣場賣東西要付 5% 手續費，賣給商人不用</p>`;
