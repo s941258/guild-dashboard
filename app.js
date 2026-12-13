@@ -285,14 +285,38 @@ async function renderGuides(){
 }
 
 
+// ===== 拍賣場價格（資料：Blizzard 官方 API，ah-data 分支，每小時更新）=====
+const AH_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/ah.json";
+let ah = null, ahTried = false;
+async function loadAh(){ if (ahTried) return ah; ahTried = true;
+  try { const r = await fetch(AH_URL, {cache:"no-cache"}); if (r.ok) ah = await r.json(); } catch(e) {} return ah; }
+const ahPrice = (name)=>{ if (!ah || !name) return null; const v = ah.p[String(name).replace(/\*$/,"").trim()]; return v ? v[1] : null; }; // 市價（銅）
+function money(c){ if (c==null) return ""; c = Math.round(c); const g = Math.floor(c/10000), s = Math.floor(c%10000/100), b = c%100;
+  if (g >= 100) return `${g.toLocaleString()}金`; if (g) return `${g}金${s?s+"銀":""}`; if (s) return `${s}銀${b&&s<10?b+"銅":""}`; return `${b}銅`; }
+// "毛布卷 8、細線 2" → [{name, n, price}]
+function parseMats(str){ return (str||"").split("、").map((x)=>{ const m = x.trim().match(/^(.+?)\s+(\d+)$/); return m ? { name: m[1].trim(), n: +m[2], price: ahPrice(m[1]) } : null; }).filter(Boolean); }
+function matsCost(str){ const ms = parseMats(str); if (!ms.length || ms.some((m)=>m.price==null)) return null; return ms.reduce((a,m)=>a+m.price*m.n,0); }
+function matsHtml(str, times=1){ const ms = parseMats(str); if (!ms.length) return esc(str||"");
+  const total = ms.every((m)=>m.price!=null) ? ms.reduce((a,m)=>a+m.price*m.n,0)*times : null;
+  return ms.map((m)=>`<div class="tip-mat"><span>${esc(m.name)} ×${m.n*times}</span><span class="pc">${m.price!=null?"≈ "+money(m.price*m.n*times):"—"}</span></div>`).join("")
+    + (total!=null?`<div class="tip-mat tot"><span>合計</span><span class="pc">≈ ${money(total)}</span></div>`:""); }
+// 令狀：買成品 vs 自己做，取便宜的
+const writItem = (w)=>(w.item||w.name).replace(/^工匠令狀：/,"");   // 少數資料把令狀本身當成品，改回真正要交的物品
+function writCost(w){ const q = w.qty||1; const buy = ahPrice(writItem(w)); const make = matsCost(w.mats);
+  const b = buy!=null ? buy*q : null, m = make!=null ? make*q : null;
+  const best = b==null ? m : m==null ? b : Math.min(b,m);
+  return { buy: b, make: m, best, way: best==null ? "" : best===b ? "買成品" : "自己做" }; }
+const ahNote = ()=> ah ? `價格：Blizzard 官方 API・PvP 部落拍賣場市價・${new Date(ah.updatedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} 更新` : "";
+
 // ===== 商人貢獻點（資料：data/favor.json）=====
 let favor = null, favorView = "crates", favorQ = "", favorProf = "附魔", favorRep = "全部";
-let writs = null, writProf = "全部", writRep = 0;
+let writs = null, writProf = "全部", writRep = 0, writSort = "prof";
 async function renderFavor(){
   if (!favor) {
     try { favor = await fetch("data/favor.json", {cache:"no-cache"}).then((r)=>r.json()); }
     catch(e) { $("#favorBody").innerHTML = '<div class="empty">資料讀取失敗，請重新整理</div>'; return; }
   }
+  if (!ahTried) { loadAh().then(()=>{ if (ah && currentTab === "favor") renderFavor(); }); }
   for (const b of document.querySelectorAll("[data-fv]")) b.classList.toggle("on", b.dataset.fv === favorView);
   const f = favor; let html = "";
   if (favorView === "crates") {
@@ -302,10 +326,11 @@ async function renderFavor(){
     for (const [cat, list] of Object.entries(f.crates)) {
       const rows = list.filter((c)=>!q || c.name.includes(q) || c.fills.some((x)=>x.includes(q)));
       if (!rows.length) continue; n += rows.length;
-      html += `<div class="fv-cat">${esc(cat)}</div>` + rows.map((c)=>`<div class="fv-crate"><span class="lv">需要 ${c.level} 級</span><b>遭攔截的木箱：${esc(c.name)}</b><div class="fv-fills">${c.fills.map((x)=>`<span class="${q&&x.includes(q)?"hit":""}">${esc(x)}</span>`).join("")}</div></div>`).join("");
+      html += `<div class="fv-cat">${esc(cat)}</div>` + rows.map((c)=>{ const costs = c.fills.map((x)=>matsCost(x)); const ok = costs.filter((v)=>v!=null); const min = ok.length ? Math.min(...ok) : null;
+        return `<div class="fv-crate"><span class="lv">需要 ${c.level} 級</span><b>遭攔截的木箱：${esc(c.name)}</b><div class="fv-fills">${c.fills.map((x,i)=>`<span class="${q&&x.includes(q)?"hit":""}${min!=null&&costs[i]===min&&ok.length>1?" best":""}">${min!=null&&costs[i]===min&&ok.length>1?"💰 ":""}${esc(x)}${costs[i]!=null?`<small>≈ ${money(costs[i])}</small>`:""}</span>`).join("")}</div></div>`; }).join("");
     }
     if (!n) html += '<div class="empty">沒有木箱收這個材料</div>';
-    html += `<p class="help" style="margin-top:10px">每個木箱只要從清單裡選<b>一組</b>裝滿就好。標好類型的木箱可以在拍賣場買，挑最便宜的裝。</p>`;
+    html += `<p class="help" style="margin-top:10px">每個木箱只要從清單裡選<b>一組</b>裝滿就好。標好類型的木箱可以在拍賣場買，挑最便宜的裝。${ah?"<br>💰 是現在拍賣場最便宜的裝法。":""}</p>${ah?`<p class="help">${esc(ahNote())}</p>`:""}`;
   } else if (favorView === "turnin") {
     const kv = (rows)=>rows.map(([k,v])=>`<div class="fv-kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
     html = `<div class="fv-box"><h4>📍 交件地點</h4><div class="fv-loc"><b style="color:#e0584f">部落</b>${esc(f.turnin.horde)}</div><div class="fv-loc"><b style="color:#5b9bff">聯盟</b>${esc(f.turnin.alliance)}</div></div>
@@ -323,14 +348,19 @@ async function renderFavor(){
       for (const m of members) for (const pr of m.professions||[]) if (pr.name===w.prof && pr.skill>=Math.min(w.skill,300) && !seen.has(m.key)) { seen.add(m.key); out.push(m.name); } return out; };
     const q = favorQ.trim();
     const rows = all.filter((w)=>(writProf==="全部" || (writProf==="其他" ? !w.prof : w.prof===writProf)) && (!writRep || w.rep===writRep) && (!q || w.name.includes(q) || (w.item||"").includes(q) || (w.mats||"").includes(q)))
-      .sort((a,b)=>(PROF_ORDER.indexOf(a.prof)+1||99)-(PROF_ORDER.indexOf(b.prof)+1||99) || (a.skill??999)-(b.skill??999));
-    html = `<div class="wr-best">🏆 <b>最快練到崇拜</b>：做完貧瘠之地的一次性任務後，一直交「工匠令狀：精製實心彈丸」（每次 200 個，+175），大約 229 次到崇拜。<br>練到崇拜總共要 42,000 聲望；尊敬是 9,000。</div>
+      .sort((a,b)=>{ if (writSort==="cost") { const ca = writCost(a).best, cb = writCost(b).best; const ra = ca==null?Infinity:ca/a.rep, rb = cb==null?Infinity:cb/b.rep; if (ra!==rb) return ra-rb; }
+        return (PROF_ORDER.indexOf(a.prof)+1||99)-(PROF_ORDER.indexOf(b.prof)+1||99) || (a.skill??999)-(b.skill??999); });
+    // 現在每點聲望最便宜的令狀
+    let cheapest = null; if (ah) for (const w of all) { const c = writCost(w).best; if (c!=null && (!cheapest || c/w.rep < cheapest.r)) cheapest = { w, c, r: c/w.rep }; }
+    html = `<div class="wr-best">🏆 <b>最快練到崇拜</b>：做完貧瘠之地的一次性任務後，一直交「工匠令狀：精製實心彈丸」（每次 200 個，+175），大約 229 次到崇拜。<br>練到崇拜總共要 42,000 聲望；尊敬是 9,000。${cheapest?`<br>💰 <b>現在最省錢</b>：「${esc(cheapest.w.name)}」，${cheapest.w.qty>1?`${cheapest.w.qty} 個`:"一次"}約 ${money(cheapest.c)}（${writCost(cheapest.w).way}），每 100 聲望約 ${money(cheapest.r*100)}。`:""}</div>
       <div class="fv-filter">${profs.map((p)=>`<button data-wprof="${esc(p)}" class="${p===writProf?"on":""}">${esc(p)}</button>`).join("")}</div>
       <div class="fv-filter">${[[0,"全部聲望"],[175,"+175"],[225,"+225"],[300,"+300"]].map(([v,l])=>`<button data-wrep="${v}" class="${v===writRep?"on":""}">${l}</button>`).join("")}</div>
+      ${ah?`<div class="fv-filter">${[["prof","依專業排"],["cost","💰 依花費排（每點聲望）"]].map(([v,l])=>`<button data-wsort="${v}" class="${v===writSort?"on":""}">${l}</button>`).join("")}</div>`:""}
       <input class="fv-search" id="fvQ" placeholder="🔍 搜尋令狀、成品或材料" value="${esc(favorQ)}">
       <p class="help" style="margin:0 0 8px">共 ${rows.length} 張・技能是大約值（製作變黃的點數）・📍 是公會裡技能已到這個點數的人${writs.enrichedAt?"":"・專業和材料資料整理中"}</p>
       <div class="fv-box">${rows.map((w)=>{ const who = crafters(w); const tip = w.mats||w.prof;
-        return `<div class="wr-r${tip?" has-tip":""}" data-wtip="${esc(w.name)}"><span class="nm">${esc(w.name)}${tip?' <span class="ti">ⓘ</span>':""}<span class="sub">交 ${esc(w.item||w.name)} ×${w.qty||1}${w.prof?`・${esc(w.prof)}${w.skill?" 約 "+Math.min(w.skill,300):""}`:""}</span></span><span class="rp rp${w.rep}">+${w.rep}</span>${who.length?`<div class="wr-who">${who.slice(0,6).map((n)=>`<span>📍 ${esc(n)}</span>`).join("")}${who.length>6?`<span>+${who.length-6}</span>`:""}</div>`:""}</div>`; }).join("") || '<div class="empty">沒有符合的令狀</div>'}</div>`;
+        return `<div class="wr-r${tip?" has-tip":""}" data-wtip="${esc(w.name)}"><span class="nm">${esc(w.name)}${tip?' <span class="ti">ⓘ</span>':""}<span class="sub">交 ${esc(writItem(w))} ×${w.qty||1}${w.prof?`・${esc(w.prof)}${w.skill?" 約 "+Math.min(w.skill,300):""}`:""}</span></span><span class="rp rp${w.rep}">+${w.rep}${(()=>{ const c = ah && writCost(w); return c && c.best!=null ? `<small class="wc">≈ ${money(c.best)}</small>` : ""; })()}</span>${who.length?`<div class="wr-who">${who.slice(0,6).map((n)=>`<span>📍 ${esc(n)}</span>`).join("")}${who.length>6?`<span>+${who.length-6}</span>`:""}</div>`:""}</div>`; }).join("") || '<div class="empty">沒有符合的令狀</div>'}</div>`;
+    if (ah) html += `<p class="help" style="margin-top:8px">💰 花費是交一次令狀的拍賣場價（買成品和自己做取便宜的）。商人有賣的材料（例如線、染料）可能更便宜。<br>${esc(ahNote())}</p>`;
     if (writs.source) html += `<p class="help" style="margin-top:8px">${esc(writs.source)}</p>`;
   } else {
     const profs = Object.keys(f.vendors);
@@ -357,9 +387,11 @@ async function renderFavor(){
 const canHover = (()=>{ try { return matchMedia("(hover: hover) and (pointer: fine)").matches; } catch(e) { return false; } })();
 function writTipHtml(name){
   const w = writs && (writs.writs||[]).find((x)=>x.name===name); if (!w) return "";
-  return `<div class="tip-t">工匠令狀：${esc(w.name)}</div><div class="tip-m">交 ${esc(w.item||w.name)} ×${w.qty||1}・+${w.rep} 聲望</div>
-    ${w.prof?`<div class="tip-c q${w.quality??1}">${esc(w.item||w.name)}<span>${esc(w.prof)}${w.skill?" 技能約 "+Math.min(w.skill,300):""}</span></div>`:""}
-    ${w.mats?`<div class="tip-h">材料（做一次）</div><div class="tip-mats">${esc(w.mats)}</div>`:'<div class="tip-h">材料整理中</div>'}
+  return `<div class="tip-t">工匠令狀：${esc(w.name)}</div><div class="tip-m">交 ${esc(writItem(w))} ×${w.qty||1}・+${w.rep} 聲望</div>
+    ${w.prof?`<div class="tip-c q${w.quality??1}">${esc(writItem(w))}<span>${esc(w.prof)}${w.skill?" 技能約 "+Math.min(w.skill,300):""}</span></div>`:""}
+    ${w.mats?`<div class="tip-h">材料（做${(w.qty||1)>1?" "+w.qty+" 個":"一次"}）</div><div class="tip-mats">${ah?matsHtml(w.mats, w.qty||1):esc(w.mats)}</div>`:'<div class="tip-h">材料整理中</div>'}
+    ${ah?(()=>{ const c = writCost(w); return `<div class="tip-h">交一次的花費</div><div class="tip-mat"><span>直接買成品</span><span class="pc">${c.buy!=null?"≈ "+money(c.buy):"拍賣場沒有"}</span></div><div class="tip-mat"><span>自己做（買材料）</span><span class="pc">${c.make!=null?"≈ "+money(c.make):"材料價格不齊"}</span></div>`; })():""}
+    ${ah?`<div class="tip-n">${esc(ahNote())}</div>`:""}
     ${w.quest?'<div class="tip-n">資料：MetaForge</div>':""}`;
 }
 function tipHtml(key){
@@ -372,10 +404,11 @@ function tipHtml(key){
     ${r.creates?`<div class="tip-c q${r.creates.quality??1}">${esc(r.creates.name)}<span>${esc([r.creates.slot,r.creates.sub].filter(Boolean).join("・"))}</span></div>`:""}
     ${r.lines&&r.lines.length?`<div class="tip-lines">${r.lines.map((l)=>`<div class="${/^(裝備|使用|擊中時)/.test(l)||/^\+/.test(l)?"g":""}">${esc(l)}</div>`).join("")}</div>`:""}
     ${r.effect?`<div class="tip-e">${esc(r.effect)}</div>`:""}
-    ${r.mats?`<div class="tip-h">材料</div><div class="tip-mats">${esc(r.mats)}</div>`:'<div class="tip-h">效果和材料整理中</div>'}
+    ${r.mats?`<div class="tip-h">材料</div><div class="tip-mats">${ah?matsHtml(r.mats):esc(r.mats)}</div>`:'<div class="tip-h">效果和材料整理中</div>'}
+    ${ah&&r.creates&&ahPrice(r.creates.name)!=null?`<div class="tip-mat"><span>成品在拍賣場</span><span class="pc">≈ ${money(ahPrice(r.creates.name))}</span></div>`:""}
     ${r.note?`<div class="tip-n">⚠️ ${esc(r.note)}</div>`:""}
     ${r.mats&&/\*/.test(r.mats)?`<div class="tip-n">* Forever 新材料，中文名暫譯</div>`:""}
-    ${r.slug?`<div class="tip-n">資料：MetaForge</div>`:""}`;
+    ${r.slug?`<div class="tip-n">資料：MetaForge${ah?"・"+esc(ahNote()):""}</div>`:""}`;
 }
 function tipEl(){ let t = document.getElementById("tip"); if (!t) { t = document.createElement("div"); t.id = "tip"; t.setAttribute("role","tooltip"); document.body.appendChild(t); } return t; }
 function hideTip(){ const t = document.getElementById("tip"); if (t) t.className = ""; }
@@ -641,6 +674,7 @@ document.addEventListener("click",(e)=>{
   const fr = e.target.closest("[data-frep]"); if (fr) { favorRep = fr.dataset.frep; renderFavor(); }
   const wp = e.target.closest("[data-wprof]"); if (wp) { writProf = wp.dataset.wprof; renderFavor(); }
   const wr = e.target.closest("[data-wrep]"); if (wr) { writRep = +wr.dataset.wrep; renderFavor(); }
+  const ws = e.target.closest("[data-wsort]"); if (ws) { writSort = ws.dataset.wsort; renderFavor(); }
 });
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click",(e)=>{ if(e.target===d) d.close(); });
 $("#q").oninput = render; $("#fClass").onchange = render; $("#fMain").onchange = render; $("#sort").onchange = render;
