@@ -301,6 +301,7 @@ function matsHtml(str, times=1){ const ms = parseMats(str); if (!ms.length) retu
   return ms.map((m)=>`<div class="tip-mat"><span>${esc(m.name)} ×${m.n*times}</span><span class="pc">${m.price!=null?"≈ "+money(m.price*m.n*times):"—"}</span></div>`).join("")
     + (total!=null?`<div class="tip-mat tot"><span>合計</span><span class="pc">≈ ${money(total)}</span></div>`:""); }
 // 令狀：買成品 vs 自己做，取便宜的
+const slugEn = (t)=>String(t||"").toLowerCase().replace(/['’]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"");
 const writItem = (w)=>(w.item||w.name).replace(/^工匠令狀：/,"");   // 少數資料把令狀本身當成品，改回真正要交的物品
 function writCost(w){ const q = w.qty||1; const buy = ahPrice(writItem(w)); const make = matsCost(w.mats);
   const b = buy!=null ? buy*q : null, m = make!=null ? make*q : null;
@@ -345,9 +346,10 @@ async function renderFavor(){
     const profs = ["全部", ...PROF_ORDER.filter((p)=>all.some((w)=>w.prof===p)), ...(all.some((w)=>!w.prof)?["其他"]:[])];
     // 公會裡誰做得出來：同專業、技能 ≥ 成品需要的技能
     // 有暴雪官方「已學配方」就用它判斷；沒有才用技能點數推估
-    const crafters = (w)=>{ if (!w.prof) return []; const item = writItem(w); const out=[]; const seen=new Set();
+    // 暴雪的配方名稱是英文，轉成網址格式後跟成品的 MetaForge 代號比對
+    const crafters = (w)=>{ if (!w.prof) return []; const out=[]; const seen=new Set();
       for (const m of members) { if (seen.has(m.key)) continue; const known = m.recipes && m.recipes[w.prof];
-        if (known) { if (known.includes(item)) { seen.add(m.key); out.push(m.name); } continue; }
+        if (known && w.itemSlug) { if (known.some((n)=>slugEn(n)===w.itemSlug)) { seen.add(m.key); out.push(m.name); } continue; }
         if (w.skill==null) continue;
         for (const pr of m.professions||[]) if (pr.name===w.prof && pr.skill>=Math.min(w.skill,300)) { seen.add(m.key); out.push(m.name); break; } }
       return out; };
@@ -389,7 +391,7 @@ async function renderFavor(){
 
 
 // ===== 拍賣場分頁：物價查詢、撿便宜 =====
-let ahView = "search", ahQ = "";
+let ahView = "search", ahQ = "", arbDir = "to";
 const whLink = (id, name)=>`<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(id)}" data-wh-rename-link="false" target="_blank" rel="noopener">${esc(name)}</a>`;
 async function renderAh(){
   for (const b of document.querySelectorAll("[data-ahv]")) b.classList.toggle("on", b.dataset.ahv === ahView);
@@ -403,6 +405,14 @@ async function renderAh(){
     html = `<input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，例如：符文布、魔皇草、奧金錠" value="${esc(q)}">
       <p class="help" style="margin:0 0 8px">${q?`找到 ${all.filter(([n])=>n.includes(q)).length} 樣${rows.length>=60?"，只列前 60 樣":""}`:"還沒輸入：先列出掛最多的 60 樣"}・市價是最便宜 15% 數量的平均，比最低價更能代表行情</p>
       <div class="fv-box">${rows.map(([n,v])=>`<div class="ah-r"><span class="nm">${whLink(v[3], n)}<span class="sub">最低 ${money(v[0])}・掛 ${v[2].toLocaleString()} 個${v[4]?`・商人收 ${money(v[4])}`:""}</span></span><span class="pr">${money(v[1])}<small>市價</small></span></div>`).join("") || '<div class="empty">拍賣場現在沒有這樣東西，或暴雪資料庫還查不到它的名稱</div>'}</div>`;
+  } else if (ahView === "arb") {
+    const list = (arbDir === "to" ? ah.arbToBW : ah.arbFromBW) || [];
+    const fee = ah.arbFee || { faction: 0.05, blackwater: 0.15 };
+    const [buyAt, sellAt, sellFee] = arbDir === "to" ? ["部落", "黑水灣", fee.blackwater] : ["黑水灣", "部落", fee.faction];
+    html = `<div class="fv-filter">${[["to","部落買 → 黑水灣賣"],["from","黑水灣買 → 部落賣"]].map(([v,l])=>`<button data-arb="${v}" class="${v===arbDir?"on":""}">${l}</button>`).join("")}</div>
+      <p class="help" style="margin:0 0 8px">在<b>${buyAt}</b>拍賣場用最低價買進，到<b>${sellAt}</b>拍賣場用對面現在的最低價掛出，利潤已扣掉${sellAt}的 ${Math.round(sellFee*100)}% 成交手續費。<br>可做數量不超過對面現在掛的總數，避免一次灌爆行情；對面開價比這邊貴 4 倍以上的多半賣不掉，已排除。掛單保證金另計，賣不掉會損失一點保證金。</p>
+      <div class="fv-box">${list.map(([n,id,buy,sell,units,profit,depth])=>`<div class="ah-r"><span class="nm">${whLink(id, n)}<span class="sub">${buyAt}買 ${money(buy)} → ${sellAt}賣 ${money(sell)}・可做 ${units.toLocaleString()} 個・對面掛 ${depth.toLocaleString()} 個${depth<5?"・⚠️ 對面量少，價格可能不準":""}</span></span><span class="pr up">+${money(profit)}<small>全做總賺</small></span></div>`).join("") || (ah.arbToBW ? '<div class="empty">現在沒有划算的價差，下個小時再來看看</div>' : '<div class="empty">套利資料下次整點更新後就會出現</div>')}</div>
+      <p class="help" style="margin-top:8px">黑水灣是中立拍賣場，部落和聯盟都能用；手續費依經典版規則估算（陣營 5%、中立 15%），實際以遊戲內為準。</p>`;
   } else {
     const list = ah.flip || [];
     html = `<p class="help" style="margin:0 0 8px">這些東西在拍賣場的一口價<b>比賣給商人還便宜</b>：在遊戲裡買下來，直接賣給任何商人就賺差價。<br>資料每小時更新，別人也看得到，可能已經被買走。</p>
@@ -437,7 +447,7 @@ function tipHtml(key){
     ${r.effect?`<div class="tip-e">${esc(r.effect)}</div>`:""}
     ${r.mats?`<div class="tip-h">材料</div><div class="tip-mats">${ah?matsHtml(r.mats):esc(r.mats)}</div>`:'<div class="tip-h">效果和材料整理中</div>'}
     ${ah&&r.creates&&ahPrice(r.creates.name)!=null?`<div class="tip-mat"><span>成品在拍賣場</span><span class="pc">≈ ${money(ahPrice(r.creates.name))}</span></div>`:""}
-    ${(()=>{ const who = members.filter((m)=>m.recipes && (m.recipes[prof]||[]).includes(r.zh)).map((m)=>m.name); return who.length?`<div class="tip-h">公會裡已學會</div><div class="tip-who">${who.map((n)=>"📍 "+esc(n)).join("　")}</div>`:""; })()}
+    ${(()=>{ const en = slugEn(r.en); const who = members.filter((m)=>m.recipes && (m.recipes[prof]||[]).some((n)=>slugEn(n)===en)).map((m)=>m.name); return who.length?`<div class="tip-h">公會裡已學會</div><div class="tip-who">${who.map((n)=>"📍 "+esc(n)).join("　")}</div>`:""; })()}
     ${r.note?`<div class="tip-n">⚠️ ${esc(r.note)}</div>`:""}
     ${r.mats&&/\*/.test(r.mats)?`<div class="tip-n">* Forever 新材料，中文名暫譯</div>`:""}
     ${r.slug?`<div class="tip-n">資料：MetaForge${ah?"・"+esc(ahNote()):""}</div>`:""}`;
@@ -708,6 +718,7 @@ document.addEventListener("click",(e)=>{
   const wp = e.target.closest("[data-wprof]"); if (wp) { writProf = wp.dataset.wprof; renderFavor(); }
   const wr = e.target.closest("[data-wrep]"); if (wr) { writRep = +wr.dataset.wrep; renderFavor(); }
   const av = e.target.closest("[data-ahv]"); if (av) { ahView = av.dataset.ahv; renderAh(); }
+  const ad = e.target.closest("[data-arb]"); if (ad) { arbDir = ad.dataset.arb; renderAh(); }
   const ws = e.target.closest("[data-wsort]"); if (ws) { writSort = ws.dataset.wsort; renderFavor(); }
 });
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click",(e)=>{ if(e.target===d) d.close(); });

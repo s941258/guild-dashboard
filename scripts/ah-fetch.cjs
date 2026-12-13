@@ -139,6 +139,7 @@ function watchNames() {
     for (const [id, src] of from) {
       const dst = to.get(id); const nm = cache[id] && cache[id][0]; if (!dst || !nm) continue;
       const sellAt = dst[0][0], net = Math.floor(sellAt * (1 - fee));
+      if (sellAt > src[0][0] * 4) continue;      // 對面開價比這邊貴 4 倍以上，多半是亂開價、賣不掉，不列
       const depth = dst.reduce((s, z) => s + z[1], 0);
       let units = 0, profit = 0;
       for (const [u, q] of src) { if (u >= net || units >= depth) break; const take = Math.min(q, depth - units); units += take; profit += (net - u) * take; }
