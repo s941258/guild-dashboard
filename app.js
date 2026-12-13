@@ -309,6 +309,16 @@ function writCost(w){ const q = w.qty||1; const buy = ahPrice(writItem(w)); cons
   return { buy: b, make: m, best, way: best==null ? "" : best===b ? "買成品" : "自己做" }; }
 const ahNote = ()=> ah ? `價格：Blizzard 官方 API・PvP 部落拍賣場市價・${new Date(ah.updatedAt).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})} 更新` : "";
 
+// 搜尋框：注音／拼音選字中（組字中）不要重畫，選完字才更新，不然注音會被打斷變成符號
+function bindSearch(sel, set, rerender){
+  const qi = $(sel); if (!qi) return;
+  let composing = false;
+  const go = (el)=>{ set(el.value); const pos = el.selectionStart; Promise.resolve(rerender()).then(()=>{ const n=$(sel); if(n){ n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){} } }); };
+  qi.addEventListener("compositionstart", ()=>{ composing = true; });
+  qi.addEventListener("compositionend", (e)=>{ composing = false; go(e.target); });
+  qi.addEventListener("input", (e)=>{ if (composing || e.isComposing) return; go(e.target); });
+}
+
 // ===== 商人貢獻點（資料：data/favor.json）=====
 let favor = null, favorView = "crates", favorQ = "", favorProf = "附魔", favorRep = "全部";
 let writs = null, writProf = "全部", writRep = 0, writSort = "prof";
@@ -386,7 +396,7 @@ async function renderFavor(){
   }
   html += `<p class="help" style="margin-top:10px">${esc(f.source)}・更新 ${esc(f.updated)}</p>`;
   $("#favorBody").innerHTML = html;
-  const qi = $("#fvQ"); if (qi) { qi.addEventListener("input", (e)=>{ favorQ = e.target.value; const pos = e.target.selectionStart; renderFavor().then(()=>{ const n=$("#fvQ"); if(n){ n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){} } }); }); }
+  bindSearch("#fvQ", (v)=>{ favorQ = v; }, renderFavor);
 }
 
 
@@ -421,7 +431,7 @@ async function renderAh(){
   html += `<p class="help" style="margin-top:10px">${esc(ahNote())}・拍賣場賣東西要付 5% 手續費，賣給商人不用</p>`;
   $("#ahBody").innerHTML = html;
   loadWowheadTooltips(); try { if (window.$WowheadPower) window.$WowheadPower.refreshLinks(); } catch(_) {}
-  const qi = $("#ahQ"); if (qi) qi.addEventListener("input", (e)=>{ ahQ = e.target.value; const pos = e.target.selectionStart; renderAh().then(()=>{ const n=$("#ahQ"); if(n){ n.focus(); try{n.setSelectionRange(pos,pos);}catch(_){} } }); });
+  bindSearch("#ahQ", (v)=>{ ahQ = v; }, renderAh);
 }
 
 // ===== 配方說明框（電腦：滑鼠移上去；手機：點一下從下方滑出）=====
