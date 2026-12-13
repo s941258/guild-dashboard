@@ -229,6 +229,7 @@ function showDetail(k){
     <h3>成長曲線</h3><div id="growth"></div>
     <h3>屬性</h3>${kv([["生命",st.health],[m.powerType==="Mana"?"法力":"能量",st.power],["力量",st.strength],["敏捷",st.agility],["耐力",st.stamina],["智力",st.intellect],["精神",st.spirit],["護甲",st.armor],["法術能量",st.spellPower],["法術爆擊 %",st.spellCrit],["近戰爆擊 %",st.meleeCrit],["攻擊強度",st.attackPower]])}
     <h3>專業技能</h3><table>${prof||'<tr><td class="help">無資料</td></tr>'}</table>
+    <div id="recBox">${recipesHtml(m)}</div>
     <h3>聲望</h3><table>${rep||'<tr><td class="help">無資料</td></tr>'}</table>
     <h3>PvP</h3>${pvp||'<span class="help">無資料</span>'}
     <h3>近期成就</h3><table>${ach||'<tr><td class="help">無資料</td></tr>'}</table>
@@ -236,6 +237,7 @@ function showDetail(k){
   </div>`;
   $("#dlgDetail").showModal();
   $("#growth").innerHTML = growthHtml(m);
+  if (m.recipes && !recMap) loadRec().then(()=>{ const b = $("#recBox"); if (b) b.innerHTML = recipesHtml(m); });
   fillItemStats();
   loadWowheadTooltips();
   const pp = $("#popPick"); if (pp) pp.onchange = function onPick(){ $("#talentCmp").innerHTML = talentCompare(m, +this.value); const n=$("#popPick"); if(n) n.onchange = onPick; };
@@ -319,6 +321,18 @@ function bindSearch(sel, set, rerender){
   qi.addEventListener("input", (e)=>{ if (composing || e.isComposing) return; go(e.target); });
 }
 
+// ===== 配方（暴雪已學配方 + 中文對照 recipes.json）=====
+const REC_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/recipes.json";
+let recMap = null, recTried = false;
+async function loadRec(){ if (recTried) return recMap; recTried = true;
+  try { const r = await fetch(REC_URL, {cache:"no-cache"}); if (r.ok) recMap = await r.json(); } catch(e) {} return recMap; }
+// 舊格式是字串（英文名），新格式是 [id, 英文名]
+const recId = (k)=>Array.isArray(k) ? k[0] : null;
+const recEn = (k)=>Array.isArray(k) ? k[1] : k;
+function recInfo(k){ const v = recMap && recId(k)!=null && recMap[recId(k)];
+  return { id: recId(k), en: recEn(k), zh: v && v[0] || null, item: v && v[1] || null, q: v && v[2] != null ? v[2] : 1, group: v && v[3] || "其他" }; }
+const recLabel = (r)=> r.zh ? esc(r.zh) : `${esc(r.en)} <span class="meta" title="暫時沒有中文名稱">ⓘ</span>`;
+
 // ===== 商人貢獻點（資料：data/favor.json）=====
 let favor = null, favorView = "crates", favorQ = "", favorProf = "附魔", favorRep = "全部";
 let writs = null, writProf = "全部", writRep = 0, writSort = "prof";
@@ -359,7 +373,7 @@ async function renderFavor(){
     // 暴雪的配方名稱是英文，轉成網址格式後跟成品的 MetaForge 代號比對
     const crafters = (w)=>{ if (!w.prof) return []; const out=[]; const seen=new Set();
       for (const m of members) { if (seen.has(m.key)) continue; const known = m.recipes && m.recipes[w.prof];
-        if (known && w.itemSlug) { if (known.some((n)=>slugEn(n)===w.itemSlug)) { seen.add(m.key); out.push(m.name); } continue; }
+        if (known && w.itemSlug) { if (known.some((n)=>slugEn(recEn(n))===w.itemSlug)) { seen.add(m.key); out.push(m.name); } continue; }
         if (w.skill==null) continue;
         for (const pr of m.professions||[]) if (pr.name===w.prof && pr.skill>=Math.min(w.skill,300)) { seen.add(m.key); out.push(m.name); break; } }
       return out; };
@@ -457,7 +471,7 @@ function tipHtml(key){
     ${r.effect?`<div class="tip-e">${esc(r.effect)}</div>`:""}
     ${r.mats?`<div class="tip-h">材料</div><div class="tip-mats">${ah?matsHtml(r.mats):esc(r.mats)}</div>`:'<div class="tip-h">效果和材料整理中</div>'}
     ${ah&&r.creates&&ahPrice(r.creates.name)!=null?`<div class="tip-mat"><span>成品在拍賣場</span><span class="pc">≈ ${money(ahPrice(r.creates.name))}</span></div>`:""}
-    ${(()=>{ const en = slugEn(r.en); const who = members.filter((m)=>m.recipes && (m.recipes[prof]||[]).some((n)=>slugEn(n)===en)).map((m)=>m.name); return who.length?`<div class="tip-h">公會裡已學會</div><div class="tip-who">${who.map((n)=>"📍 "+esc(n)).join("　")}</div>`:""; })()}
+    ${(()=>{ const en = slugEn(r.en); const who = members.filter((m)=>m.recipes && (m.recipes[prof]||[]).some((n)=>slugEn(recEn(n))===en)).map((m)=>m.name); return who.length?`<div class="tip-h">公會裡已學會</div><div class="tip-who">${who.map((n)=>"📍 "+esc(n)).join("　")}</div>`:""; })()}
     ${r.note?`<div class="tip-n">⚠️ ${esc(r.note)}</div>`:""}
     ${r.mats&&/\*/.test(r.mats)?`<div class="tip-n">* Forever 新材料，中文名暫譯</div>`:""}
     ${r.slug?`<div class="tip-n">資料：MetaForge${ah?"・"+esc(ahNote()):""}</div>`:""}`;
@@ -530,16 +544,56 @@ const profBar = (skill, max)=>{
 };
 // ===== 專業技能名冊 =====
 const SECONDARY = new Set(["烹飪","急救","釣魚","Cooking","First Aid","Fishing"]);
+// 成員詳細頁：會的配方（每個專業一列，點了才展開；依部位／類型分組）
+function recipesHtml(m){
+  if (!m.recipes || !Object.keys(m.recipes).length) return "";
+  const profs = m.professions || [];
+  const isSec = (n)=>{ const p = profs.find((x)=>x.name===n); return p ? p.secondary : SECONDARY.has(n); };
+  const block = (title, names)=>{
+    const list = names.flatMap((n)=>(m.recipes[n]||[]).map((k)=>Object.assign(recInfo(k), {prof:n})));
+    if (!list.length) return "";
+    const groups = {};
+    for (const r of list) (groups[r.group] = groups[r.group] || []).push(r);
+    const order = Object.keys(groups).sort((a,b)=>(a==="其他")-(b==="其他") || groups[b].length-groups[a].length);
+    return `<details class="rec"><summary><span>${title}</span><span class="meta">${list.length} 個</span></summary>
+      ${order.map((g)=>`<div class="rec-g">${esc(g)}</div><div class="rec-c">${groups[g].sort((a,b)=>(a.zh||a.en).localeCompare(b.zh||b.en,"zh-Hant")).map((r)=>`<span class="q${r.q}">${recLabel(r)}</span>`).join("")}</div>`).join("")}</details>`;
+  };
+  const prim = Object.keys(m.recipes).filter((n)=>!isSec(n));
+  const sec = Object.keys(m.recipes).filter((n)=>isSec(n));
+  const sk = (n)=>{ const p = profs.find((x)=>x.name===n); return p ? ` ${p.skill}/${p.max}` : ""; };
+  return `<h3>會的配方 <span class="meta">點專業展開</span></h3>${prim.map((n)=>block(esc(n)+sk(n), [n])).join("")}${sec.length?block(sec.map(esc).join("・"), sec):""}`;
+}
+
+let whoQ = "";
+function whoHtml(){
+  const q = whoQ.trim().toLowerCase();
+  let html = `<div class="panel"><h2>🔍 誰會做？</h2><input class="fv-search" id="whoQ" placeholder="輸入想做的東西，例如：火焰之油、長靴、繃帶" value="${esc(whoQ)}">`;
+  if (!q) return html + `<p class="help" style="margin:0">依暴雪官方的已學配方。角色要登出遊戲後才會更新。</p></div>`;
+  const idx = new Map();
+  for (const m of members) for (const [prof, list] of Object.entries(m.recipes||{})) for (const k of list) {
+    const r = recInfo(k); const key = r.id != null ? "i"+r.id : "e"+r.en;
+    if (!idx.has(key)) idx.set(key, Object.assign(r, {prof, who: []}));
+    const e = idx.get(key); if (!e.who.some((x)=>x.key===m.key)) e.who.push(m);
+  }
+  const hit = [...idx.values()].filter((r)=>(r.zh||"").toLowerCase().includes(q) || (r.en||"").toLowerCase().includes(q))
+    .sort((a,b)=>((b.zh||b.en).toLowerCase()===q)-((a.zh||a.en).toLowerCase()===q) || b.who.length-a.who.length);
+  html += `<p class="help" style="margin:0 0 6px">找到 ${hit.length} 樣${hit.length>40?"，只列前 40 樣":""}</p>`;
+  html += hit.slice(0,40).map((r)=>`<div class="who-r"><div class="who-h"><span class="q${r.q}">${recLabel(r)}</span><span class="meta">${esc(r.prof)}</span></div>
+    <div class="who-c">${r.who.map((m)=>`<span data-open="${esc(m.key)}">${esc(m.name)}${!m._isMain?`<small>（${esc(m.player||m._mainName||"")} 的小號）</small>`:""}</span>`).join("")}</div></div>`).join("") || '<div class="empty">公會裡還沒有人會做，或是名稱打法不一樣（中英文都可以搜）</div>';
+  return html + `</div>`;
+}
 function renderProfs(){
   tagPlayers();
+  if (!recTried && members.some((m)=>m.recipes)) loadRec().then(()=>{ if (currentTab === "profs") renderProfs(); });
   const by = {};
   for (const m of members) for (const p of m.professions||[]) (by[p.name] = by[p.name] || {sec: p.secondary || SECONDARY.has(p.name), rows: []}).rows.push({m, p});
   const names = Object.keys(by).sort((a,b)=> (by[a].sec - by[b].sec) || (by[b].rows.length - by[a].rows.length));
-  $("#profsBody").innerHTML = names.length ? names.map((n)=>{
+  $("#profsBody").innerHTML = (members.some((m)=>m.recipes) ? whoHtml() : "") + (names.length ? names.map((n)=>{
     const rows = by[n].rows.sort((a,b)=>(b.p.skill||0)-(a.p.skill||0));
     return `<div class="panel"><h2>${esc(n)}${by[n].sec?' <span class="meta">次要技能</span>':""} <span class="meta">· ${rows.length} 人</span></h2>
       <table class="ptable"><colgroup><col class="c-name"><col><col class="c-num"></colgroup>${rows.map(({m,p})=>`<tr><td class="pname">${nameCell(m)}</td><td>${profBar(p.skill, p.max)}</td><td class="n">${p.skill}/${p.max}</td></tr>`).join("")}</table></div>`;
-  }).join("") : '<div class="empty">還沒有成員資料</div>';
+  }).join("") : '<div class="empty">還沒有成員資料</div>');
+  bindSearch("#whoQ", (v)=>{ whoQ = v; }, renderProfs);
 }
 
 // ===== 最新成就動態 =====
@@ -740,4 +794,5 @@ setInterval(()=>{ if (!document.hidden) loadAll(); }, 30*60*1000);
 const cached = readCache(); if (cached){ members = cached.members; loading = false; render(); $("#status").textContent = "顯示上次的資料，正在更新…"; }
 render();
 loadAll();
+loadRec().then(()=>{ if (recMap && currentTab === "profs") renderProfs(); });
 }
