@@ -285,8 +285,9 @@ async function renderGuides(){
 }
 
 
-// ===== 商人的恩惠（資料：data/favor.json）=====
+// ===== 商人貢獻點（資料：data/favor.json）=====
 let favor = null, favorView = "crates", favorQ = "", favorProf = "附魔", favorRep = "全部";
+let writs = null, writProf = "全部", writRep = 0;
 async function renderFavor(){
   if (!favor) {
     try { favor = await fetch("data/favor.json", {cache:"no-cache"}).then((r)=>r.json()); }
@@ -309,9 +310,28 @@ async function renderFavor(){
     const kv = (rows)=>rows.map(([k,v])=>`<div class="fv-kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
     html = `<div class="fv-box"><h4>📍 交件地點</h4><div class="fv-loc"><b style="color:#e0584f">部落</b>${esc(f.turnin.horde)}</div><div class="fv-loc"><b style="color:#5b9bff">聯盟</b>${esc(f.turnin.alliance)}</div></div>
       <div class="fv-box"><h4>📦 流程</h4><ol class="fv-steps">${f.steps.map((x)=>`<li>${esc(x)}</li>`).join("")}</ol></div>
-      <div class="fv-box"><h4>💰 每箱換多少恩惠</h4>${kv(f.favor)}</div>
+      <div class="fv-box"><h4>💰 每箱換多少貢獻點</h4>${kv(f.favor)}</div>
       <div class="fv-box"><h4>⭐ 聲望任務（一次性）</h4>${kv(f.rep)}</div>
-      <div class="fv-box"><h4>🎁 其他獎勵（恩惠）</h4>${kv(f.rewards)}</div>`;
+      <div class="fv-box"><h4>🎁 其他獎勵（貢獻點）</h4>${kv(f.rewards)}</div>`;
+  } else if (favorView === "writs") {
+    if (!writs) { try { writs = await fetch("data/writs.json", {cache:"no-cache"}).then((r)=>r.json()); } catch(e) { writs = { writs: [] }; } }
+    const all = writs.writs || [];
+    const PROF_ORDER = ["鍛造","裁縫","製皮","鍊金術","工程學","附魔","烹飪","急救"];
+    const profs = ["全部", ...PROF_ORDER.filter((p)=>all.some((w)=>w.prof===p)), ...(all.some((w)=>!w.prof)?["其他"]:[])];
+    // 公會裡誰做得出來：同專業、技能 ≥ 成品需要的技能
+    const crafters = (w)=>{ if (!w.prof || w.skill==null) return []; const out=[]; const seen=new Set();
+      for (const m of members) for (const pr of m.professions||[]) if (pr.name===w.prof && pr.skill>=Math.min(w.skill,300) && !seen.has(m.key)) { seen.add(m.key); out.push(m.name); } return out; };
+    const q = favorQ.trim();
+    const rows = all.filter((w)=>(writProf==="全部" || (writProf==="其他" ? !w.prof : w.prof===writProf)) && (!writRep || w.rep===writRep) && (!q || w.name.includes(q) || (w.item||"").includes(q) || (w.mats||"").includes(q)))
+      .sort((a,b)=>(PROF_ORDER.indexOf(a.prof)+1||99)-(PROF_ORDER.indexOf(b.prof)+1||99) || (a.skill??999)-(b.skill??999));
+    html = `<div class="wr-best">🏆 <b>最快練到崇拜</b>：做完貧瘠之地的一次性任務後，一直交「工匠令狀：精製實心彈丸」（每次 200 個，+175），大約 229 次到崇拜。<br>練到崇拜總共要 42,000 聲望；尊敬是 9,000。</div>
+      <div class="fv-filter">${profs.map((p)=>`<button data-wprof="${esc(p)}" class="${p===writProf?"on":""}">${esc(p)}</button>`).join("")}</div>
+      <div class="fv-filter">${[[0,"全部聲望"],[175,"+175"],[225,"+225"],[300,"+300"]].map(([v,l])=>`<button data-wrep="${v}" class="${v===writRep?"on":""}">${l}</button>`).join("")}</div>
+      <input class="fv-search" id="fvQ" placeholder="🔍 搜尋令狀、成品或材料" value="${esc(favorQ)}">
+      <p class="help" style="margin:0 0 8px">共 ${rows.length} 張・技能是大約值（製作變黃的點數）・📍 是公會裡技能已到這個點數的人${writs.enrichedAt?"":"・專業和材料資料整理中"}</p>
+      <div class="fv-box">${rows.map((w)=>{ const who = crafters(w); const tip = w.mats||w.prof;
+        return `<div class="wr-r${tip?" has-tip":""}" data-wtip="${esc(w.name)}"><span class="nm">${esc(w.name)}${tip?' <span class="ti">ⓘ</span>':""}<span class="sub">交 ${esc(w.item||w.name)} ×${w.qty||1}${w.prof?`・${esc(w.prof)}${w.skill?" 約 "+Math.min(w.skill,300):""}`:""}</span></span><span class="rp rp${w.rep}">+${w.rep}</span>${who.length?`<div class="wr-who">${who.slice(0,6).map((n)=>`<span>📍 ${esc(n)}</span>`).join("")}${who.length>6?`<span>+${who.length-6}</span>`:""}</div>`:""}</div>`; }).join("") || '<div class="empty">沒有符合的令狀</div>'}</div>`;
+    if (writs.source) html += `<p class="help" style="margin-top:8px">${esc(writs.source)}</p>`;
   } else {
     const profs = Object.keys(f.vendors);
     const list = (f.recipes[favorProf] || []);
@@ -319,7 +339,7 @@ async function renderFavor(){
     const rows = list.filter((r)=>(favorRep==="全部"||r.rep===favorRep) && (!q || r.zh.toLowerCase().includes(q) || r.en.toLowerCase().includes(q)));
     const total = list.reduce((a,r)=>a+r.cost,0);
     html = `<div class="fv-filter">${profs.map((p)=>`<button data-fprof="${esc(p)}" class="${p===favorProf?"on":""}">${esc(p)}</button>`).join("")}</div>
-      <p class="help" style="margin:0 0 8px">部落商人：${esc(f.vendors[favorProf]||"")}${list.length?`・共 ${list.length} 張，全買要 ${total.toLocaleString()} 恩惠`:""}</p>`;
+      <p class="help" style="margin:0 0 8px">部落商人：${esc(f.vendors[favorProf]||"")}${list.length?`・共 ${list.length} 張，全買要 ${total.toLocaleString()} 貢獻點`:""}</p>`;
     if (!list.length) html += '<div class="empty">這個專業的配方清單整理中</div>';
     else {
       html += `<div class="fv-filter">${["全部","無","友善","尊敬"].map((r)=>`<button data-frep="${r}" class="${r===favorRep?"on":""}">${r==="無"?"不用聲望":r}</button>`).join("")}</div>
@@ -335,12 +355,20 @@ async function renderFavor(){
 
 // ===== 配方說明框（電腦：滑鼠移上去；手機：點一下從下方滑出）=====
 const canHover = (()=>{ try { return matchMedia("(hover: hover) and (pointer: fine)").matches; } catch(e) { return false; } })();
+function writTipHtml(name){
+  const w = writs && (writs.writs||[]).find((x)=>x.name===name); if (!w) return "";
+  return `<div class="tip-t">工匠令狀：${esc(w.name)}</div><div class="tip-m">交 ${esc(w.item||w.name)} ×${w.qty||1}・+${w.rep} 聲望</div>
+    ${w.prof?`<div class="tip-c q${w.quality??1}">${esc(w.item||w.name)}<span>${esc(w.prof)}${w.skill?" 技能約 "+Math.min(w.skill,300):""}</span></div>`:""}
+    ${w.mats?`<div class="tip-h">材料（做一次）</div><div class="tip-mats">${esc(w.mats)}</div>`:'<div class="tip-h">材料整理中</div>'}
+    ${w.quest?'<div class="tip-n">資料：MetaForge</div>':""}`;
+}
 function tipHtml(key){
+  if (key && key.startsWith("writ:")) return writTipHtml(key.slice(5));
   if (!favor) return "";
   const [prof, en] = key.split("|");
   const r = (favor.recipes[prof]||[]).find((x)=>x.en===en); if (!r) return "";
   return `<div class="tip-t">${esc(r.zh)}</div><div class="tip-en">${esc(r.en)}</div>
-    <div class="tip-m">需要${esc(prof)} ${r.skill}・${r.cost} 恩惠・${r.rep==="無"?"不用聲望":esc(r.rep)}</div>
+    <div class="tip-m">需要${esc(prof)} ${r.skill}・${r.cost} 貢獻點・${r.rep==="無"?"不用聲望":esc(r.rep)}</div>
     ${r.creates?`<div class="tip-c q${r.creates.quality??1}">${esc(r.creates.name)}<span>${esc([r.creates.slot,r.creates.sub].filter(Boolean).join("・"))}</span></div>`:""}
     ${r.lines&&r.lines.length?`<div class="tip-lines">${r.lines.map((l)=>`<div class="${/^(裝備|使用|擊中時)/.test(l)||/^\+/.test(l)?"g":""}">${esc(l)}</div>`).join("")}</div>`:""}
     ${r.effect?`<div class="tip-e">${esc(r.effect)}</div>`:""}
@@ -353,9 +381,9 @@ function tipEl(){ let t = document.getElementById("tip"); if (!t) { t = document
 function hideTip(){ const t = document.getElementById("tip"); if (t) t.className = ""; }
 document.addEventListener("mouseover", (e)=>{
   if (!canHover) return;
-  const row = e.target.closest(".fv-r.has-tip"); const t = tipEl();
+  const row = e.target.closest(".fv-r.has-tip, .wr-r.has-tip"); const t = tipEl();
   if (!row) { t.className = ""; return; }
-  t.innerHTML = tipHtml(row.dataset.tip); t.className = "show float";
+  t.innerHTML = tipHtml(row.dataset.tip || ("writ:" + row.dataset.wtip)); t.className = "show float";
   const b = row.getBoundingClientRect(), w = t.offsetWidth, h = t.offsetHeight;
   // 優先放在列的右邊；右邊放不下就放在列的正下方（不蓋住價格）
   let x = b.right + 10, y = b.top;
@@ -367,8 +395,8 @@ document.addEventListener("mouseover", (e)=>{
 document.addEventListener("click", (e)=>{
   if (canHover) return;
   const t = tipEl();
-  const row = e.target.closest(".fv-r.has-tip");
-  if (row) { t.innerHTML = '<div class="tip-grab"></div>' + tipHtml(row.dataset.tip); t.style.left = ""; t.style.top = ""; t.className = "show sheet"; e.stopPropagation(); return; }
+  const row = e.target.closest(".fv-r.has-tip, .wr-r.has-tip");
+  if (row) { t.innerHTML = '<div class="tip-grab"></div>' + tipHtml(row.dataset.tip || ("writ:" + row.dataset.wtip)); t.style.left = ""; t.style.top = ""; t.className = "show sheet"; e.stopPropagation(); return; }
   if (!e.target.closest("#tip") || e.target.closest(".tip-grab")) hideTip();
 }, true);
 
@@ -611,6 +639,8 @@ document.addEventListener("click",(e)=>{
   const fv = e.target.closest("[data-fv]"); if (fv) { favorView = fv.dataset.fv; favorQ = ""; renderFavor(); }
   const fp = e.target.closest("[data-fprof]"); if (fp) { favorProf = fp.dataset.fprof; favorQ = ""; favorRep = "全部"; renderFavor(); }
   const fr = e.target.closest("[data-frep]"); if (fr) { favorRep = fr.dataset.frep; renderFavor(); }
+  const wp = e.target.closest("[data-wprof]"); if (wp) { writProf = wp.dataset.wprof; renderFavor(); }
+  const wr = e.target.closest("[data-wrep]"); if (wr) { writRep = +wr.dataset.wrep; renderFavor(); }
 });
 for (const d of document.querySelectorAll("dialog")) d.addEventListener("click",(e)=>{ if(e.target===d) d.close(); });
 $("#q").oninput = render; $("#fClass").onchange = render; $("#fMain").onchange = render; $("#sort").onchange = render;

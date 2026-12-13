@@ -1,4 +1,4 @@
-// 用 MetaForge 繁中資料庫補齊恩惠配方：正式中文名、材料、做出的物品與屬性
+// 用 MetaForge 繁中資料庫補齊貢獻點配方：正式中文名、材料、做出的物品與屬性
 // GitHub Actions 每週跑一次；抓不到的配方保留原本資料，列在 favor.json 的 enrichMisses
 const fs = require("fs");
 const { wowUnflatten } = require("../lib/extract.js");

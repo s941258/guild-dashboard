@@ -6,6 +6,8 @@ const UA = { "user-agent": "Mozilla/5.0 (compatible; TianBengGuildBot/1.0; +http
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PROF = { Alchemy: "鍊金術", Blacksmithing: "鍛造", Enchanting: "附魔", Engineering: "工程學", Leatherworking: "製皮", Tailoring: "裁縫", Cooking: "烹飪", "First Aid": "急救", Mining: "採礦" };
 const TABS = ["consumables", "armor", "weapons", "trade-goods", "miscellaneous", "containers", "quivers", "projectiles"];
+// MetaForge 沒有製作資料的幾張，手動補專業（不猜技能數字）
+const MANUAL = { "戈多克巨魔裝": "製皮", "巨型瑟銀戰斧": "鍛造", "帝國鎧甲護胸": "鍛造", "輻光頭環": "鍛造", "符文布包": "裁縫", "符文布靴": "裁縫" };
 const norm = (s) => String(s || "").replace(/^工匠令狀[：:\s-]*/, "").replace(/\s+/g, "").trim();
 
 async function getData(path) {
@@ -70,6 +72,7 @@ function findList(nodes) {
       ok++;
     } else misses.push(w.name + "（沒有製作資料）");
   }
+  for (const w of d.writs) if (!w.prof && MANUAL[w.name]) { w.prof = MANUAL[w.name]; w.manual = true; }
   d.enrichedAt = new Date().toISOString();
   d.enrichStats = { total: d.writs.length, ok, questsFound: quests.size };
   d.enrichMisses = misses;

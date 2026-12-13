@@ -833,7 +833,9 @@
    "qty": 1,
    "rep": 300,
    "quest": "craftsmans-writ-gordok-ogre-suit",
-   "itemSlug": "gordok-ogre-suit"
+   "itemSlug": "gordok-ogre-suit",
+   "prof": "製皮",
+   "manual": true
   },
   {
    "name": "暴怒藥水",
@@ -1040,7 +1042,9 @@
    "itemSlug": "craftsmans-writ-huge-thorium-battleaxe-264131",
    "itemTab": "consumables",
    "itemId": 264131,
-   "quality": 3
+   "quality": 3,
+   "prof": "鍛造",
+   "manual": true
   },
   {
    "name": "帝國鎧甲護胸",
@@ -1051,7 +1055,9 @@
    "itemSlug": "craftsmans-writ-imperial-plate-chest-264129",
    "itemTab": "consumables",
    "itemId": 264129,
-   "quality": 3
+   "quality": 3,
+   "prof": "鍛造",
+   "manual": true
   },
   {
    "name": "秘銀杆",
@@ -1524,7 +1530,9 @@
    "itemSlug": "craftsmans-writ-radiant-circlet-264125",
    "itemTab": "consumables",
    "itemId": 264125,
-   "quality": 3
+   "quality": 3,
+   "prof": "鍛造",
+   "manual": true
   },
   {
    "name": "紅色魔紋束褲",
@@ -1591,7 +1599,9 @@
    "itemSlug": "craftsmans-writ-runecloth-bag-264153",
    "itemTab": "consumables",
    "itemId": 264153,
-   "quality": 3
+   "quality": 3,
+   "prof": "裁縫",
+   "manual": true
   },
   {
    "name": "符文布靴",
@@ -1602,7 +1612,9 @@
    "itemSlug": "craftsmans-writ-runecloth-boots-264154",
    "itemTab": "consumables",
    "itemId": 264154,
-   "quality": 3
+   "quality": 3,
+   "prof": "裁縫",
+   "manual": true
   },
   {
    "name": "符刻皮甲護腕",
