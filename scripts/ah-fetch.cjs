@@ -1,6 +1,6 @@
 // 拍賣場價格（台服永恆版・PvP 部落拍賣場），資料：Blizzard 官方 Game Data API
 // 每小時由 GitHub Actions 執行，結果存到 ah-data 分支（每次整個覆蓋，不留舊歷史）。
-// 依暴雪條款：只公開彙整後的價格，標註來源，所有暴雪資料最多保留 30 天。
+// 依暴雪條款：只公開彙整後的價格，標註來源，所有暴雪資料最多保留 30 天。 （金鑰更新後測試）
 const fs = require("fs");
 const path = require("path");
 
