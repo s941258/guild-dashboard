@@ -1,0 +1,126 @@
+// 拍賣場價格（台服永恆版・PvP 部落拍賣場），資料：Blizzard 官方 Game Data API
+// 每小時由 GitHub Actions 執行，結果存到 ah-data 分支（每次整個覆蓋，不留舊歷史）。
+// 依暴雪條款：只公開彙整後的價格，標註來源，所有暴雪資料最多保留 30 天。
+const fs = require("fs");
+const path = require("path");
+
+const ID = process.env.BLIZZARD_CLIENT_ID, SECRET = process.env.BLIZZARD_CLIENT_SECRET;
+const OUT = process.argv[2] || "ahd";          // ah-data 分支的工作資料夾
+const HOST = "https://tw.api.blizzard.com";
+const NS_DYN = "dynamic-forever-tw", NS_STATIC = "static-forever-tw";
+const RULESET = 1;                             // 1 = PvP
+const HOUSE = 113;                             // PvP 部落拍賣場（對照 wowfah 掛單數確認）
+const KEEP_DAYS = 30;                          // 暴雪條款：資料最多保留 30 天
+const NAME_TTL_DAYS = 25;                      // 物品名稱也是暴雪資料，25 天重抓一次
+const MAX_NAME_FETCH = 3000;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const readJson = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
+const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Taipei", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+
+let T;
+async function token() {
+  const r = await fetch("https://oauth.battle.net/token", {
+    method: "POST",
+    headers: { Authorization: "Basic " + Buffer.from(ID + ":" + SECRET).toString("base64"), "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=client_credentials",
+  });
+  if (!r.ok) throw new Error("token " + r.status);
+  T = (await r.json()).access_token;
+}
+async function api(p, ns, tries = 3) {
+  for (let i = 0; i < tries; i++) {
+    const r = await fetch(`${HOST}${p}?namespace=${ns}&locale=zh_TW`, { headers: { Authorization: "Bearer " + T } });
+    if (r.status === 429 || r.status >= 500) { await sleep(1500 * (i + 1)); continue; }
+    return { status: r.status, j: r.ok ? await r.json() : null, lm: r.headers.get("last-modified") };
+  }
+  return { status: 0, j: null };
+}
+
+// 公會用得到的物品名稱（令狀成品與材料、木箱材料、配方材料），用來記每日走勢
+function watchNames() {
+  const s = new Set();
+  const addMats = (str) => (str || "").split("、").forEach((x) => { const m = x.trim().match(/^(.+?)\s+\d+$/); if (m) s.add(m[1].replace(/\*$/, "").trim()); });
+  const writs = readJson("data/writs.json", { writs: [] }).writs || [];
+  for (const w of writs) { if (w.item) s.add(w.item); addMats(w.mats); }
+  const favor = readJson("data/favor.json", {});
+  for (const list of Object.values(favor.crates || {})) for (const c of list) for (const f of c.fills) addMats(f);
+  for (const list of Object.values(favor.recipes || {})) for (const r of list) addMats(r.mats);
+  return s;
+}
+
+(async () => {
+  if (!ID || !SECRET) throw new Error("缺少 BLIZZARD_CLIENT_ID / BLIZZARD_CLIENT_SECRET");
+  fs.mkdirSync(OUT, { recursive: true });
+  await token();
+
+  // 1) 下載拍賣場：一般物品 + 可堆疊材料
+  const a = await api(`/data/wow/ruleset/${RULESET}/auctions/${HOUSE}`, NS_DYN);
+  const c = await api(`/data/wow/ruleset/${RULESET}/auctions/${HOUSE}/commodities`, NS_DYN);
+  if (a.status !== 200 || c.status !== 200) throw new Error(`auctions ${a.status} / commodities ${c.status}`);
+  const listings = [...(a.j.auctions || []), ...(c.j.auctions || [])];
+  if (listings.length < 1000) throw new Error("掛單太少，可能是暴雪那邊暫時有問題：" + listings.length);
+
+  // 2) 每樣物品：最低單價、市價（最便宜 15% 數量的加權平均）、總數量
+  const by = new Map();
+  for (const x of listings) {
+    const id = x.item && x.item.id; if (!id) continue;
+    const q = x.quantity || 1;
+    const unit = x.unit_price != null ? x.unit_price : (x.buyout != null ? Math.round(x.buyout / q) : null);
+    if (unit == null || unit <= 0) continue;
+    if (!by.has(id)) by.set(id, []);
+    by.get(id).push([unit, q]);
+  }
+  const stats = new Map();
+  for (const [id, arr] of by) {
+    arr.sort((p, q) => p[0] - q[0]);
+    const total = arr.reduce((s, z) => s + z[1], 0);
+    const want = Math.max(1, Math.ceil(total * 0.15));
+    let got = 0, sum = 0;
+    for (const [u, q] of arr) { const take = Math.min(q, want - got); sum += u * take; got += take; if (got >= want) break; }
+    stats.set(id, [arr[0][0], Math.round(sum / got), total]);
+  }
+
+  // 3) 物品名稱（官方繁中），快取在 ah-data 分支，25 天後重抓
+  const namesFile = path.join(OUT, "names.json");
+  const cache = readJson(namesFile, {});
+  const now = Date.now(), ttl = NAME_TTL_DAYS * 864e5;
+  for (const k of Object.keys(cache)) if (!stats.has(+k) && now - cache[k][1] > KEEP_DAYS * 864e5) delete cache[k];
+  const need = [...stats.keys()].filter((id) => !cache[id] || now - cache[id][1] > ttl).slice(0, MAX_NAME_FETCH);
+  let nameOk = 0, nameMiss = 0;
+  for (let i = 0; i < need.length; i += 8) {
+    await Promise.all(need.slice(i, i + 8).map(async (id) => {
+      const r = await api(`/data/wow/item/${id}`, NS_STATIC, 2);
+      if (r.status === 200 && r.j && r.j.name) { cache[id] = [r.j.name, now]; nameOk++; }
+      else { cache[id] = [null, now]; nameMiss++; }
+    }));
+    await sleep(120);
+  }
+  fs.writeFileSync(namesFile, JSON.stringify(cache));
+
+  // 4) 依名稱輸出（同名多個 id 時取數量多的那個）
+  const p = {};
+  for (const [id, s] of stats) {
+    const nm = cache[id] && cache[id][0]; if (!nm) continue;
+    if (!p[nm] || p[nm][2] < s[2]) p[nm] = [s[0], s[1], s[2], id];
+  }
+  const updatedAt = new Date().toISOString();
+  fs.writeFileSync(path.join(OUT, "ah.json"), JSON.stringify({
+    source: "Blizzard Entertainment 官方 API・魔獸世界：永恆 台服・PvP 部落拍賣場",
+    updatedAt, blizzardLastModified: a.lm || null,
+    listings: listings.length, items: stats.size, named: Object.keys(p).length,
+    unit: "銅（1 金 = 10000 銅）", fields: ["最低單價", "市價", "總數量", "物品ID"], p,
+  }));
+
+  // 5) 每日走勢（只記公會用得到的物品的市價），最多 30 天
+  const histFile = path.join(OUT, "history.json");
+  const hist = readJson(histFile, {});
+  const watch = watchNames(), d = today(), day = {};
+  for (const nm of watch) if (p[nm]) day[nm] = p[nm][1];
+  hist[d] = day;
+  const cutoff = new Date(Date.now() - (KEEP_DAYS - 1) * 864e5).toISOString().slice(0, 10);
+  for (const k of Object.keys(hist)) if (k < cutoff) delete hist[k];
+  fs.writeFileSync(histFile, JSON.stringify(hist));
+
+  console.log(`掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
+})().catch((e) => { console.error(String(e.message || e)); process.exit(1); });
