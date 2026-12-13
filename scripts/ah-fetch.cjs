@@ -170,5 +170,40 @@ function watchNames() {
   for (const k of Object.keys(hist)) if (k < cutoff) delete hist[k];
   fs.writeFileSync(histFile, JSON.stringify(hist));
 
+  // 7) 配方中文對照：暴雪「已學配方」只有英文名，用配方 → 成品物品對照出中文名稱與分類
+  //    配方 id 來自名單成員的專業資料；結果快取 25 天（暴雪資料最多保留 30 天）
+  const recFile = path.join(OUT, "recipes.json");
+  const rec = readJson(recFile, {});
+  for (const k of Object.keys(rec)) if (now - rec[k][4] > ttl) delete rec[k];
+  const slugs = readJson("members.json", []).map((m) => { try { return decodeURIComponent(new URL(m.url).pathname).split("/").filter(Boolean).pop().toLowerCase(); } catch { return ""; } }).filter(Boolean);
+  const recIds = new Set();
+  for (const sl of slugs) {
+    const r = await api(`/profile/wow/character/${encodeURIComponent(sl)}/professions`, "profile-forever-tw", 2);
+    if (r.status !== 200 || !r.j) continue;
+    for (const x of [...(r.j.primaries || []), ...(r.j.secondaries || [])]) for (const t of x.tiers || []) for (const k of t.known_recipes || []) if (k.id) recIds.add(k.id);
+    await sleep(60);
+  }
+  const recNeed = [...recIds].filter((id) => !rec[id]).slice(0, 2500);
+  let recOk = 0;
+  for (let i = 0; i < recNeed.length; i += 6) {
+    await Promise.all(recNeed.slice(i, i + 6).map(async (id) => {
+      const r = await api(`/data/wow/recipe/${id}`, NS_STATIC, 3);
+      if (r.status === 404) { rec[id] = [null, null, null, null, now]; return; }
+      if (r.status !== 200 || !r.j) return;
+      const ci = r.j.crafted_item && r.j.crafted_item.id;
+      if (!ci) { rec[id] = [/[一-鿿]/.test(r.j.name || "") ? r.j.name : null, null, null, null, now]; recOk++; return; }
+      const it = await api(`/data/wow/item/${ci}`, NS_STATIC, 3);
+      if (it.status !== 200 || !it.j) return;
+      const q = it.j.quality && it.j.quality.type;
+      const inv = it.j.inventory_type && it.j.inventory_type.type !== "NON_EQUIP" ? it.j.inventory_type.name : null;
+      const group = inv || (it.j.item_subclass && it.j.item_subclass.name) || (it.j.item_class && it.j.item_class.name) || null;
+      rec[id] = [it.j.name || null, ci, { POOR: 0, COMMON: 1, UNCOMMON: 2, RARE: 3, EPIC: 4, LEGENDARY: 5 }[q] ?? 1, group, now];
+      recOk++;
+    }));
+    await sleep(100);
+  }
+  fs.writeFileSync(recFile, JSON.stringify(rec));
+  console.log(`配方對照：名單配方 ${recIds.size}・新對照 ${recOk}・快取 ${Object.keys(rec).length}`);
+
   console.log(`套利 ${arbToBW.length}+${arbFromBW.length}・撿便宜 ${flip.length} 樣・掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
 })().catch((e) => { console.error(String(e.message || e)); process.exit(1); });

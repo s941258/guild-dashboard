@@ -52,7 +52,7 @@ async function fromBlizzard(slug) {
       const tiers = x.tiers || []; const t = tiers.reduce((a, b) => ((b.skill_points || 0) > (a.skill_points || 0) ? b : a), tiers[0] || {});
       const skill = t.skill_points ?? x.skill_points, max = t.max_skill_points ?? x.max_skill_points;
       profs.push({ name, skill, max, secondary });
-      const known = tiers.flatMap((tt) => (tt.known_recipes || []).map((k) => k.name)).filter(Boolean);
+      const known = tiers.flatMap((tt) => (tt.known_recipes || []).map((k) => [k.id, k.name])).filter((k) => k[0] && k[1]);  // [配方 id, 英文名]
       if (known.length) recipes[name] = known;
     }
   }

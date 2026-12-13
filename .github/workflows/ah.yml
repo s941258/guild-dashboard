@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - scripts/ah-fetch.cjs
+      - members.json
       - .github/workflows/ah.yml
 
 permissions:
@@ -30,7 +31,7 @@ jobs:
         run: |
           mkdir -p ahd
           if git fetch --depth=1 origin ah-data 2>/dev/null; then
-            for f in names.json history.json; do git show FETCH_HEAD:$f > ahd/$f 2>/dev/null || rm -f ahd/$f; done
+            for f in names.json history.json recipes.json; do git show FETCH_HEAD:$f > ahd/$f 2>/dev/null || rm -f ahd/$f; done
           fi
       - name: 抓拍賣場
         env:
@@ -43,6 +44,6 @@ jobs:
           git init -q -b ah-data
           git config user.name "guild-ah-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ah.json names.json history.json
+          git add ah.json names.json history.json recipes.json
           git commit -qm "拍賣場價格 $(TZ=Asia/Taipei date '+%F %H:%M')"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ah-data:ah-data
