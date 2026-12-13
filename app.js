@@ -414,6 +414,40 @@ async function renderFavor(){
 }
 
 
+// ===== 找物品：拍賣場有掛的（即時）＋暴雪全物品搜尋（伺服器）=====
+const itemSearchCache = new Map(); let itemSearchTimer = null;
+function searchItems(q){
+  clearTimeout(itemSearchTimer);
+  if (!q || itemSearchCache.has(q)) return;
+  itemSearchTimer = setTimeout(async ()=>{
+    itemSearchCache.set(q, null);   // 搜尋中
+    try { const j = await fetch("/api/bitem?q=" + encodeURIComponent(q)).then((r)=>r.json()); itemSearchCache.set(q, j.ok ? j.results : []); }
+    catch(e) { itemSearchCache.set(q, []); }
+    const r = $("#ahResults"); if (r && ahQ.trim() === q) r.innerHTML = ahResultsHtml();
+  }, 300);
+}
+function ahResultsHtml(){
+  const q = ahQ.trim();
+  const all = Object.entries((ah && ah.p) || {});
+  if (!q) {
+    const rows = all.sort((a,b)=>b[1][2]-a[1][2]).slice(0, 60);
+    return `<p class="help" style="margin:0 0 8px">還沒輸入：先列出拍賣場掛最多的 60 樣・點名稱看完整資料</p>
+      <div class="fv-box">${rows.map(([n,v])=>itemRow(n, v[3], v, null)).join("")}</div>`;
+  }
+  const remote = itemSearchCache.get(q);
+  const map = new Map();
+  for (const [n,v] of all) if (n.includes(q)) map.set(n, {n, id: v[3], v, r: null});
+  for (const r of remote || []) { const e = map.get(r.name); if (e) { e.r = r; e.id = e.id || r.id; } else map.set(r.name, {n: r.name, id: r.id, v: null, r}); }
+  const rows = [...map.values()].sort((a,b)=>(b.n===q)-(a.n===q) || (!!b.v)-(!!a.v) || ((b.v&&b.v[2])||0)-((a.v&&a.v[2])||0) || ((a.r&&a.r.level)||0)-((b.r&&b.r.level)||0)).slice(0, 50);
+  return `<p class="help" style="margin:0 0 8px">找到 ${map.size} 樣${map.size>50?"，只列前 50 樣":""}${remote===undefined||remote===null?"・🔎 搜尋全部物品中…":""}・有價格的排前面</p>
+    <div class="fv-box">${rows.map((e)=>itemRow(e.n, e.id, e.v, e.r)).join("") || (remote===undefined||remote===null ? '<div class="empty">搜尋中…</div>' : '<div class="empty">找不到這樣東西。永恆版新增的物品，暴雪資料庫可能還沒有</div>')}</div>`;
+}
+function itemRow(n, id, v, r){
+  const q = r ? r.q : null;
+  const info = r ? [r.level?`物品等級 ${r.level}`:"", r.req?`需要 ${r.req} 級`:""].filter(Boolean).join("・") : "";
+  return `<div class="ah-r"${itemAttr(n, id)}><span class="nm"><span class="it-link${q!=null?" q"+q:""}">${esc(n)}</span><span class="sub">${v ? `最低 ${money(v[0])}・掛 ${v[2].toLocaleString()} 個${v[4]?`・商人收 ${money(v[4])}`:""}` : "拍賣場現在沒人賣"}${info?"・"+info:""}</span></span>${v?`<span class="pr">${money(v[1])}<small>市價</small></span>`:""}</div>`;
+}
+
 // ===== 拍賣場分頁：物價查詢、撿便宜 =====
 let ahView = "search", ahQ = "", arbDir = "to";
 const whLink = (id, name)=>`<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(id)}" data-wh-rename-link="false" target="_blank" rel="noopener">${esc(name)}</a>`;
@@ -423,12 +457,8 @@ async function renderAh(){
   if (!ah) { $("#ahBody").innerHTML = '<div class="empty">拍賣場資料暫時讀不到，請稍後再試</div>'; return; }
   let html = "";
   if (ahView === "search") {
-    const q = ahQ.trim();
-    const all = Object.entries(ah.p);
-    const rows = (q ? all.filter(([n])=>n.includes(q)).sort((a,b)=>(a[0]===q?-1:b[0]===q?1:0) || b[1][2]-a[1][2]) : all.sort((a,b)=>b[1][2]-a[1][2])).slice(0, 60);
-    html = `<input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，例如：符文布、魔皇草、奧金錠" value="${esc(q)}">
-      <p class="help" style="margin:0 0 8px">${q?`找到 ${all.filter(([n])=>n.includes(q)).length} 樣${rows.length>=60?"，只列前 60 樣":""}`:"還沒輸入：先列出掛最多的 60 樣"}・市價是最便宜 15% 數量的平均，比最低價更能代表行情</p>
-      <div class="fv-box">${rows.map(([n,v])=>`<div class="ah-r"${itemAttr(n, v[3])}><span class="nm"><span class="it-link">${esc(n)}</span><span class="sub">最低 ${money(v[0])}・掛 ${v[2].toLocaleString()} 個${v[4]?`・商人收 ${money(v[4])}`:""}</span></span><span class="pr">${money(v[1])}<small>市價</small></span></div>`).join("") || '<div class="empty">拍賣場現在沒有這樣東西，或暴雪資料庫還查不到它的名稱</div>'}</div>`;
+    html = `<input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，例如：符文布、長靴、奧金錠" value="${esc(ahQ)}">
+      <div id="ahResults">${ahResultsHtml()}</div>`;
   } else if (ahView === "arb") {
     const list = (arbDir === "to" ? ah.arbToBW : ah.arbFromBW) || [];
     const fee = ah.arbFee || { faction: 0.05, blackwater: 0.15 };
@@ -445,7 +475,8 @@ async function renderAh(){
   html += `<p class="help" style="margin-top:10px">${esc(ahNote())}・拍賣場賣東西要付 5% 手續費，賣給商人不用</p>`;
   $("#ahBody").innerHTML = html;
   loadWowheadTooltips(); try { if (window.$WowheadPower) window.$WowheadPower.refreshLinks(); } catch(_) {}
-  bindSearch("#ahQ", (v)=>{ ahQ = v; }, renderAh);
+  bindSearch("#ahQ", (v)=>{ ahQ = v; }, ()=>{ const r = $("#ahResults"); if (r) r.innerHTML = ahResultsHtml(); searchItems(ahQ.trim()); });
+  if (ahView === "search" && ahQ.trim()) searchItems(ahQ.trim());
 }
 
 // ===== 物品頁：點物品名稱，一次看拍賣場價格、走勢、公會裡誰會做、哪裡用得到 =====
@@ -473,8 +504,28 @@ function priceChart(points){
   const pts = points.map((x)=>({d: x.d, p: Math.round(x.p/div*100)/100}));
   return lineChart(pts, "p", `近 30 天每日市價（${unit}）`, "#e8b84a");
 }
+const itemInfoCache = new Map();
+async function fetchItemInfo(name, id){
+  try {
+    if (!id) { const j = await fetch("/api/bitem?q=" + encodeURIComponent(name)).then((r)=>r.json()); const hit = (j.results||[]).find((x)=>x.name===name); if (!hit) return null; id = hit.id; }
+    if (itemInfoCache.has(id)) return itemInfoCache.get(id);
+    const j = await fetch("/api/bitem?id=" + encodeURIComponent(id)).then((r)=>r.json());
+    const it = j.ok ? j.item : null; itemInfoCache.set(id, it); return it;
+  } catch(e) { return null; }
+}
+function tooltipHtml(it){
+  if (!it) return "";
+  const tone = {green:"g", bad:"r", gold:"y"};
+  return `<div class="it-tip">${it.icon?`<img src="${esc(it.icon)}" alt="" width="40" height="40">`:""}<div>
+    <div class="it-tn q${it.q}">${esc(it.name)}</div>
+    ${it.level?`<div class="it-tl y">物品等級 ${esc(it.level)}</div>`:""}
+    ${(it.lines||[]).map((l)=>`<div class="it-tl ${tone[l.tone]||""}">${esc(l.t)}</div>`).join("")}
+    ${it.sell?`<div class="it-tl">賣給商人：${money(it.sell)}</div>`:""}
+  </div></div>`;
+}
 async function showItem(name, id){
   const dlg = $("#dlgItem"), box = $("#itemBody");
+  const infoP = fetchItemInfo(name, id);
   await Promise.all([loadAh(), loadRec(), loadHist(),
     favor ? null : fetch("data/favor.json").then((r)=>r.json()).then((j)=>{ favor = favor || j; }).catch(()=>{}),
     writs ? null : fetch("data/writs.json").then((r)=>r.json()).then((j)=>{ writs = writs || j; }).catch(()=>{})]);
@@ -493,6 +544,7 @@ async function showItem(name, id){
       <div class="meta">${id?`物品 ID ${esc(id)}・<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(id)}" target="_blank" rel="noopener">在 Wowhead 看完整資料 ↗</a>`:"拍賣場上沒有掛單"}</div></div>
       <button class="x" data-close>✕</button></div>
     <div class="dlg-body">
+      <div id="itTip"><p class="help">讀取物品說明…</p></div>
       <h3>拍賣場 <span class="meta">PvP 部落</span></h3>
       ${p ? `<div class="it-grid"><div><b>${money(p[1])}</b><span>市價</span></div><div><b>${money(p[0])}</b><span>最低價</span></div><div><b>${p[2].toLocaleString()}</b><span>掛單數量</span></div><div><b>${p[4]?money(p[4]):"—"}</b><span>商人收購</span></div></div>` : '<p class="help">現在拍賣場沒有人賣。</p>'}
       ${ah && p ? priceChart(hist) : ""}
@@ -503,6 +555,10 @@ async function showItem(name, id){
       <p class="help" style="margin-top:14px">${esc(ahNote())}</p>
     </div>`;
   if (!dlg.open) dlg.showModal();
+  const it = await infoP; const tb = $("#itTip");
+  if (tb) tb.innerHTML = it ? tooltipHtml(it) : '<p class="help">暴雪資料庫還沒有這樣東西的詳細資料（永恆版新增的物品常見），可以點上方 Wowhead 連結查看。</p>';
+  if (it && !id) { const m = box.querySelector(".dlg-head .meta"); if (m) m.innerHTML = `物品 ID ${esc(it.id)}・<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(it.id)}" target="_blank" rel="noopener">在 Wowhead 看完整資料 ↗</a>`; }
+  const hq = box.querySelector(".dlg-head .name"); if (it && hq) hq.className = "name q" + it.q;
 }
 document.addEventListener("click", (e)=>{
   const it = e.target.closest("[data-item]"); if (!it || e.target.closest("a[href]")) return;
