@@ -1,4 +1,4 @@
-// 暴雪 API 探測：找出永恆版台服的拍賣場。只輸出摘要，不輸出金鑰或 token。
+// 暴雪 API 探測：找出永恆版台服的拍賣場。只輸出摘要，不輸出金鑰或 token。（重跑）
 const fs = require("fs");
 const ID = process.env.BLIZZARD_CLIENT_ID, SECRET = process.env.BLIZZARD_CLIENT_SECRET;
 const out = { at: new Date().toISOString(), token: null, namespaces: [], auctions: [] };
