@@ -10,6 +10,8 @@ const HOST = "https://tw.api.blizzard.com";
 const NS_DYN = "dynamic-forever-tw", NS_STATIC = "static-forever-tw";
 const RULESET = 1;                             // 1 = PvP
 const HOUSE = 113;                             // PvP 部落拍賣場（對照 wowfah 掛單數確認）
+const HOUSE_BW = 116;                          // PvP 黑水灣拍賣場（中立，兩個陣營都能用）
+const FEE = 0.05, FEE_BW = 0.15;               // 拍賣場成交手續費：陣營 5%、中立 15%（經典版規則）
 const KEEP_DAYS = 30;                          // 暴雪條款：資料最多保留 30 天
 const NAME_TTL_DAYS = 25;                      // 物品名稱也是暴雪資料，25 天重抓一次
 const MAX_NAME_FETCH = 5000;
@@ -63,24 +65,34 @@ function watchNames() {
   if (listings.length < 1000) throw new Error("掛單太少，可能是暴雪那邊暫時有問題：" + listings.length);
 
   // 2) 每樣物品：最低單價、市價（最便宜 15% 數量的加權平均）、總數量
-  const by = new Map();
-  for (const x of listings) {
-    const id = x.item && x.item.id; if (!id) continue;
-    const q = x.quantity || 1;
-    const unit = x.unit_price != null ? x.unit_price : (x.buyout != null ? Math.round(x.buyout / q) : null);
-    if (unit == null || unit <= 0) continue;
-    if (!by.has(id)) by.set(id, []);
-    by.get(id).push([unit, q]);
-  }
+  const group = (list) => {
+    const by = new Map();
+    for (const x of list) {
+      const id = x.item && x.item.id; if (!id) continue;
+      const q = x.quantity || 1;
+      const unit = x.unit_price != null ? x.unit_price : (x.buyout != null ? Math.round(x.buyout / q) : null);
+      if (unit == null || unit <= 0) continue;
+      if (!by.has(id)) by.set(id, []);
+      by.get(id).push([unit, q]);
+    }
+    for (const arr of by.values()) arr.sort((p, q) => p[0] - q[0]);
+    return by;
+  };
+  const by = group(listings);
   const stats = new Map();
   for (const [id, arr] of by) {
-    arr.sort((p, q) => p[0] - q[0]);
     const total = arr.reduce((s, z) => s + z[1], 0);
     const want = Math.max(1, Math.ceil(total * 0.15));
     let got = 0, sum = 0;
     for (const [u, q] of arr) { const take = Math.min(q, want - got); sum += u * take; got += take; if (got >= want) break; }
     stats.set(id, [arr[0][0], Math.round(sum / got), total]);
   }
+
+  // 2b) 黑水灣拍賣場（套利用）；抓不到不影響其他功能
+  let byBW = new Map();
+  const ba = await api(`/data/wow/ruleset/${RULESET}/auctions/${HOUSE_BW}`, NS_DYN);
+  const bc = await api(`/data/wow/ruleset/${RULESET}/auctions/${HOUSE_BW}/commodities`, NS_DYN);
+  if (ba.status === 200 && bc.status === 200) byBW = group([...(ba.j.auctions || []), ...(bc.j.auctions || [])]);
 
   // 3) 物品名稱（官方繁中），快取在 ah-data 分支，25 天後重抓
   const namesFile = path.join(OUT, "names.json");
@@ -90,7 +102,7 @@ function watchNames() {
   const stale = (id) => !cache[id] || now - cache[id][1] > (cache[id][0] ? ttl : MISS_TTL_DAYS * 864e5) || (cache[id][0] && cache[id].length < 3);
   // 可堆疊材料優先（公會最常查的），再來才是裝備
   const comIds = new Set((c.j.auctions || []).map((x) => x.item && x.item.id));
-  const need = [...stats.keys()].filter(stale).sort((x, y) => (comIds.has(y) ? 1 : 0) - (comIds.has(x) ? 1 : 0)).slice(0, MAX_NAME_FETCH);
+  const need = [...new Set([...stats.keys(), ...byBW.keys()])].filter(stale).sort((x, y) => (comIds.has(y) ? 1 : 0) - (comIds.has(x) ? 1 : 0)).slice(0, MAX_NAME_FETCH);
   let nameOk = 0, nameMiss = 0, nameErr = 0;
   for (let i = 0; i < need.length; i += 6) {
     await Promise.all(need.slice(i, i + 6).map(async (id) => {
@@ -119,6 +131,23 @@ function watchNames() {
     if (profit >= 100) flipBy.set(id, [cache[id][0], id, arr[0][0], sell, units, profit]);
   }
   const flip = [...flipBy.values()].sort((x, y) => y[5] - x[5]).slice(0, 80);
+
+  // 5b) 黑水灣套利：一邊買、另一邊用「目前最低價」賣出，扣掉賣方拍賣場手續費還有賺的
+  //     可賣數量不超過對面現在掛的總數（避免一次灌爆市場）
+  const arb = (from, to, fee) => {
+    const out = [];
+    for (const [id, src] of from) {
+      const dst = to.get(id); const nm = cache[id] && cache[id][0]; if (!dst || !nm) continue;
+      const sellAt = dst[0][0], net = Math.floor(sellAt * (1 - fee));
+      const depth = dst.reduce((s, z) => s + z[1], 0);
+      let units = 0, profit = 0;
+      for (const [u, q] of src) { if (u >= net || units >= depth) break; const take = Math.min(q, depth - units); units += take; profit += (net - u) * take; }
+      if (profit >= 100) out.push([nm, id, src[0][0], sellAt, units, profit, depth]);
+    }
+    return out.sort((x, y) => y[5] - x[5]).slice(0, 60);
+  };
+  const arbToBW = byBW.size ? arb(by, byBW, FEE_BW) : [];
+  const arbFromBW = byBW.size ? arb(byBW, by, FEE) : [];
   const updatedAt = new Date().toISOString();
   fs.writeFileSync(path.join(OUT, "ah.json"), JSON.stringify({
     source: "Blizzard Entertainment 官方 API・魔獸世界：永恆 台服・PvP 部落拍賣場",
@@ -126,6 +155,8 @@ function watchNames() {
     listings: listings.length, items: stats.size, named: Object.keys(p).length,
     unit: "銅（1 金 = 10000 銅）", fields: ["最低單價", "市價", "總數量", "物品ID", "商人收購價"], p,
     flipFields: ["名稱", "物品ID", "最低單價", "商人收購價", "可撿數量", "總利潤"], flip,
+    arbFields: ["名稱", "物品ID", "買入最低單價", "賣出參考價（對面最低價）", "可做數量", "總利潤（已扣手續費）", "對面掛單數"],
+    arbFee: { faction: FEE, blackwater: FEE_BW }, arbToBW, arbFromBW, blackwaterListings: [...byBW.values()].reduce((s, a) => s + a.length, 0),
   }));
 
   // 6) 每日走勢（只記公會用得到的物品的市價），最多 30 天
@@ -138,5 +169,5 @@ function watchNames() {
   for (const k of Object.keys(hist)) if (k < cutoff) delete hist[k];
   fs.writeFileSync(histFile, JSON.stringify(hist));
 
-  console.log(`撿便宜 ${flip.length} 樣・掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
+  console.log(`套利 ${arbToBW.length}+${arbFromBW.length}・撿便宜 ${flip.length} 樣・掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
 })().catch((e) => { console.error(String(e.message || e)); process.exit(1); });
