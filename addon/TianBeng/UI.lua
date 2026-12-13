@@ -362,12 +362,26 @@ local function buildNewPanel(parent)
   local function getQty() return math.max(1, math.min(999, tonumber(qty:GetText()) or 1)) end
   minus:SetScript("OnClick", function() qty:SetText(tostring(math.max(1, getQty() - 1))) end)
   plus:SetScript("OnClick", function() qty:SetText(tostring(math.min(999, getQty() + 1))) end)
-  local tgtBtn = Button(p, "指定工匠：不指定", 200, 22); tgtBtn:SetPoint("LEFT", plus, "RIGHT", 16, 0)
+  local gl = Label(p, "small"); gl:SetPoint("LEFT", plus, "RIGHT", 16, 0); gl:SetText("工匠")
+  local tgtBtn = Button(p, "不指定", 120, 22); tgtBtn:SetPoint("LEFT", gl, "RIGHT", 6, 0)
+  tgtBtn:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_TOP")
+    GameTooltip:AddLine("指定工匠", 0.91, 0.72, 0.29)
+    if #sel.crafters == 0 then
+      GameTooltip:AddLine("先在上面選一個配方，才能指定會做的人", 1, 1, 1, true)
+    else
+      GameTooltip:AddLine("點一下切換：不指定 → 會做的人輪流", 1, 1, 1, true)
+      GameTooltip:AddLine("不指定的話，會做的人都會收到通知", 0.66, 0.6, 0.49, true)
+    end
+    GameTooltip:Show()
+  end)
+  tgtBtn:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   tgtBtn:SetScript("OnClick", function()
     if #sel.crafters == 0 then return end
     sel.ti = (sel.ti + 1) % (#sel.crafters + 1)
     local c = sel.crafters[sel.ti]
-    tgtBtn:SetText("指定工匠：" .. (c and ns.Short(c.owner) or "不指定"))
+    tgtBtn:SetText(c and ns.Short(c.owner) or "不指定")
   end)
 
   local y2 = y1 - 34
@@ -376,7 +390,7 @@ local function buildNewPanel(parent)
   text:SetPoint("RIGHT", p, "RIGHT", -10, 0)
   local hint = Label(p, "small", { 0.5, 0.46, 0.38 }); hint:SetPoint("BOTTOMLEFT", 54, y2 - 18)
   hint:SetPoint("RIGHT", p, "RIGHT", -10, 0); hint:SetWordWrap(false)
-  hint:SetText("Shift＋點物品可以放進連結；也可以補充「材料自備」等說明")
+  hint:SetText("可補充說明，例如「材料自備」「今晚要」；按住 Shift 點背包物品，可貼上物品連結")
 
   local costLine = Label(p, "small"); costLine:SetPoint("BOTTOMLEFT", 54, y2 - 40)
   costLine:SetPoint("RIGHT", p, "RIGHT", -10, 0); costLine:SetWordWrap(false)
@@ -400,13 +414,13 @@ local function buildNewPanel(parent)
   local function reset()
     sel.recipe, sel.crafters, sel.ti = 0, {}, 0
     search:SetText(""); prof:SetText(""); text:SetText(""); qty:SetText("1")
-    tgtBtn:SetText("指定工匠：不指定")
+    tgtBtn:SetText("不指定")
     updateCost()
   end
   function UI.SelectRecipe(e)
     sel.recipe, sel.crafters, sel.ti = e.id, e.crafters, 0
     prof:SetText(e.prof); text:SetText(e.name)
-    tgtBtn:SetText(#e.crafters > 0 and "指定工匠：不指定（點此切換）" or "指定工匠：不指定")
+    tgtBtn:SetText("不指定")
     updateCost()
     if p:IsShown() then refreshPicker() end
   end
@@ -421,11 +435,38 @@ local function buildNewPanel(parent)
   cancel:SetScript("OnClick", function() reset(); p:Hide(); UI.Refresh() end)
 
   -- Shift 點擊物品時插入連結
-  if hooksecurefunc and ChatEdit_InsertLink then
-    hooksecurefunc("ChatEdit_InsertLink", function(link)
-      if p:IsShown() and text:HasFocus() and link then text:Insert(link) end
-    end)
+  -- 永恆版的聊天框改過：舊名 ChatEdit_InsertLink、新名 ChatFrameUtil.InsertLink，再加背包點擊 HandleModifiedItemClick，
+  -- 有哪個就掛哪個；同一個連結短時間內只放一次。
+  local lastLink, lastAt, focusLost = nil, 0, 0
+  local hooked = { old = false, new = false, bag = false }
+  text:HookScript("OnEditFocusLost", function() focusLost = GetTime and GetTime() or 0 end)
+  local function insert(link)
+    if type(link) ~= "string" or not link:find("|H", 1, true) or not p:IsShown() then return end
+    local now = GetTime and GetTime() or 0
+    -- 輸入框要有游標（或剛剛才失去游標，點背包時可能會短暫失去）
+    if not text:HasFocus() and now - focusLost > 0.5 then return end
+    if link == lastLink and now - lastAt < 0.3 then return end
+    lastLink, lastAt = link, now
+    text:SetFocus()
+    text:Insert(link)
   end
+  UI.InsertLink = insert
+  local function hookAll()
+    if not hooksecurefunc then return end
+    if ChatEdit_InsertLink and not hooked.old then
+      hooked.old = pcall(hooksecurefunc, "ChatEdit_InsertLink", insert)
+    end
+    if ChatFrameUtil and ChatFrameUtil.InsertLink and not hooked.new then
+      hooked.new = pcall(hooksecurefunc, ChatFrameUtil, "InsertLink", insert)
+    end
+    if HandleModifiedItemClick and not hooked.bag then
+      hooked.bag = pcall(hooksecurefunc, "HandleModifiedItemClick", function(link)
+        if IsModifiedClick and IsModifiedClick("CHATLINK") then insert(link) end
+      end)
+    end
+  end
+  hookAll()
+  p:HookScript("OnShow", hookAll) -- 聊天框的程式可能比較晚載入，打開面板時再掛一次
   p.search, p.results, p.refresh = search, results, refreshPicker
   return p
 end
