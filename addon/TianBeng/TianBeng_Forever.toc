@@ -15,6 +15,7 @@ FavorData.lua
 Crates.lua
 Orders.lua
 Recipes.lua
+Catalog.lua
 Sync.lua
 Announce.lua
 Alarm.lua

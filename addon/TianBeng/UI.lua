@@ -116,6 +116,62 @@ local function List(parent, rowH, build, update)
   return list
 end
 
+-- 虛擬捲動清單：只建立看得到的那幾列，捲動時重複使用，上千筆也不卡。
+-- 用法跟 List 一樣：SetData(items)；build(row) 建立一列、update(row, item) 填資料。
+function UI.VList(parent, rowH, build, update)
+  local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
+  local content = CreateFrame("Frame", nil, scroll)
+  content:SetSize(1, 1)
+  scroll:SetScrollChild(content)
+  local rows, items = {}, {}
+  local list = { scroll = scroll }
+  local function draw()
+    local w = scroll:GetWidth()
+    content:SetWidth(w > 0 and w or 480)
+    local h = scroll:GetHeight()
+    if not h or h <= 0 then h = 400 end
+    local need = math.ceil(h / rowH) + 2
+    local first = math.floor((scroll:GetVerticalScroll() or 0) / rowH) + 1
+    for i = 1, need do
+      local row = rows[i]
+      if not row then
+        row = CreateFrame("Frame", nil, content)
+        row:SetHeight(rowH)
+        local line = row:CreateTexture(nil, "BACKGROUND")
+        line:SetColorTexture(1, 1, 1, 0.06)
+        line:SetPoint("BOTTOMLEFT", 0, 0); line:SetPoint("BOTTOMRIGHT", 0, 0); line:SetHeight(1)
+        build(row)
+        rows[i] = row
+      end
+      local idx = first + i - 1
+      local item = items[idx]
+      if item then
+        row:ClearAllPoints()
+        row:SetPoint("TOPLEFT", 0, -(idx - 1) * rowH)
+        row:SetPoint("RIGHT", content, "RIGHT", 0, 0)
+        row:Show()
+        update(row, item)
+      else
+        row:Hide()
+      end
+    end
+    for i = need + 1, #rows do rows[i]:Hide() end
+  end
+  scroll:HookScript("OnVerticalScroll", draw)
+  scroll:HookScript("OnSizeChanged", draw)
+  function list:SetData(data)
+    items = data or {}
+    content:SetHeight(math.max(1, #items * rowH))
+    -- 資料變少時，捲動位置不能超過底部
+    local maxScroll = math.max(0, #items * rowH - (scroll:GetHeight() or 0))
+    if (scroll:GetVerticalScroll() or 0) > maxScroll then scroll:SetVerticalScroll(maxScroll) end
+    draw()
+  end
+  function list:Redraw() draw() end
+  function list:Top() scroll:SetVerticalScroll(0); draw() end
+  return list
+end
+
 -- ---------- 委託單分頁 ----------
 local ordersFilter = "active"
 local orderList, newPanel
@@ -507,10 +563,13 @@ local function buildNewPanel(parent)
     tgtBtn:SetText("不指定")
     updateCost()
   end
-  function UI.SelectRecipe(e)
+  function UI.SelectRecipe(e, owner)
     sel.recipe, sel.crafters, sel.ti = e.id, e.crafters, 0
     prof:SetText(e.prof); text:SetText(e.name)
     tgtBtn:SetText("不指定")
+    for i, c in ipairs(e.crafters or {}) do
+      if owner and c.owner == owner then sel.ti = i; tgtBtn:SetText(ns.Short(c.owner)) end
+    end
     updateCost()
     if p:IsShown() then refreshPicker() end
   end
@@ -562,12 +621,12 @@ local function buildNewPanel(parent)
 end
 
 -- 從專業名冊點配方：跳到委託單、打開新增委託並帶入配方
-function UI.OrderRecipe(e)
+function UI.OrderRecipe(e, owner)
   current = "orders"
   if newPanel then
     newPanel:Show()
     UI.Refresh()
-    UI.SelectRecipe(e)
+    UI.SelectRecipe(e, owner)
   end
 end
 
@@ -606,39 +665,385 @@ local function refreshOrders(pane)
 end
 
 -- ---------- 專業名冊分頁 ----------
--- 左邊：專業選單；右邊：搜尋＋配方清單（按專業分段）。點配方直接下委託。
-local recipeList
-local recipeProf = nil -- nil = 全部
+-- 左：專業選單（公會進度條）。右上：三段式篩選＋搜尋。中：配方清單（虛擬捲動，依分類分組）。
+-- 點配方 → 右側詳細資料（材料、成本、完整工匠名單、密語、下委託）。視窗窄時詳細資料蓋在清單上。
+local R = { prof = nil, mode = "known", sel = nil, owner = nil }
+local SIDE_W, DETAIL_W = 150, 300
+
+-- 配方的成品：圖示、品質顏色（查不到就用配方圖示、白色）
+local visual = {}
+function UI.RecipeVisual(id)
+  local v = visual[id]
+  if v then return v end
+  local icon, hex, out
+  local s = ns.Prices and ns.Prices.Schematic(id)
+  out = s and s.o
+  if out then
+    if C_Item and C_Item.GetItemIconByID then
+      local ok, ic = pcall(C_Item.GetItemIconByID, out); if ok then icon = ic end
+    end
+    if not icon and GetItemInfoInstant then
+      local ok, _, _, _, _, ic = pcall(GetItemInfoInstant, out); if ok then icon = ic end
+    end
+    local q
+    if C_Item and C_Item.GetItemQualityByID then
+      local ok, qq = pcall(C_Item.GetItemQualityByID, out); if ok then q = qq end
+    end
+    if q and ITEM_QUALITY_COLORS and ITEM_QUALITY_COLORS[q] and ITEM_QUALITY_COLORS[q].hex then
+      hex = ITEM_QUALITY_COLORS[q].hex
+    end
+  end
+  if not icon then
+    if C_Spell and C_Spell.GetSpellTexture then
+      local ok, ic = pcall(C_Spell.GetSpellTexture, id); if ok then icon = ic end
+    end
+  end
+  v = { icon = icon or "Interface\\Icons\\INV_Misc_QuestionMark", hex = hex, out = out }
+  -- 物品資料還沒載入時先不存，下次再查
+  if hex or not out then visual[id] = v end
+  return v
+end
+
+local function whisper(owner)
+  local cmd = "/w " .. tostring(owner) .. " "
+  if ChatFrameUtil and ChatFrameUtil.OpenChat then pcall(ChatFrameUtil.OpenChat, cmd)
+  elseif ChatFrame_OpenChat then pcall(ChatFrame_OpenChat, cmd) end
+end
+
+local function countText(e)
+  local n = #e.crafters
+  if n == 0 then return "" end
+  local on = 0
+  for _, c in ipairs(e.crafters) do if ns.IsOnline(c.owner) then on = on + 1 end end
+  if on > 0 then return GREEN .. "● " .. on .. "|r" .. GRAY .. "／" .. n .. "|r" end
+  return GRAY .. "0／" .. n .. "|r"
+end
+
+local function buildSideItem(side, i)
+  local b = side.items[i]
+  if b then return b end
+  b = Flat(side, "", SIDE_W - 2, 34, "item")
+  b:SetPoint("TOPLEFT", 0, -4 - (i - 1) * 36)
+  b.label:ClearAllPoints(); b.label:SetPoint("TOPLEFT", 10, -5); b.label:SetPoint("RIGHT", -56, 0)
+  b.count:ClearAllPoints(); b.count:SetPoint("TOPRIGHT", -8, -5)
+  b.track = b:CreateTexture(nil, "ARTWORK"); b.track:SetColorTexture(1, 1, 1, 0.08)
+  b.track:SetPoint("BOTTOMLEFT", 10, 6); b.track:SetPoint("BOTTOMRIGHT", -8, 6); b.track:SetHeight(4)
+  b.fill = b:CreateTexture(nil, "OVERLAY"); b.fill:SetColorTexture(0.91, 0.72, 0.29, 0.9)
+  b.fill:SetPoint("TOPLEFT", b.track, "TOPLEFT"); b.fill:SetPoint("BOTTOMLEFT", b.track, "BOTTOMLEFT")
+  side.items[i] = b
+  return b
+end
+
+local function buildRosterRow(row)
+  row.icon = row:CreateTexture(nil, "ARTWORK"); row.icon:SetSize(18, 18); row.icon:SetPoint("LEFT", 6, 0)
+  row.count = Label(row, "small"); row.count:SetPoint("RIGHT", -6, 0); row.count:SetWidth(70)
+  row.count:SetJustifyH("RIGHT")
+  row.skill = Label(row, "small", { 0.5, 0.46, 0.38 }); row.skill:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
+  row.skill:SetWidth(36); row.skill:SetJustifyH("RIGHT")
+  row.name = Label(row, "small"); row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+  row.name:SetPoint("RIGHT", row.skill, "LEFT", -6, 0); row.name:SetWordWrap(false)
+  row.head = Label(row, "small", { 0.91, 0.72, 0.29 }); row.head:SetPoint("LEFT", 4, -2)
+  row.head:SetPoint("RIGHT", -4, 0); row.head:SetWordWrap(false)
+  row.headLine = row:CreateTexture(nil, "ARTWORK"); row.headLine:SetColorTexture(0.91, 0.72, 0.29, 0.25)
+  row.headLine:SetPoint("BOTTOMLEFT", 2, 1); row.headLine:SetPoint("BOTTOMRIGHT", -2, 1); row.headLine:SetHeight(1)
+  row.sel = row:CreateTexture(nil, "BACKGROUND"); row.sel:SetAllPoints(); row.sel:SetColorTexture(0.91, 0.72, 0.29, 0.22)
+  row.hl = row:CreateTexture(nil, "HIGHLIGHT"); row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 0.82, 0, 0.10)
+  row:EnableMouse(true)
+  row:SetScript("OnEnter", function(self)
+    if self.entry and not self.entry.header then UI.RecipeTooltip(self, self.entry, "點一下：看詳細資料") end
+  end)
+  row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  row:SetScript("OnMouseUp", function(self)
+    local e = self.entry
+    if not e or e.header then return end
+    if IsShiftKeyDown and IsShiftKeyDown() then UI.SendLinkToChat(UI.RecipeLink(e.id)); return end
+    R.sel, R.owner = e, nil
+    UI.Refresh()
+  end)
+end
+
+local function updateRosterRow(row, e)
+  row.entry = e
+  if e.header then
+    row.head:SetText(e.header); row.head:Show(); row.headLine:Show()
+    row.icon:Hide(); row.name:Hide(); row.skill:Hide(); row.count:Hide(); row.sel:Hide(); row.hl:SetAlpha(0)
+    row:SetAlpha(1)
+    return
+  end
+  row.head:Hide(); row.headLine:Hide(); row.hl:SetAlpha(1)
+  row.icon:Show(); row.name:Show(); row.skill:Show(); row.count:Show()
+  local v = UI.RecipeVisual(e.id)
+  row.icon:SetTexture(v.icon)
+  row.name:SetText((v.hex or "|cffffffff") .. e.name .. "|r")
+  row.skill:SetText((e.skill or 0) > 0 and tostring(e.skill) or "")
+  row.count:SetText(countText(e))
+  row.sel:SetShown(R.sel ~= nil and R.sel.id == e.id)
+  row:SetAlpha(#e.crafters > 0 and 1 or 0.5)
+end
+
+-- 詳細資料區
+local function buildDetail(pane)
+  local d = CreateFrame("Frame", nil, pane)
+  local bg = d:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.35)
+  local line = d:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(0.91, 0.72, 0.29, 0.25)
+  line:SetPoint("TOPLEFT", 0, 0); line:SetPoint("BOTTOMLEFT", 0, 0); line:SetWidth(1)
+  d.back = Button(d, "返回", 60, 20); d.back:SetPoint("TOPRIGHT", -6, -6)
+  d.back:SetScript("OnClick", function() R.sel = nil; UI.Refresh() end)
+  d.icon = d:CreateTexture(nil, "ARTWORK"); d.icon:SetSize(36, 36); d.icon:SetPoint("TOPLEFT", 10, -10)
+  d.name = Label(d); d.name:SetPoint("TOPLEFT", d.icon, "TOPRIGHT", 8, 0); d.name:SetPoint("RIGHT", d.back, "LEFT", -6, 0)
+  d.name:SetWordWrap(false)
+  d.sub = Label(d, "small", { 0.66, 0.6, 0.49 }); d.sub:SetPoint("TOPLEFT", d.name, "BOTTOMLEFT", 0, -4)
+  d.sub:SetPoint("RIGHT", d, "RIGHT", -8, 0); d.sub:SetWordWrap(false)
+  d.price = Label(d, "small"); d.price:SetPoint("TOPLEFT", 10, -54); d.price:SetPoint("RIGHT", d, "RIGHT", -8, 0)
+  d.price:SetWordWrap(false)
+  d.matsHead = Label(d, "small", { 0.91, 0.72, 0.29 }); d.matsHead:SetPoint("TOPLEFT", 10, -76); d.matsHead:SetText("材料")
+  d.mats = {}
+  for i = 1, 8 do
+    local l = Label(d, "small"); l:SetPoint("TOPLEFT", 14, -76 - i * 17); l:SetPoint("RIGHT", d, "RIGHT", -8, 0)
+    l:SetWordWrap(false); d.mats[i] = l
+  end
+  d.crHead = Label(d, "small", { 0.91, 0.72, 0.29 })
+  -- 工匠名單
+  d.crList = UI.VList(d, 22, function(row)
+    row.n = Label(row, "small"); row.n:SetPoint("LEFT", 6, 0); row.n:SetPoint("RIGHT", row, "RIGHT", -110, 0); row.n:SetWordWrap(false)
+    row.r = Label(row, "small", { 0.66, 0.6, 0.49 }); row.r:SetPoint("RIGHT", -60, 0)
+    row.w = Button(row, "密語", 48, 18); row.w:SetPoint("RIGHT", -4, 0)
+    row.w:SetScript("OnClick", function(self) whisper(self:GetParent().owner) end)
+    row.selTex = row:CreateTexture(nil, "BACKGROUND"); row.selTex:SetAllPoints(); row.selTex:SetColorTexture(0.91, 0.72, 0.29, 0.22)
+    row:EnableMouse(true)
+    row:SetScript("OnMouseUp", function(self)
+      R.owner = (R.owner == self.owner) and nil or self.owner
+      UI.Refresh()
+    end)
+  end, function(row, c)
+    row.owner = c.owner
+    row.n:SetText((ns.IsOnline(c.owner) and GREEN or "|cffffffff") .. ns.Short(c.owner) .. "|r")
+    row.r:SetText("技能 " .. tostring(c.r))
+    row.selTex:SetShown(R.owner == c.owner)
+  end)
+  d.order = Button(d, "下委託", 100, 24); d.order:SetPoint("BOTTOMLEFT", 10, 8)
+  d.order:SetScript("OnClick", function() if R.sel then UI.OrderRecipe(R.sel, R.owner) end end)
+  d.hint = Label(d, "small", { 0.5, 0.46, 0.38 }); d.hint:SetPoint("LEFT", d.order, "RIGHT", 8, 0)
+  d.hint:SetPoint("RIGHT", d, "RIGHT", -8, 0); d.hint:SetWordWrap(false)
+  d.none = Label(d, "small", { 0.66, 0.6, 0.49 }); d.none:SetPoint("BOTTOMLEFT", 10, 14)
+  d.none:SetText("公會裡還沒有人會這個配方")
+  return d
+end
+
+local function itemName(id)
+  local n
+  if C_Item and C_Item.GetItemNameByID then local ok, v = pcall(C_Item.GetItemNameByID, id); if ok then n = v end end
+  return n or ("物品 #" .. id)
+end
+
+local function refreshDetail(d, e)
+  local v = UI.RecipeVisual(e.id)
+  d.icon:SetTexture(v.icon)
+  d.name:SetText((v.hex or "|cffffffff") .. e.name .. "|r")
+  local sub = e.prof
+  if (e.skill or 0) > 0 then sub = sub .. " · 需求技能 " .. e.skill end
+  if e.cat and e.cat ~= "其他" then sub = sub .. " · " .. e.cat end
+  d.sub:SetText(sub)
+  local c = ns.Prices and ns.Prices.Cost(e.id, 1)
+  local priceText = ""
+  if c and c.value then priceText = "成品市價 " .. ns.Prices.Money(c.value) end
+  if c and c.mats > 0 then priceText = priceText .. (priceText ~= "" and "　" or "") .. "材料約 " .. ns.Prices.Money(c.mats) .. (c.matsMissing > 0 and "+" or "") end
+  d.price:SetText(priceText ~= "" and priceText or (GRAY .. "還沒有價格|r"))
+  local n = 0
+  if c then
+    for i, l in ipairs(c.lines) do
+      if i > #d.mats then break end
+      n = i
+      d.mats[i]:SetText(itemName(l[1]) .. " ×" .. l[2] .. (l[3] and ("　" .. ns.Prices.Money(l[3] * l[2])) or ""))
+      d.mats[i]:Show()
+    end
+  end
+  d.matsHead:SetText(c and "材料" or ("材料" .. GRAY .. "：還沒有資料（會做的人打開一次專業視窗就會記下）|r"))
+  for i = n + 1, #d.mats do d.mats[i]:Hide() end
+  -- 工匠
+  local top = -76 - (math.max(n, 1) + 1) * 17 - 6
+  d.crHead:ClearAllPoints(); d.crHead:SetPoint("TOPLEFT", 10, top)
+  local on = 0
+  for _, cr in ipairs(e.crafters) do if ns.IsOnline(cr.owner) then on = on + 1 end end
+  d.crHead:SetText(("工匠　%s● %d 在線|r%s／%d 人|r"):format(GREEN, on, GRAY, #e.crafters))
+  d.crList.scroll:ClearAllPoints()
+  d.crList.scroll:SetPoint("TOPLEFT", 4, top - 20)
+  d.crList.scroll:SetPoint("BOTTOMRIGHT", -26, 40)
+  d.crList:SetData(e.crafters)
+  local has = #e.crafters > 0
+  d.crHead:SetShown(has); d.crList.scroll:SetShown(has)
+  d.order:SetShown(has); d.hint:SetShown(has); d.none:SetShown(not has)
+  d.hint:SetText(R.owner and ("指定 " .. ns.Short(R.owner)) or "點工匠名字可以指定")
+end
 
 local function buildRecipes(pane)
-  local side = UI.BuildSide(pane, 124)
-  side:SetPoint("TOPLEFT", 0, 0); side:SetPoint("BOTTOMLEFT", 0, 0)
+  local side = CreateFrame("Frame", nil, pane)
+  side:SetPoint("TOPLEFT", 0, 0); side:SetPoint("BOTTOMLEFT", 0, 0); side:SetWidth(SIDE_W)
+  local bg = side:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.25)
+  local line = side:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(0.91, 0.72, 0.29, 0.25)
+  line:SetPoint("TOPRIGHT", 0, 0); line:SetPoint("BOTTOMRIGHT", 0, 0); line:SetWidth(1)
+  side.items = {}
   pane.side = side
 
   local right = CreateFrame("Frame", nil, pane)
-  right:SetPoint("TOPLEFT", 134, 0); right:SetPoint("BOTTOMRIGHT", 0, 0)
-  local sl = Label(right, "small", { 0.66, 0.6, 0.49 }); sl:SetPoint("TOPLEFT", 6, -9); sl:SetText("搜尋")
-  local search = EditBox(right, 240, 30); search:SetPoint("TOPLEFT", 44, -4)
-  search:SetPoint("RIGHT", right, "RIGHT", -30, 0)
+  right:SetPoint("TOPLEFT", SIDE_W + 8, 0); right:SetPoint("BOTTOMRIGHT", 0, 0)
+  pane.right = right
+  -- 三段式篩選
+  pane.modes = {}
+  local x = 0
+  for _, m in ipairs({ { nil, "全部" }, { "known", "已有人會" }, { "unknown", "還沒人會" } }) do
+    local b = Flat(right, m[2], 104, 24, "tab")
+    b:SetPoint("TOPLEFT", x, -2); x = x + 106
+    b:SetScript("OnClick", function() R.mode = m[1]; R.sel = nil; UI.Refresh(); pane.list:Top() end)
+    pane.modes[#pane.modes + 1] = { b, m[1], m[2] }
+  end
+  local search = EditBox(right, 140, 30); search:SetPoint("TOPLEFT", x + 14, -2)
+  search:SetPoint("RIGHT", right, "RIGHT", -8, 0)
   search:SetScript("OnTextChanged", function() UI.Refresh() end)
+  local sl = Label(right, "small", { 0.5, 0.46, 0.38 }); sl:SetPoint("RIGHT", search, "LEFT", -4, 0); sl:SetText("搜尋")
   pane.search = search
 
-  recipeList = List(right, 22, buildRecipeRow, function(row, e)
-    updateRecipeRow(row, e, UI.OrderRecipe, "點一下：下委託")
-  end)
-  recipeList.scroll:SetPoint("TOPLEFT", 4, -32)
-  recipeList.scroll:SetPoint("BOTTOMRIGHT", -26, 4)
-  pane.empty = Label(right); pane.empty:SetPoint("TOP", 0, -110); pane.empty:SetJustifyH("CENTER")
+  pane.listHost = CreateFrame("Frame", nil, right)
+  pane.listHost:SetPoint("TOPLEFT", 0, -32)
+  pane.list = UI.VList(pane.listHost, 24, buildRosterRow, updateRosterRow)
+  pane.list.scroll:SetPoint("TOPLEFT", 0, 0)
+  pane.list.scroll:SetPoint("BOTTOMRIGHT", -24, 4)
+  pane.empty = Label(pane.listHost); pane.empty:SetPoint("TOP", 0, -80); pane.empty:SetJustifyH("CENTER")
+  pane.empty:SetWidth(360)
+
+  pane.detail = buildDetail(right)
+  pane.detail:Hide()
 end
 
 local function refreshRecipes(pane)
-  local profs = ns.Recipes.Professions()
-  if recipeProf and not profs[recipeProf] then recipeProf = nil end
-  UI.FillSide(pane.side, profs, recipeProf, function(prof) recipeProf = prof; UI.Refresh() end)
-  local found = ns.Recipes.Search(pane.search:GetText(), recipeProf)
-  recipeList:SetData(UI.Grouped(found, profs))
-  pane.empty:SetText(#found == 0 and (GRAY .. "還沒有配方資料。\n大家裝好插件後，打開各自的專業視窗一次就會自動加入。|r") or "")
+  local entries, stats = ns.Catalog.Browse(pane.search:GetText(), nil, nil)
+  -- 左側專業：固定列出全部專業，有資料的在前
+  local profs, have = {}, {}
+  for prof in pairs(stats) do have[prof] = true end
+  for _, prof in ipairs(ns.Catalog.ALL) do if have[prof] then profs[#profs + 1] = prof end end
+  for prof in pairs(have) do
+    local listed = false
+    for _, p in ipairs(profs) do if p == prof then listed = true end end
+    if not listed then profs[#profs + 1] = prof end
+  end
+  for _, prof in ipairs(ns.Catalog.ALL) do if not have[prof] then profs[#profs + 1] = prof end end
+  -- 選的專業已經不在清單上（例如資料被清掉）就回到「全部」
+  if R.prof and not have[R.prof] then
+    local listed = false
+    for _, p in ipairs(profs) do if p == R.prof then listed = true end end
+    if not listed then R.prof = nil end
+  end
+  local tk, tt = 0, 0
+  for _, st in pairs(stats) do tk = tk + st.known; tt = tt + st.total end
+  local items = { { nil, "全部", tk, tt } }
+  for _, prof in ipairs(profs) do
+    local st = stats[prof]
+    items[#items + 1] = { prof, prof, st and st.known or 0, st and st.total or 0, st ~= nil, ns.Catalog.Has(prof) }
+  end
+  for i, it in ipairs(items) do
+    local b = buildSideItem(pane.side, i)
+    b:SetLabel(it[2])
+    if it[1] and not it[5] then
+      b.count:SetText("沒人學")
+      b.fill:Hide()
+    else
+      local full = it[1] == nil or it[6]
+      b.count:SetText(full and (it[3] .. "/" .. it[4]) or tostring(it[3]))
+      if full and it[4] > 0 and it[3] > 0 then
+        b.fill:SetWidth(math.max(1, (SIDE_W - 20) * it[3] / it[4])); b.fill:Show()
+      else
+        b.fill:Hide()
+      end
+    end
+    b:SetSelected(it[1] == R.prof)
+    b:SetScript("OnClick", function() R.prof = it[1]; R.sel = nil; UI.Refresh(); pane.list:Top() end)
+    b:Show()
+  end
+  for i = #items + 1, #pane.side.items do pane.side.items[i]:Hide() end
+
+  -- 篩選與分組
+  local nAll, nKnown = 0, 0
+  local rows, last = {}, nil
+  for _, e in ipairs(entries) do
+    if not R.prof or e.prof == R.prof then
+      nAll = nAll + 1
+      local known = #e.crafters > 0
+      if known then nKnown = nKnown + 1 end
+      if not R.mode or (R.mode == "known" and known) or (R.mode == "unknown" and not known) then
+        local group = R.prof and e.cat or e.prof
+        if group ~= last then
+          last = group
+          local head = group
+          if not R.prof and stats[e.prof] then
+            local st = stats[e.prof]
+            head = ("%s　%d/%d"):format(e.prof, st.known, st.total)
+          end
+          rows[#rows + 1] = { header = head }
+        end
+        rows[#rows + 1] = e
+      end
+    end
+  end
+  for _, m in ipairs(pane.modes) do
+    local n = (m[2] == nil and nAll) or (m[2] == "known" and nKnown) or (nAll - nKnown)
+    m[1]:SetLabel(m[3] .. " " .. n)
+    m[1]:SetSelected(m[2] == R.mode)
+  end
+  pane.list:SetData(rows)
+  local msg = ""
+  if #rows == 0 then
+    if R.prof and not stats[R.prof] then
+      msg = "公會裡還沒有人學" .. R.prof
+    elseif R.mode == "unknown" and R.prof and not ns.Catalog.Has(R.prof) then
+      msg = "還沒有" .. R.prof .. "的完整配方清單。\n會" .. R.prof .. "的人更新插件後，打開一次專業視窗就會補上。"
+    elseif pane.search:GetText() ~= "" then
+      msg = "找不到符合的配方"
+    elseif R.mode == "unknown" then
+      msg = "這裡的配方公會都有人會了"
+    else
+      msg = "還沒有配方資料。\n大家裝好插件後，打開各自的專業視窗一次就會自動加入。"
+    end
+  end
+  pane.empty:SetText(msg ~= "" and (GRAY .. msg .. "|r") or "")
+
+  -- 詳細資料：寬的時候放右邊，窄的時候蓋在清單上
+  local d = pane.detail
+  if R.sel then
+    -- 用最新資料（工匠可能變了）
+    for _, e in ipairs(entries) do if e.id == R.sel.id then R.sel = e end end
+    local w = pane.right:GetWidth() or 0
+    d:ClearAllPoints()
+    pane.listHost:ClearAllPoints()
+    pane.listHost:SetPoint("TOPLEFT", 0, -32)
+    if w >= 560 then
+      d:SetPoint("TOPRIGHT", 0, -32); d:SetPoint("BOTTOMRIGHT", 0, 0); d:SetWidth(DETAIL_W)
+      pane.listHost:SetPoint("BOTTOMRIGHT", -DETAIL_W - 4, 0)
+      pane.listHost:Show()
+      d.back:SetText("關閉")
+    else
+      d:SetPoint("TOPLEFT", 0, -32); d:SetPoint("BOTTOMRIGHT", 0, 0)
+      pane.listHost:SetPoint("BOTTOMRIGHT", 0, 0)
+      pane.listHost:Hide()
+      d.back:SetText("返回")
+    end
+    d:Show()
+    refreshDetail(d, R.sel)
+  else
+    d:Hide()
+    pane.listHost:ClearAllPoints()
+    pane.listHost:SetPoint("TOPLEFT", 0, -32); pane.listHost:SetPoint("BOTTOMRIGHT", 0, 0)
+    pane.listHost:Show()
+  end
+  pane.list:Redraw()
 end
+
+-- 物品資料晚一點才載入：載入後重畫名冊（顏色、圖示）
+local pendingDraw = false
+ns.On("GET_ITEM_INFO_RECEIVED", function()
+  if pendingDraw or current ~= "recipes" then return end
+  pendingDraw = true
+  C_Timer.After(0.3, function() pendingDraw = false; if current == "recipes" then UI.Refresh() end end)
+end)
 
 local SETTING_GROUPS = {
   { "委託與專業", {
@@ -669,6 +1074,7 @@ local HELP = {
   "/tb price　看價格狀態；後面 Shift+點物品可查價格",
   "/tb price share　手動把自己掃描的價格分享給公會",
   "/tb export　匯出公會名單",
+  "/tb recipeinfo　打開專業視窗後輸入，印出配方資料欄位（測試用）",
   "/tb status　診斷",
 }
 

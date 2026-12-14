@@ -7,7 +7,8 @@ ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PRO
 local DEFAULTS = {
   orders = {},        -- [id] = 委託單
   recipes = {},       -- [角色全名] = { profs = { [專業] = { r, m, tu, ids = {spellID,...} } } }
-  prices = {},        -- [物品] = { p = 單價, d = 掃描日, by = 誰掃的 }（公會分享的拍賣價格，30 天後清掉）
+  prices = {},
+  catalog = {},       -- [專業] = 完整配方目錄（包括還沒人學的），見 Catalog.lua        -- [物品] = { p = 單價, d = 掃描日, by = 誰掃的 }（公會分享的拍賣價格，30 天後清掉）
   settings = {
     announceLevel = true,   -- 公會頻道播報升級
     everyLevel = false,     -- false = 只播整 10 級
@@ -334,6 +335,8 @@ SlashCmdList.TIANBENG = function(msg)
   elseif msg == "scan" then
     if ns.Recipes then ns.Recipes.ScanSkills(true); ns.Recipes.Scan() end
     ns.Print("已重新讀取專業")
+  elseif msg == "recipeinfo" then
+    if ns.Catalog then ns.Catalog.Diagnose() end
   elseif msg:match("^crate") or msg:match("^木箱") then
     if ns.Crates then ns.Crates.Command(msg:gsub("^crate%s*", ""):gsub("^木箱%s*", "")) end
   elseif msg:match("^price") or msg:match("^價格") then
