@@ -37,6 +37,7 @@
   - `snapshot.cjs`（每天）：成員快照 → `data/history.json`、`data/roster.json`。
   - `ah-fetch.cjs`（每小時）：部落拍賣場價格、黑水灣套利、配方中文對照 → 存在 **`ah-data` 分支**（`ah.json`、`history.json`、`names.json`、`recipes.json`），保留 30 天。
   - `favor-enrich.cjs`、`writs-enrich.cjs`（每週）：商人貢獻點與工匠令狀資料 → `data/favor.json`、`data/writs.json`。
+  - `lookup.cjs`（手動）：查任何角色。把「名字-姓氏」寫進根目錄的 `lookup.txt`（一行一個）推上去，結果存在 **`lookup` 分支**的 `lookup.json`（每次覆蓋）。
   - `addon-favor.cjs`：把 `data/favor.json` 的木箱資料轉成插件用的 `addon/TianBeng/FavorData.lua`（見下方）。
 - 推到 `main` 後，Vercel 會自動部署，大約一分鐘生效。
 
