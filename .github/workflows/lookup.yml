@@ -1,0 +1,26 @@
+name: 查角色
+on:
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: [lookup.txt]
+permissions:
+  contents: write
+jobs:
+  lookup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: 查詢
+        env:
+          BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
+          BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+        run: node scripts/lookup.cjs
+      - name: 存到 lookup 分支（每次覆蓋）
+        run: |
+          cd lk && git init -q -b lookup
+          git config user.name "lookup-bot"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add lookup.json && git commit -qm "lookup"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" lookup:lookup
