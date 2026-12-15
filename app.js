@@ -222,7 +222,7 @@ function showDetail(k){
     <div class="meta">${m.level} 級 ${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")} · ${m.faction==="horde"?"部落":m.faction==="alliance"?"聯盟":esc(m.faction||"")} · ${esc(m.ruleset||"")}</div></div>
     <button class="x" data-close>✕</button></div>
   <div class="dlg-body">
-    ${kv([["最後上線",fmtDate(m.lastLogin)],["資料更新",fmtDate(m.updatedAt)],["公會",m.guild||"—"],["裝備等級",m.itemLevel],["擊殺總數",t.kills],["死亡",t.deaths],["完成任務",t.quests],["成就數",m.achievements&&m.achievements.total]])}
+    ${kv([["最後上線",fmtDate(m.lastLogin)],["資料更新",fmtDate(m.updatedAt)],["公會",m.guild||"—"],["裝備等級",m.itemLevel],["擊殺總數",t.kills],["死亡",t.deaths],["完成任務",t.quests],["成就數",m.achievements&&m.achievements.total],["成就點數",m.achievements&&m.achievements.points]])}
     <h3>裝備</h3><table>${gear||'<tr><td class="help">無資料</td></tr>'}</table>
     <h3>天賦 ${trees?`<span class="meta">（${trees}）</span>`:""}</h3><div>${tal||'<span class="help">無資料</span>'}</div>
     <h3>和熱門配點比較</h3><div id="talentCmp">${talentCompare(m) || '<span class="help">無資料</span>'}</div>
@@ -877,7 +877,7 @@ function renderFeed(){
   items.sort((x,y)=>y.a.at - x.a.at);
   if (!glogTried) loadGlog().then(()=>{ if (currentTab === "feed") renderFeed(); });
   $("#feedBody").innerHTML = glogHtml() + (items.length ? `<div class="panel"><h2>成就動態</h2><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 達成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
-    <p class="help">MetaForge 只提供每位角色最近 3 個成就。</p></div>` : '<div class="empty">還沒有成就紀錄</div>');
+    <p class="help">每位角色列出最近 5 個成就。資料：Blizzard 官方 API（暴雪查不到的角色才用 MetaForge），角色登出遊戲後更新。</p></div>` : '<div class="empty">還沒有成就紀錄</div>');
 }
 
 // ===== 歷史：升級排行榜 =====
