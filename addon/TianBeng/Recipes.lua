@@ -101,15 +101,18 @@ function Recipes.Scan()
   if child and (child.skillLevel or 0) > (info.skillLevel or 0) then
     info = { professionName = info.professionName, skillLevel = child.skillLevel, maxSkillLevel = child.maxSkillLevel }
   end
-  local ids = {}
+  local ids, all = {}, {}
   for _, id in ipairs(T.GetAllRecipeIDs() or {}) do
     local ok, r = pcall(T.GetRecipeInfo, id)
-    if ok and r and r.learned then
-      table.insert(ids, id)
+    if ok and type(r) == "table" then
+      all[id] = r
       if r.name then nameCache[id] = r.name end
+      if r.learned then table.insert(ids, id) end
     end
   end
   table.sort(ids)
+  -- 完整配方目錄（包括還沒學的）
+  if ns.Catalog then pcall(ns.Catalog.Capture, info.professionName, all) end
   -- 順便記下每個配方的材料與成品（給委託單算成本用）
   if ns.Prices then
     local got = 0

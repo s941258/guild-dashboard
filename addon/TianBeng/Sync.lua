@@ -8,7 +8,8 @@ local pending = {}   -- [requester] = 計時器
 local MAX_ORDERS = 60
 
 function Sync.Hello()
-  ns.Comm.Send("HI", { ns.VERSION, ns.Orders.MaxUpdated(), ns.Prices and ns.Prices.NewestDay() or 0 })
+  ns.Comm.Send("HI", { ns.VERSION, ns.Orders.MaxUpdated(), ns.Prices and ns.Prices.NewestDay() or 0,
+    ns.Catalog and ns.Catalog.Digest() or "" })
 end
 
 function Sync.Start()
@@ -21,7 +22,7 @@ function Sync.Start()
 end
 
 -- 回覆某位上線者
-local function answer(requester, since, priceDay)
+local function answer(requester, since, priceDay, catDigest)
   pending[requester] = nil
   ns.Comm.Send("SY", { requester })
   -- 委託單：比對方新的
@@ -41,17 +42,20 @@ local function answer(requester, since, priceDay)
   if priceDay and ns.Prices and ns.Prices.NewestDay() > priceDay then
     ns.Prices.Share("WHISPER", requester, priceDay)
   end
+  -- 配方目錄：舊版插件沒帶這個欄位就不送
+  if catDigest and ns.Catalog then ns.Catalog.SendNewer(requester, catDigest) end
 end
 
 ns.Comm.Handle("HI", function(sender, f)
   local since = tonumber(f[2]) or 0
   local priceDay = tonumber(f[3]) -- 舊版沒有這欄 → nil，不送價格
+  local catDigest = f[4]          -- 舊版沒有 → nil，不送目錄
   if pending[sender] then return end
   -- 隨機等 2～7 秒，誰先回誰負責，避免大家一起回
   local delay = 2 + math.random() * 5
   pending[sender] = true
   C_Timer.After(delay, function()
-    if pending[sender] then answer(sender, since, priceDay) end
+    if pending[sender] then answer(sender, since, priceDay, catDigest) end
   end)
 end)
 
