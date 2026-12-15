@@ -232,7 +232,7 @@ function showDetail(k){
     <div id="recBox">${recipesHtml(m)}</div>
     ${m.reps && m.reps.length ? repsDetailHtml(m) : `<h3>聲望</h3><table>${rep||'<tr><td class="help">無資料</td></tr>'}</table>`}
     <h3>PvP</h3>${pvp||'<span class="help">無資料</span>'}
-    <h3>近期成就</h3><table>${ach||'<tr><td class="help">無資料</td></tr>'}</table>
+    <h3>近期成就</h3><table>${ach||'<tr><td class="help">無資料</td></tr>'}</table>${m._alts?'<p class="help" style="margin:4px 0 0">成就是帳號共用的，這裡可能包含同帳號其他角色拿到的成就。</p>':""}
     <div class="row" style="margin-top:18px"><a class="btn" href="${esc(m.pageUrl||"")}" target="_blank" rel="noopener">在 MetaForge 開啟</a></div>
   </div>`;
   $("#dlgDetail").showModal();
@@ -872,12 +872,29 @@ function glogHtml(){
 
 function renderFeed(){
   tagPlayers();
-  const items = [];
-  for (const m of members) for (const a of (m.achievements && m.achievements.recent) || []) if (a && a.at) items.push({m, a});
+  // 成就是帳號共用的：同一個玩家的大小號會拿到一樣的清單，所以同一玩家只算一次，
+  // 再依成就名稱猜是哪個角色拿的（職業成就給該職業、專業成就給有該專業的角色，其他給大號）
+  const PROF_WORD = { "鐵匠":"鍛造", "裁縫":"裁縫", "附魔":"附魔", "煉金":"鍊金術", "鍊金":"鍊金術", "製皮":"製皮", "工程":"工程學", "廚師":"烹飪", "烹飪":"烹飪", "急救":"急救", "釣魚":"釣魚", "採礦":"採礦", "草藥":"草藥學", "剝皮":"剝皮" };
+  const groups = {};
+  for (const m of members) (groups[m._player] = groups[m._player] || []).push(m);
+  const seen = new Set(), items = [];
+  for (const g of Object.values(groups)) {
+    const main = g.find((m)=>m._isMain) || g[0];
+    for (const m of g) for (const a of (m.achievements && m.achievements.recent) || []) {
+      if (!a || !a.at) continue;
+      const k = m._player + "|" + a.name + "|" + a.at; if (seen.has(k)) continue; seen.add(k);
+      let who = null;
+      if (g.length > 1) {
+        who = g.find((x)=>a.name.includes(cls(x)[0]));
+        if (!who) { const w = Object.keys(PROF_WORD).find((w)=>a.name.includes(w)); if (w) who = g.find((x)=>(x.professions||[]).some((p)=>p.name===PROF_WORD[w])); }
+      }
+      items.push({ m: who || (g.length > 1 ? main : m), a, shared: g.length > 1 && !who });
+    }
+  }
   items.sort((x,y)=>y.a.at - x.a.at);
   if (!glogTried) loadGlog().then(()=>{ if (currentTab === "feed") renderFeed(); });
   $("#feedBody").innerHTML = glogHtml() + (items.length ? `<div class="panel"><h2>成就動態</h2><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 達成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
-    <p class="help">每位角色列出最近幾個成就（資料：MetaForge），角色登出遊戲後才會更新，數量可能比遊戲內少。</p></div>` : '<div class="empty">還沒有成就紀錄</div>');
+    <p class="help">成就是<b>帳號共用</b>的，大小號會拿到同一份清單，所以同一個玩家只列一次：職業成就掛在該職業的角色、專業成就掛在有那個專業的角色，其他（例如探索）掛在大號。資料：MetaForge，角色登出遊戲後才會更新。</p></div>` : '<div class="empty">還沒有成就紀錄</div>');
 }
 
 // ===== 歷史：升級排行榜 =====
