@@ -835,7 +835,8 @@
    "quest": "craftsmans-writ-gordok-ogre-suit",
    "itemSlug": "gordok-ogre-suit",
    "prof": "製皮",
-   "manual": true
+   "manual": true,
+   "skill": 275
   },
   {
    "name": "暴怒藥水",
@@ -1601,7 +1602,8 @@
    "itemId": 264153,
    "quality": 3,
    "prof": "裁縫",
-   "manual": true
+   "manual": true,
+   "skill": 260
   },
   {
    "name": "符文布靴",
@@ -1614,7 +1616,9 @@
    "itemId": 264154,
    "quality": 3,
    "prof": "裁縫",
-   "manual": true
+   "manual": true,
+   "skill": 280,
+   "mats": "符文布卷 4、硬甲皮 2、符文線 1"
   },
   {
    "name": "符刻皮甲護腕",
