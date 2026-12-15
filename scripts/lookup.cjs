@@ -3,11 +3,13 @@ const fs = require("fs");
 const { bnet, charPath } = require("../lib/bnet.js");
 (async () => {
   const out = { at: new Date().toISOString(), results: [] };
-  const list = fs.readFileSync("lookup.txt", "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const list = fs.readFileSync("lookup.txt", "utf8").split(/\r?\n/).map((s) => s.trim()).filter((s) => s && !s.startsWith("#"));  // # 開頭是註解
   for (const slug of list) {
     const r = { query: slug };
     try {
       const p = await bnet(charPath(slug));
+      const st = await bnet(charPath(slug) + "/status").catch((e) => ({ error: String(e.message || e) }));
+      r.status = st ? { id: st.id, is_valid: st.is_valid, error: st.error } : "404";
       if (!p) { r.found = false; out.results.push(r); continue; }
       const [eq, pr] = await Promise.all([bnet(charPath(slug) + "/equipment").catch(() => null), bnet(charPath(slug) + "/professions").catch(() => null)]);
       Object.assign(r, {
