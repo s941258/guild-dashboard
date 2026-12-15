@@ -245,6 +245,31 @@ function showDetail(k){
 
 
 
+// ===== 材料來源（data/materials.json）與練功花費估算 =====
+let materials = null, matTried = false;
+async function loadMats(){ if (matTried) return materials; matTried = true;
+  try { materials = await fetch("data/materials.json", {cache:"no-cache"}).then((r)=>r.json()); } catch(e) {} return materials; }
+function matInfo(name){ for (const g of (materials && materials.groups) || []) for (const it of g.items) if (it.name === name) return Object.assign({ group: g.name, how: g.how }, it); return null; }
+// 一步的材料花費：「；」後面是說明，不算；沒有拍賣場價格的材料另外記
+function stepCost(str){
+  let total = 0, miss = [];
+  for (const seg of String(str||"").split("；")[0].split("、")) {
+    const m = seg.trim().match(/^(.+?)\s+(\d+)/); if (!m) continue;
+    const pr = ahPrice(m[1]); if (pr == null) miss.push(m[1].replace(/\*$/,"")); else total += pr * +m[2];
+  }
+  return { total, miss };
+}
+function matsPageHtml(){
+  if (!materials) return '<div class="empty">材料資料讀取中…</div>';
+  return `<p class="help" style="margin:0 0 10px">${esc(materials.note)}點材料名稱看拍賣場價格和走勢。</p>` + materials.groups.map((g)=>`
+    <section class="g-tier mat-g"><header><b>${esc(g.icon)} ${esc(g.name)}</b><span class="tr">${esc(g.how)}</span></header>
+    ${g.items.map((it)=>{ const pr = ahPrice(it.name); return `<div class="g-step mat-r">
+      <div class="sk"><span class="it-link"${itemAttr(it.name)}>${esc(it.name)}</span></div>
+      <div class="rc">${esc(it.levels)}${pr!=null?`<span class="mat-p">≈ ${money(pr)}／個</span>`:""}</div>
+      <div class="mt">📍 ${esc(it.where)}</div></div>`; }).join("")}</section>`).join("")
+    + `<p class="help" style="margin-top:10px">資料來源：${materials.sources.map((x)=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join("・")}${ah?"・"+esc(ahNote()):""}</p>`;
+}
+
 // ===== 專業攻略（資料：data/guides.json）=====
 let guides = null, guideKey = "enchanting";
 const TIER_COLOR = ["#4caf50", "#d9a441", "#4f8fd8", "#a77bdb"];
@@ -255,15 +280,24 @@ async function renderGuides(){
     catch(e) { $("#guideBody").innerHTML = '<div class="empty">攻略資料讀取失敗，請重新整理</div>'; return; }
   }
   const list = guides.professions || [];
+  if (!ahTried || !matTried) Promise.all([loadAh(), loadMats()]).then(()=>{ if (currentTab === "guides") renderGuides(); });
+  const pickMats = `<div class="gp-row"><span class="gp-label">材料</span><button data-guide="_mats" class="${guideKey==="_mats"?"on":""}">📦 材料哪裡拿</button></div>`;
+  if (guideKey === "_mats") {
+    const GR = [["製作", (x)=>x.kind!=="gather" && !["cooking","fishing"].includes(x.key)], ["採集", (x)=>x.kind==="gather" && x.key!=="fishing"], ["次要技能", (x)=>["cooking","fishing"].includes(x.key)]];
+    $("#guidePick").innerHTML = GR.map(([label, f])=>{ const xs = list.filter(f); return xs.length ? `<div class="gp-row"><span class="gp-label">${label}</span>${xs.map((x)=>`<button data-guide="${esc(x.key)}">${esc(x.icon||"")} ${esc(x.name)}</button>`).join("")}</div>` : ""; }).join("") + pickMats;
+    $("#guideBody").innerHTML = matsPageHtml();
+    return;
+  }
   const g = list.find((x)=>x.key===guideKey) || list[0];
   if (!g) return;
   const GROUPS = [["製作", (x)=>x.kind!=="gather" && !["cooking","fishing"].includes(x.key)], ["採集", (x)=>x.kind==="gather" && x.key!=="fishing"], ["次要技能", (x)=>["cooking","fishing"].includes(x.key)]];
-  $("#guidePick").innerHTML = GROUPS.map(([label, f])=>{ const xs = list.filter(f); return xs.length ? `<div class="gp-row"><span class="gp-label">${label}</span>${xs.map((x)=>`<button data-guide="${esc(x.key)}" class="${x.key===g.key?"on":""}">${esc(x.icon||"")} ${esc(x.name)}</button>`).join("")}</div>` : ""; }).join("");
+  $("#guidePick").innerHTML = GROUPS.map(([label, f])=>{ const xs = list.filter(f); return xs.length ? `<div class="gp-row"><span class="gp-label">${label}</span>${xs.map((x)=>`<button data-guide="${esc(x.key)}" class="${x.key===g.key?"on":""}">${esc(x.icon||"")} ${esc(x.name)}</button>`).join("")}</div>` : ""; }).join("") + pickMats;
   // 公會裡學這個專業的人，標在他目前所在的那一步
   const ppl = [];
   const seenKey = new Set();
   for (const m of members) for (const p of m.professions||[]) if (p.name === g.name && p.skill < 300 && !seenKey.has(m.key)) { seenKey.add(m.key); ppl.push({ id: m.key, name: m.name, skill: p.skill }); }
   const placed = new Set();
+  const tierSum = [];
   const tiers = (g.tiers||[]).map((t, ti)=>{
     const steps = (t.steps||[]).map((st)=>{
       const [lo, hi] = stepRange(st.skill);
@@ -272,15 +306,18 @@ async function renderGuides(){
       return `<div class="g-step${st.key?" key":""}${here.length?" here":""}">
         <div class="sk">${esc(st.skill)}</div>
         <div class="rc">${esc(st.recipe)}${st.tag?`<span class="badge">${esc(st.tag)}</span>`:""}${st.key&&!st.tag?'<span class="badge">關鍵</span>':""}</div>
-        <div class="mt">${g.kind==="gather"?"📍 ":""}${esc(st.mats)}</div>
+        <div class="mt">${g.kind==="gather"?"📍 ":""}${esc(st.mats)}${(()=>{ if (!ah || g.kind==="gather") return ""; const c = stepCost(st.mats); tierSum[ti] = tierSum[ti] || {total:0, miss:new Set()}; tierSum[ti].total += c.total; c.miss.forEach((n)=>tierSum[ti].miss.add(n)); return c.total ? `<span class="mat-p">≈ ${money(c.total)}${c.miss.length?"＋":""}</span>` : ""; })()}</div>
         ${here.length?`<div class="who">${here.map((x)=>`<span>📍 ${esc(x.name)} ${x.skill}</span>`).join("")}</div>`:""}
       </div>`;
     }).join("");
-    return `<section class="g-tier" style="--tc:${TIER_COLOR[ti%4]}"><header><b>${esc(t.range)}　${esc(t.label)}</b><span class="tr">導師：${esc(t.trainer)}</span></header>${steps}</section>`;
+    const ts = tierSum[ti];
+    return `<section class="g-tier" style="--tc:${TIER_COLOR[ti%4]}"><header><b>${esc(t.range)}　${esc(t.label)}</b><span class="tr">導師：${esc(t.trainer)}${ts&&ts.total?`・這段材料約 ${money(ts.total)}`:""}</span></header>${steps}</section>`;
   }).join("");
   const promos = (g.promotions||[]).map((p)=>`<div class="g-promo"><h4>${esc(p.title)}</h4>${p.need?`<div class="need">${esc(p.need)}</div>`:""}<p>${esc(p.text)}</p></div>`).join("");
   $("#guideBody").innerHTML = `
     <p class="help" style="margin:0 0 10px">${esc(g.note||"")}${ppl.length?` 📍 是公會裡學${esc(g.name)}的人目前在的位置。`:""}</p>
+    ${(()=>{ if (!ah || g.kind==="gather" || !tierSum.length) return ""; const tot = tierSum.reduce((a,x)=>a+(x?x.total:0),0); const miss = new Set(); tierSum.forEach((x)=>x&&x.miss.forEach((n)=>miss.add(n)));
+      return tot ? `<div class="ah-delay">💰 照這份路線，現在材料在拍賣場大約要 <b>${money(tot)}</b>（每段的花費標在右邊）。${miss.size?`沒算到：${[...miss].slice(0,8).map(esc).join("、")}${miss.size>8?"等":""}（拍賣場沒有價格，多半是商人有賣）。`:""}商人有賣的材料（線、染料、空瓶等）通常比拍賣場便宜；前面做的成品拿來當後面的材料時，會重複計算。價格約每小時更新，以遊戲內為準。</div>` : ""; })()}
     ${tiers}
     <h3 style="margin:16px 0 8px">${g.kind==="gather"?"導師與小提醒":"轉階與配方"}</h3>${promos}
     <p class="help" style="margin-top:10px">${esc(guides.source||"")}・更新 ${esc(guides.updated||"")}・改版後可能有變動，以遊戲內為準。</p>`;
@@ -596,7 +633,7 @@ function tooltipHtml(it){
 async function showItem(name, id){
   const dlg = $("#dlgItem"), box = $("#itemBody");
   const infoP = fetchItemInfo(name, id);
-  await Promise.all([loadAh(), loadRec(), loadHist(),
+  await Promise.all([loadAh(), loadRec(), loadHist(), loadMats(),
     favor ? null : fetch("data/favor.json").then((r)=>r.json()).then((j)=>{ favor = favor || j; }).catch(()=>{}),
     writs ? null : fetch("data/writs.json").then((r)=>r.json()).then((j)=>{ writs = writs || j; }).catch(()=>{})]);
   const p = ah && ah.p[name];
@@ -616,9 +653,12 @@ async function showItem(name, id){
     <div class="dlg-body">
       <div id="itTip"><p class="help">讀取物品說明…</p></div>
       <div id="itCmp"></div>
+      ${(()=>{ const mi = matInfo(name); return mi ? `<h3>怎麼取得 <span class="meta">${esc(mi.group)}</span></h3><p style="margin:0 0 4px">${esc(mi.levels)}</p><p style="margin:0 0 4px">📍 ${esc(mi.where)}</p><p class="help" style="margin:0 0 8px">${esc(mi.how)}</p>` : ""; })()}
       <h3>拍賣場 <span class="meta">PvP 部落</span></h3>
       ${p ? `<div class="it-grid"><div><b>${money(p[1])}</b><span>市價</span></div><div><b>${money(p[0])}</b><span>最低價</span></div><div><b>${p[2].toLocaleString()}</b><span>掛單數量</span></div><div><b>${p[4]?money(p[4]):"—"}</b><span>商人收購</span></div></div>` : '<p class="help">現在拍賣場沒有人賣。</p>'}
       ${ah && p ? priceChart(hist) : ""}
+      ${(()=>{ const wear = id ? members.filter((m)=>(m.gear||[]).some((g)=>String(g.id)===String(id))) : [];
+        return wear.length ? `<h3>公會裡誰穿著</h3><div class="who-c">${wear.map((m)=>`<span data-open="${esc(m.key)}">${esc(m.name)}<small>（${m.level||"?"} 級 ${esc(cls(m)[0])}）</small></span>`).join("")}</div>` : ""; })()}
       <h3>公會裡誰會做</h3>
       ${who.length ? `<div class="who-c">${who.map(({m,prof})=>`<span data-open="${esc(m.key)}">${esc(m.name)}<small>（${esc(prof)}）</small></span>`).join("")}</div>` : '<p class="help">公會裡還沒有人學會，或這不是做得出來的東西。</p>'}
       <h3>哪裡用得到</h3>
