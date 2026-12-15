@@ -7,8 +7,9 @@ ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PRO
 local DEFAULTS = {
   orders = {},        -- [id] = 委託單
   recipes = {},       -- [角色全名] = { profs = { [專業] = { r, m, tu, ids = {spellID,...} } } }
-  prices = {},
-  catalog = {},       -- [專業] = 完整配方目錄（包括還沒人學的），見 Catalog.lua        -- [物品] = { p = 單價, d = 掃描日, by = 誰掃的 }（公會分享的拍賣價格，30 天後清掉）
+  prices = {},        -- [物品] = { p = 單價, d = 掃描日, by = 誰掃的 }（公會分享的拍賣價格，30 天後清掉）
+  catalog = {},       -- [專業] = 完整配方目錄（包括還沒人學的），見 Catalog.lua
+  quests = {},        -- [角色] = 同任務資料（任務編號與是否完成），見 Quests.lua
   settings = {
     announceLevel = true,   -- 公會頻道播報升級
     everyLevel = false,     -- false = 只播整 10 級
@@ -19,6 +20,8 @@ local DEFAULTS = {
     alarmSend = true,       -- 被聯盟攻擊／擊殺時在公會頻道發警報
     alarmRecv = true,       -- 同地圖的成員發警報時，播放音效並顯示畫面提醒
     sharePrices = true,     -- 用 Auctionator 掃描完，自動把價格分享給公會
+    shareQuests = true,     -- 把自己的任務分享給公會（同任務）
+    eliteAlert = true,      -- 公會成員也有我的菁英任務時，在聊天框提醒
     minimap = { angle = 200, hide = false },
   },
 }
@@ -335,6 +338,8 @@ SlashCmdList.TIANBENG = function(msg)
   elseif msg == "scan" then
     if ns.Recipes then ns.Recipes.ScanSkills(true); ns.Recipes.Scan() end
     ns.Print("已重新讀取專業")
+  elseif msg == "questinfo" then
+    if ns.Quests then ns.Quests.Diagnose() end
   elseif msg == "recipeinfo" then
     if ns.Catalog then ns.Catalog.Diagnose() end
   elseif msg:match("^crate") or msg:match("^木箱") then

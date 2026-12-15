@@ -50,6 +50,8 @@ ns.Comm.Handle("HI", function(sender, f)
   local since = tonumber(f[2]) or 0
   local priceDay = tonumber(f[3]) -- 舊版沒有這欄 → nil，不送價格
   local catDigest = f[4]          -- 舊版沒有 → nil，不送目錄
+  -- 同任務：每個人都把自己的任務密語給剛上線的人（舊版插件看不懂，就不送）
+  if catDigest and ns.Quests then ns.Quests.OnHello(sender) end
   if pending[sender] then return end
   -- 隨機等 2～7 秒，誰先回誰負責，避免大家一起回
   local delay = 2 + math.random() * 5
