@@ -38,7 +38,9 @@ async function fromMetaForge(page) {
 async function fromBlizzard(slug) {
   const p = await bnet(charPath(slug));
   if (!p) return null;
-  const [eq, pr] = await Promise.all([bnet(charPath(slug) + "/equipment").catch(() => null), bnet(charPath(slug) + "/professions").catch(() => null)]);
+  const [eq, pr, rp] = await Promise.all([bnet(charPath(slug) + "/equipment").catch(() => null), bnet(charPath(slug) + "/professions").catch(() => null), bnet(charPath(slug) + "/reputations").catch(() => null)]);
+  // 聲望：[陣營 id, 名稱, 階級代號, 階級名稱, 這階的值, 這階上限, 總值]
+  const reps = rp && rp.reputations ? rp.reputations.map((r) => [r.faction && r.faction.id, r.faction && r.faction.name, r.standing && r.standing.tier, r.standing && r.standing.name, r.standing && r.standing.value, r.standing && r.standing.max, r.standing && r.standing.raw]).filter((r) => r[1]) : null;
   const gear = eq && eq.equipped_items ? eq.equipped_items.map((x) => ({
     slot: x.slot && x.slot.type, id: x.item && x.item.id, name: x.name,
     quality: x.quality ? QUALITY[x.quality.type] ?? 1 : 1, itemLevel: x.level && x.level.value,
@@ -64,7 +66,7 @@ async function fromBlizzard(slug) {
     faction: p.faction && String(p.faction.type || "").toLowerCase(), ruleset: p.ruleset && p.ruleset.name,
     guild: p.guild && p.guild.name, lastLogin: p.last_login_timestamp,
     gear, itemLevel: ilv.length ? Math.round((ilv.reduce((a, g) => a + g.itemLevel, 0) / ilv.length) * 10) / 10 : undefined,
-    professions: pr ? profs : null, recipes: pr ? recipes : null,
+    professions: pr ? profs : null, recipes: pr ? recipes : null, reps,
   };
 }
 
@@ -88,6 +90,7 @@ module.exports = async (req, res) => {
     for (const k of ["name", "realm", "level", "classId", "className", "raceId", "raceName", "faction", "ruleset", "guild", "lastLogin", "itemLevel"]) if (off[k] != null) m[k] = off[k];
     if (off.professions) m.professions = off.professions;
     if (off.recipes) m.recipes = off.recipes;
+    if (off.reps) m.reps = off.reps;
     // 裝備：同一件物品保留 MetaForge 的屬性說明；換了裝備就用官方的（屬性由網站另外讀取）
     if (off.gear) {
       const old = new Map((m.gear || []).map((g) => [g.slot + ":" + g.id, g]));

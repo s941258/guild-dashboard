@@ -230,7 +230,7 @@ function showDetail(k){
     <h3>屬性</h3>${kv([["生命",st.health],[m.powerType==="Mana"?"法力":"能量",st.power],["力量",st.strength],["敏捷",st.agility],["耐力",st.stamina],["智力",st.intellect],["精神",st.spirit],["護甲",st.armor],["法術能量",st.spellPower],["法術爆擊 %",st.spellCrit],["近戰爆擊 %",st.meleeCrit],["攻擊強度",st.attackPower]])}
     <h3>專業技能</h3><table>${prof||'<tr><td class="help">無資料</td></tr>'}</table>
     <div id="recBox">${recipesHtml(m)}</div>
-    <h3>聲望</h3><table>${rep||'<tr><td class="help">無資料</td></tr>'}</table>
+    ${m.reps && m.reps.length ? repsDetailHtml(m) : `<h3>聲望</h3><table>${rep||'<tr><td class="help">無資料</td></tr>'}</table>`}
     <h3>PvP</h3>${pvp||'<span class="help">無資料</span>'}
     <h3>近期成就</h3><table>${ach||'<tr><td class="help">無資料</td></tr>'}</table>
     <div class="row" style="margin-top:18px"><a class="btn" href="${esc(m.pageUrl||"")}" target="_blank" rel="noopener">在 MetaForge 開啟</a></div>
@@ -370,6 +370,29 @@ function recInfo(k){ const v = recMap && recId(k)!=null && recMap[recId(k)];
   return { id: recId(k), en: recEn(k), zh: v && v[0] || null, item: v && v[1] || null, q: v && v[2] != null ? v[2] : 1, group: v && v[3] || "其他" }; }
 const recLabel = (r)=> r.zh ? esc(r.zh) : `${esc(r.en)} <span class="meta" title="暫時沒有中文名稱">ⓘ</span>`;
 
+// ===== 聲望（暴雪官方）：商人貢獻點陣營 =====
+const FAVOR_FACTION = /物資流通|貿易協會/;
+const TIER_TOTAL = [-42000, -6000, -3000, 0, 3000, 9000, 21000, 42000];   // 各階起點（總值）；崇拜從 42000 開始
+function memberFavorRep(m){ const r = (m.reps||[]).find((x)=>FAVOR_FACTION.test(x[1])); return r || null; }
+function repBar(r){ const pct = r[5] ? Math.max(0, Math.min(100, Math.round(r[4]/r[5]*100))) : 100;
+  return `<div class="rep-bar"><i style="width:${pct}%"></i></div>`; }
+function repLine(r){ const toEx = Math.max(0, 42000 - (r[6]||0));
+  return `${esc(r[3])} ${(r[4]||0).toLocaleString()} / ${(r[5]||0).toLocaleString()}${r[2] >= 7 ? "・已崇拜" : `・離崇拜還差 ${toEx.toLocaleString()}`}`; }
+function favorRepRankHtml(){
+  const rows = members.map((m)=>({ m, r: memberFavorRep(m) })).filter((x)=>x.r).sort((a,b)=>(b.r[6]||0)-(a.r[6]||0));
+  if (!rows.length) return '<div class="fv-box"><h4>🏅 公會聲望進度</h4><p class="help" style="margin:0">還沒有成員有這個聲望的資料（角色登出遊戲後才會同步）。</p></div>';
+  const row = ({m,r})=>`<div class="rep-r" data-open="${esc(m.key)}"><span class="nm">${esc(m.name)}<small>${m.level||"?"} 級</small></span><span class="rv">${repLine(r)}</span>${repBar(r)}</div>`;
+  return `<div class="fv-box"><h4>🏅 公會聲望進度 <span class="meta">${esc(rows[0].r[1])}</span></h4>${rows.slice(0,6).map(row).join("")}${rows.length>6?`<details class="rec"><summary><span>其他 ${rows.length-6} 人</span><span class="meta"></span></summary>${rows.slice(6).map(row).join("")}</details>`:""}
+    <p class="help" style="margin:6px 0 0">資料：Blizzard 官方 API，角色登出遊戲後更新。</p></div>`;
+}
+function repsDetailHtml(m){
+  if (!m.reps || !m.reps.length) return "";
+  const fav = memberFavorRep(m);
+  const others = m.reps.filter((r)=>r!==fav).sort((a,b)=>(b[6]||0)-(a[6]||0));
+  return `<h3>聲望</h3>${fav?`<div class="rep-r hi"><span class="nm">${esc(fav[1])}<small>商人貢獻點</small></span><span class="rv">${repLine(fav)}</span>${repBar(fav)}</div>`:""}
+    <details class="rec"><summary><span>其他聲望</span><span class="meta">${others.length} 個</span></summary>${others.map((r)=>`<div class="rep-r"><span class="nm">${esc(r[1])}</span><span class="rv">${esc(r[3])} ${(r[4]||0).toLocaleString()} / ${(r[5]||0).toLocaleString()}</span>${repBar(r)}</div>`).join("")}</details>`;
+}
+
 // ===== 商人貢獻點（資料：data/favor.json）=====
 let favor = null, favorView = "crates", favorQ = "", favorProf = "附魔", favorRep = "全部";
 let writs = null, writProf = "全部", writRep = 0, writSort = "prof";
@@ -395,7 +418,7 @@ async function renderFavor(){
     html += `<p class="help" style="margin-top:10px">每個木箱只要從清單裡選<b>一組</b>裝滿就好。標好類型的木箱可以在拍賣場買，挑最便宜的裝。${ah?"<br>💰 是現在拍賣場最便宜的裝法。":""}</p>${ah?`<p class="help">${esc(ahNote())}</p>`:""}`;
   } else if (favorView === "turnin") {
     const kv = (rows)=>rows.map(([k,v])=>`<div class="fv-kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
-    html = `<div class="fv-box"><h4>📍 交件地點</h4><div class="fv-loc"><b style="color:#e0584f">部落</b>${esc(f.turnin.horde)}</div><div class="fv-loc"><b style="color:#5b9bff">聯盟</b>${esc(f.turnin.alliance)}</div></div>
+    html = favorRepRankHtml() + `<div class="fv-box"><h4>📍 交件地點</h4><div class="fv-loc"><b style="color:#e0584f">部落</b>${esc(f.turnin.horde)}</div><div class="fv-loc"><b style="color:#5b9bff">聯盟</b>${esc(f.turnin.alliance)}</div></div>
       <div class="fv-box"><h4>📦 流程</h4><ol class="fv-steps">${f.steps.map((x)=>`<li>${esc(x)}</li>`).join("")}</ol></div>
       <div class="fv-box"><h4>💰 每箱換多少貢獻點</h4>${kv(f.favor)}</div>
       <div class="fv-box"><h4>⭐ 聲望任務（一次性）</h4>${kv(f.rep)}</div>
@@ -827,13 +850,34 @@ function renderProfs(){
 }
 
 // ===== 最新成就動態 =====
+// ===== 公會進出紀錄（ah-data 分支的 guildlog.json，每小時比對，保留 30 天）=====
+const GLOG_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/guildlog.json";
+let glog = null, glogTried = false;
+async function loadGlog(){ if (glogTried) return glog; glogTried = true;
+  try { const r = await fetch(GLOG_URL, {cache:"no-cache"}); if (r.ok) glog = await r.json(); } catch(e) {} return glog; }
+const RANK_NAME = ["公會會長", "公會幹部", "一般會員", "見習會員"];
+const rankName = (n)=>RANK_NAME[n] || `階級 ${n}`;
+function glogHtml(){
+  if (!glog) return "";
+  const ev = (glog.events||[]).slice().reverse();
+  const fmt = (t)=>new Date(t).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"});
+  const cn = (id)=>(CLASSES[id]||["",""])[0];
+  const line = (e)=> e.type==="join" ? `<span class="gl-t join">加入</span><b>${esc(e.name)}</b> ${e.level||""} 級 ${esc(cn(e.cls))}`
+    : e.type==="leave" ? `<span class="gl-t leave">離開</span><b>${esc(e.name)}</b> ${e.level||""} 級 ${esc(cn(e.cls))}`
+    : `<span class="gl-t rank">階級</span><b>${esc(e.name)}</b> ${esc(rankName(e.from))} → ${esc(rankName(e.to))}`;
+  return `<div class="panel"><h2>公會進出紀錄 <span class="meta">近 30 天・目前 ${glog.count||"?"} 人</span></h2>
+    ${ev.length ? ev.slice(0,50).map((e)=>`<div class="gl-r"><span class="gl-d">${fmt(e.t)}</span>${line(e)}</div>`).join("") : '<p class="help" style="margin:0">從 12/15 開始記錄，還沒有人進出。</p>'}
+    <p class="help" style="margin:8px 0 0">每小時比對一次暴雪官方的公會名單，時間是發現變動的時間（可能晚一小時內）。資料：Blizzard 官方 API，保留 30 天。</p></div>`;
+}
+
 function renderFeed(){
   tagPlayers();
   const items = [];
   for (const m of members) for (const a of (m.achievements && m.achievements.recent) || []) if (a && a.at) items.push({m, a});
   items.sort((x,y)=>y.a.at - x.a.at);
-  $("#feedBody").innerHTML = items.length ? `<div class="panel"><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 達成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
-    <p class="help">MetaForge 只提供每位角色最近 3 個成就。</p></div>` : '<div class="empty">還沒有成就紀錄</div>';
+  if (!glogTried) loadGlog().then(()=>{ if (currentTab === "feed") renderFeed(); });
+  $("#feedBody").innerHTML = glogHtml() + (items.length ? `<div class="panel"><h2>成就動態</h2><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 達成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
+    <p class="help">MetaForge 只提供每位角色最近 3 個成就。</p></div>` : '<div class="empty">還沒有成就紀錄</div>');
 }
 
 // ===== 歷史：升級排行榜 =====

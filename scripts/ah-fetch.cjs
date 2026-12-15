@@ -205,5 +205,30 @@ function watchNames() {
   fs.writeFileSync(recFile, JSON.stringify(rec));
   console.log(`配方對照：名單配方 ${recIds.size}・新對照 ${recOk}・快取 ${Object.keys(rec).length}`);
 
+  // 8) 公會進出紀錄：比對上一小時的公會名單，記下加入、離開、階級變動（保留 30 天）
+  try {
+    const gl = path.join(OUT, "guildlog.json");
+    const log = readJson(gl, { roster: null, events: [] });
+    const r = await api(`/data/wow/guild/${encodeURIComponent("天崩開局穿越整頓聯盟")}/roster`, "profile-forever-tw", 2);
+    if (r.status === 200 && r.j && Array.isArray(r.j.members) && r.j.members.length) {
+      const cur = {};
+      for (const x of r.j.members) { const c = x.character || {}; if (c.slug) cur[c.slug] = { name: c.name, surname: c.surname, level: c.level, cls: c.playable_class && c.playable_class.id, rank: x.rank }; }
+      const t = new Date().toISOString();
+      if (log.roster) {
+        for (const [k, v] of Object.entries(cur)) {
+          const o = log.roster[k];
+          if (!o) log.events.push({ t, type: "join", slug: k, name: v.name, level: v.level, cls: v.cls, rank: v.rank });
+          else if (o.rank !== v.rank) log.events.push({ t, type: "rank", slug: k, name: v.name, from: o.rank, to: v.rank });
+        }
+        for (const [k, o] of Object.entries(log.roster)) if (!cur[k]) log.events.push({ t, type: "leave", slug: k, name: o.name, level: o.level, cls: o.cls });
+      }
+      log.roster = cur; log.updatedAt = t; log.count = Object.keys(cur).length;
+      const cut = Date.now() - KEEP_DAYS * 864e5;
+      log.events = log.events.filter((e) => Date.parse(e.t) >= cut);
+      fs.writeFileSync(gl, JSON.stringify(log));
+      console.log(`公會名單 ${log.count} 人・紀錄 ${log.events.length} 筆`);
+    }
+  } catch (e) { console.log("公會名單略過：" + (e.message || e)); }
+
   console.log(`套利 ${arbToBW.length}+${arbFromBW.length}・撿便宜 ${flip.length} 樣・掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
 })().catch((e) => { console.error(String(e.message || e)); process.exit(1); });
