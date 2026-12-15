@@ -459,6 +459,7 @@ async function renderAh(){
   if (ahView === "search") {
     html = `<div class="ah-delay">⏱️ 價格<b>不是即時的</b>：暴雪約每小時更新一次，網站看到的可能是 10 分鐘到 1 個多小時前的價格。進遊戲買賣請以拍賣場實際價格為準，想看最新的請重新整理網頁。</div>
       <input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，例如：符文布、長靴、奧金錠" value="${esc(ahQ)}">
+      ${cmpSelectHtml()}
       <div id="ahResults">${ahResultsHtml()}</div>`;
   } else if (ahView === "arb") {
     const list = (arbDir === "to" ? ah.arbToBW : ah.arbFromBW) || [];
@@ -507,6 +508,72 @@ function priceChart(points){
   const pts = points.map((x)=>({d: x.d, p: Math.round(x.p/div*100)/100}));
   return lineChart(pts, "p", `近 30 天每日市價（${unit}）`, "#e8b84a");
 }
+// ===== 裝備比較：選一個公會角色，點開裝備時跟他身上同部位比 =====
+let cmpKey = (()=>{ try { return localStorage.getItem("tb_cmp") || ""; } catch(e) { return ""; } })();
+const INV_SLOTS = { HEAD:["HEAD"], NECK:["NECK"], SHOULDER:["SHOULDER"], BODY:["SHIRT"], CHEST:["CHEST"], ROBE:["CHEST"], WAIST:["WAIST"], LEGS:["LEGS"], FEET:["FEET"], WRIST:["WRIST"], HAND:["HANDS"],
+  FINGER:["FINGER_1","FINGER_2"], TRINKET:["TRINKET_1","TRINKET_2"], CLOAK:["BACK"], WEAPON:["MAIN_HAND","OFF_HAND"], TWOHWEAPON:["MAIN_HAND"], WEAPONMAINHAND:["MAIN_HAND"],
+  WEAPONOFFHAND:["OFF_HAND"], SHIELD:["OFF_HAND"], HOLDABLE:["OFF_HAND"], RANGED:["RANGED"], RANGEDRIGHT:["RANGED"], THROWN:["RANGED"], RELIC:["RANGED"], TABARD:["TABARD"] };
+const invSlots = (inv)=>INV_SLOTS[String(inv||"").replace(/^2H/,"TWOH")] || null;
+// 各職業最高能穿的護甲（40 級前後不同）
+const ARMOR_RANK = { "布甲":1, "皮甲":2, "鎖甲":3, "鎧甲":4 };
+function maxArmor(m){ const c = m.classId, lv = m.level||1;
+  if (c===1||c===2) return lv>=40?4:3; if (c===3||c===7) return lv>=40?3:2; if (c===4||c===11) return 2; return 1; }
+function cmpMember(){ return members.find((m)=>m.key===cmpKey) || null; }
+function cmpSelectHtml(){
+  const list = members.slice().sort((a,b)=>(b.level||0)-(a.level||0));
+  return `<label class="cmp-sel">⚖️ 比較對象 <select id="cmpSel"><option value="">（不比較）</option>${list.map((m)=>`<option value="${esc(m.key)}"${m.key===cmpKey?" selected":""}>${esc(m.name)}・${m.level||"?"} 級 ${esc(cls(m)[0])}</option>`).join("")}</select></label>`;
+}
+// 從說明框文字抓出可比較的數值
+function statsOf(it){
+  const st = {};
+  for (const l of (it && it.lines) || []) {
+    const t = String(l.t).replace(/\s+/g,"");
+    let m;
+    if ((m = t.match(/^(\d+)點?護甲/))) st["護甲"] = (st["護甲"]||0) + +m[1];
+    else if ((m = t.match(/每秒傷害([\d.]+)/))) st["每秒傷害"] = +m[1];
+    else if ((m = t.match(/^([+-])(\d+)點?(力量|敏捷|耐力|智力|精神)/))) st[m[3]] = (st[m[3]]||0) + (m[1]==="-"?-1:1) * +m[2];
+    else if ((m = t.match(/^([+-])(\d+)點?(.+抗性)$/))) st[m[3]] = (st[m[3]]||0) + (m[1]==="-"?-1:1) * +m[2];
+  }
+  return st;
+}
+const STAT_ORDER = ["每秒傷害","護甲","力量","敏捷","耐力","智力","精神"];
+function diffHtml(a, b){
+  const A = statsOf(a), B = statsOf(b);
+  const keys = [...new Set([...Object.keys(A), ...Object.keys(B)])].sort((x,y)=>((STAT_ORDER.indexOf(x)+1)||99)-((STAT_ORDER.indexOf(y)+1)||99));
+  const rows = keys.map((k)=>{ const d = Math.round(((A[k]||0)-(B[k]||0))*10)/10; if (!d) return ""; return `<span class="${d>0?"up":"dn"}">${esc(k)} ${d>0?"+":""}${d}</span>`; }).filter(Boolean);
+  return rows.length ? `<div class="cmp-diff">${rows.join("")}</div>` : '<div class="cmp-diff"><span class="eq">基本屬性一樣</span></div>';
+}
+// 回傳 { tip: 取代上方說明框的左右對照（沒有比較時為 null）, html: 比較區塊 }
+async function compareHtml(it){
+  const m = cmpMember();
+  if (!it || !it.inv || it.inv === "NON_EQUIP") return { tip: null, html: "" };
+  const slots = invSlots(it.inv);
+  const head = `<h3>跟目前裝備比較</h3>${cmpSelectHtml()}`;
+  if (!slots) return { tip: null, html: head };
+  if (!m) return { tip: null, html: head + '<p class="help">選一個角色，就能跟他身上同部位的裝備比較。</p>' };
+  const notes = [];
+  if (it.req && (m.level||0) < it.req) notes.push(`需要 ${it.req} 級，${esc(m.name)}目前 ${m.level} 級`);
+  const ar = ARMOR_RANK[it.sub]; if (ar && ar > maxArmor(m) && it.cls === "護甲") notes.push(`${esc(cls(m)[0])}${(m.level||0)<40&&ar===maxArmor(m)+1&&[1,2,3,7].includes(m.classId)?"要到 40 級才能":"不能"}穿${esc(it.sub)}`);
+  const worn = slots.map((sl)=>(m.gear||[]).find((g)=>g.slot===sl)).filter(Boolean);
+  let tipCols = [], diffs = "";
+  if (!worn.length) diffs = `<p class="help">${esc(m.name)}這個部位目前沒穿東西（或資料還沒同步）。</p>`;
+  for (const g of worn) {
+    if (String(g.id) === String(it.id)) { diffs += `<p class="help">${esc(m.name)}身上已經穿著這件了。</p>`; continue; }
+    const w = await fetchItemInfo(g.name, g.id);
+    const where = `${esc(m.name)}身上（${esc(SLOTS[g.slot]||g.slot)}）`;
+    tipCols.push(`<div><div class="cmp-lab">${where}</div>${w ? tooltipHtml(w) : `<div class="it-tip"><div><div class="it-tn q${g.quality??1}">${esc(g.name)}</div><div class="it-tl">暴雪資料庫沒有這件的屬性</div></div></div>`}</div>`);
+    if (w) diffs += `<div class="cmp-lab">換掉${worn.length>1?where:"身上那件"}之後</div>${diffHtml(it, w)}`;
+  }
+  const tip = tipCols.length ? `<div class="cmp-pair"><div><div class="cmp-lab">這件</div>${tooltipHtml(it)}</div>${tipCols.join("")}</div>` : null;
+  return { tip, html: head + (notes.length ? `<div class="betanote">⚠ ${notes.join("；")}</div>` : "") + diffs
+    + '<p class="help">只比基本屬性數字（護甲、五項屬性、抗性、武器每秒傷害），裝備特效請看說明框。身上裝備是角色上次登出時的狀態。</p>' };
+}
+document.addEventListener("change", (e)=>{
+  if (e.target && e.target.id === "cmpSel") {
+    cmpKey = e.target.value; try { localStorage.setItem("tb_cmp", cmpKey); } catch(_) {}
+    const cur = $("#dlgItem").open && $("#itemBody").dataset.cur; if (cur) { const [n, i] = JSON.parse(cur); showItem(n, i); }
+  }
+});
 const itemInfoCache = new Map();
 async function fetchItemInfo(name, id){
   try {
@@ -548,6 +615,7 @@ async function showItem(name, id){
       <button class="x" data-close>✕</button></div>
     <div class="dlg-body">
       <div id="itTip"><p class="help">讀取物品說明…</p></div>
+      <div id="itCmp"></div>
       <h3>拍賣場 <span class="meta">PvP 部落</span></h3>
       ${p ? `<div class="it-grid"><div><b>${money(p[1])}</b><span>市價</span></div><div><b>${money(p[0])}</b><span>最低價</span></div><div><b>${p[2].toLocaleString()}</b><span>掛單數量</span></div><div><b>${p[4]?money(p[4]):"—"}</b><span>商人收購</span></div></div>` : '<p class="help">現在拍賣場沒有人賣。</p>'}
       ${ah && p ? priceChart(hist) : ""}
@@ -560,6 +628,8 @@ async function showItem(name, id){
   if (!dlg.open) dlg.showModal();
   const it = await infoP; const tb = $("#itTip");
   if (tb) tb.innerHTML = it ? tooltipHtml(it) : '<p class="help">暴雪資料庫還沒有這樣東西的詳細資料（永恆版新增的物品常見），可以點上方 Wowhead 連結查看。</p>';
+  box.dataset.cur = JSON.stringify([name, (it && it.id) || id || null]);
+  const cb = $("#itCmp"); if (cb && it) { const c = await compareHtml(it); cb.innerHTML = c.html; if (c.tip && tb) tb.innerHTML = c.tip; }
   if (it && !id) { const m = box.querySelector(".dlg-head .meta"); if (m) m.innerHTML = `物品 ID ${esc(it.id)}・<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(it.id)}" target="_blank" rel="noopener">在 Wowhead 看完整資料 ↗</a>`; }
   const hq = box.querySelector(".dlg-head .name"); if (it && hq) hq.className = "name q" + it.q;
 }

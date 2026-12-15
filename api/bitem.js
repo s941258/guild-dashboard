@@ -33,6 +33,7 @@ function tooltip(it, media) {
     level: it.level, req: it.required_level,
     cls: it.item_class && it.item_class.name, sub: it.item_subclass && it.item_subclass.name,
     slot: it.inventory_type && it.inventory_type.type !== "NON_EQUIP" ? it.inventory_type.name : null,
+    inv: it.inventory_type ? it.inventory_type.type : null,   // 部位代號，網站比較裝備用
     buy: it.purchase_price || 0, sell: it.sell_price || 0, stack: it.max_count || null,
     icon: icon ? icon.value : null, lines,
   };
