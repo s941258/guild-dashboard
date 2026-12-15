@@ -27,6 +27,7 @@
 ## 公會網站
 
 - `index.html` + `app.js`：整個儀表板（單頁），分頁有成員、專業名冊、動態、排行、指南、插件推薦、商人貢獻點、拍賣場等。
+- `data/materials.json`：材料哪裡拿（布料、皮革、礦石、草藥；手動整理，附來源）。
 - `members.json`：成員名單（MetaForge 角色頁網址，備註寫誰是誰的小號）。新增成員時，Louis 會貼角色網址給 Claude。
 - `api/`（Vercel 伺服器函式）
   - `member.js`：角色資料。即時資料用暴雪官方 API，天賦、成就、每日成長紀錄用 MetaForge（保留長期曲線）。
@@ -35,9 +36,10 @@
 - `lib/`：暴雪 API（`bnet.js`）、LINE 機器人 AI（`ai.js`、`forever-kb.js`、`slang.js`）、Redis（`store.js`）。
 - `scripts/` + `.github/workflows/`（GitHub Actions 自動執行）
   - `snapshot.cjs`（每天）：成員快照 → `data/history.json`、`data/roster.json`。
-  - `ah-fetch.cjs`（每小時）：部落拍賣場價格、黑水灣套利、配方中文對照 → 存在 **`ah-data` 分支**（`ah.json`、`history.json`、`names.json`、`recipes.json`），保留 30 天。
+  - `ah-fetch.cjs`（每小時）：部落拍賣場價格、黑水灣套利、配方中文對照、公會進出紀錄 → 存在 **`ah-data` 分支**（`ah.json`、`history.json`、`names.json`、`recipes.json`、`guildlog.json`），保留 30 天。
   - `favor-enrich.cjs`、`writs-enrich.cjs`（每週）：商人貢獻點與工匠令狀資料 → `data/favor.json`、`data/writs.json`。
   - `lookup.cjs`（手動）：查任何角色。把「名字-姓氏」寫進根目錄的 `lookup.txt`（一行一個）推上去，結果存在 **`lookup` 分支**的 `lookup.json`（每次覆蓋）。
+  - `check.cjs`（手動）：用暴雪官方名稱校對資料，結果存 `lookup` 分支的 `check.json`。比對名稱時，`ah-data` 的 `names.json`＋`recipes.json` 當字典比 Blizzard 搜尋準。
   - `addon-favor.cjs`：把 `data/favor.json` 的木箱資料轉成插件用的 `addon/TianBeng/FavorData.lua`（見下方）。
 - 推到 `main` 後，Vercel 會自動部署，大約一分鐘生效。
 
