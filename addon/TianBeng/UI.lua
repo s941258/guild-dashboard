@@ -1045,6 +1045,230 @@ ns.On("GET_ITEM_INFO_RECEIVED", function()
   C_Timer.After(0.3, function() pendingDraw = false; if current == "recipes" then UI.Refresh() end end)
 end)
 
+-- ---------- 同任務分頁 ----------
+-- 左：我的任務（菁英優先、依區域分組，顯示有幾個公會成員也有）；右：選中任務的成員名單（詢問、邀請）
+local S = { mode = "shared", elite = false, sel = nil }
+local QDETAIL_W = 320
+
+local function eliteTag(q)
+  if q.elite == 2 then return GOLD .. "［副本］|r" end
+  if q.elite == 1 then return GOLD .. "［菁英" .. ((q.grp or 0) > 1 and (" " .. q.grp .. " 人") or "") .. "］|r" end
+  return ""
+end
+
+local function qCount(q)
+  local n = #q.members
+  if n == 0 then return "" end
+  local on = 0
+  for _, m in ipairs(q.members) do if m.online and not m.done then on = on + 1 end end
+  if on > 0 then return GREEN .. "● " .. on .. "|r" .. GRAY .. "／" .. n .. "|r" end
+  return GRAY .. "0／" .. n .. "|r"
+end
+
+local function buildQuestRow(row)
+  row.lvl = Label(row, "small", { 0.5, 0.46, 0.38 }); row.lvl:SetPoint("RIGHT", -82, 0); row.lvl:SetWidth(30)
+  row.lvl:SetJustifyH("RIGHT")
+  row.count = Label(row, "small"); row.count:SetPoint("RIGHT", -6, 0); row.count:SetWidth(70); row.count:SetJustifyH("RIGHT")
+  row.name = Label(row, "small"); row.name:SetPoint("LEFT", 8, 0); row.name:SetPoint("RIGHT", row.lvl, "LEFT", -6, 0)
+  row.name:SetWordWrap(false)
+  row.head = Label(row, "small", { 0.91, 0.72, 0.29 }); row.head:SetPoint("LEFT", 4, -2); row.head:SetPoint("RIGHT", -4, 0)
+  row.head:SetWordWrap(false)
+  row.headLine = row:CreateTexture(nil, "ARTWORK"); row.headLine:SetColorTexture(0.91, 0.72, 0.29, 0.25)
+  row.headLine:SetPoint("BOTTOMLEFT", 2, 1); row.headLine:SetPoint("BOTTOMRIGHT", -2, 1); row.headLine:SetHeight(1)
+  row.sel = row:CreateTexture(nil, "BACKGROUND"); row.sel:SetAllPoints(); row.sel:SetColorTexture(0.91, 0.72, 0.29, 0.22)
+  row.hl = row:CreateTexture(nil, "HIGHLIGHT"); row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 0.82, 0, 0.10)
+  row:EnableMouse(true)
+  row:SetScript("OnMouseUp", function(self)
+    local q = self.entry
+    if not q or q.header then return end
+    S.sel = q.id
+    UI.Refresh()
+  end)
+end
+
+local function updateQuestRow(row, q)
+  row.entry = q
+  if q.header then
+    row.head:SetText(q.header); row.head:Show(); row.headLine:Show()
+    row.name:Hide(); row.lvl:Hide(); row.count:Hide(); row.sel:Hide(); row.hl:SetAlpha(0); row:SetAlpha(1)
+    return
+  end
+  row.head:Hide(); row.headLine:Hide(); row.name:Show(); row.lvl:Show(); row.count:Show(); row.hl:SetAlpha(1)
+  row.name:SetText(eliteTag(q) .. q.title .. (q.done and (GRAY .. "（可交）|r") or ""))
+  row.lvl:SetText((q.lvl or 0) > 0 and tostring(q.lvl) or "")
+  row.count:SetText(qCount(q))
+  row.sel:SetShown(S.sel == q.id)
+  row:SetAlpha(#q.members > 0 and 1 or 0.5)
+end
+
+local function buildQuestDetail(parent)
+  local d = CreateFrame("Frame", nil, parent)
+  local bg = d:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.35)
+  local line = d:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(0.91, 0.72, 0.29, 0.25)
+  line:SetPoint("TOPLEFT", 0, 0); line:SetPoint("BOTTOMLEFT", 0, 0); line:SetWidth(1)
+  d.back = Button(d, "關閉", 60, 20); d.back:SetPoint("TOPRIGHT", -6, -6)
+  d.back:SetScript("OnClick", function() S.sel = nil; UI.Refresh() end)
+  d.title = Label(d); d.title:SetPoint("TOPLEFT", 10, -10); d.title:SetPoint("RIGHT", d.back, "LEFT", -6, 0)
+  d.title:SetWordWrap(false)
+  d.sub = Label(d, "small", { 0.66, 0.6, 0.49 }); d.sub:SetPoint("TOPLEFT", 10, -32); d.sub:SetPoint("RIGHT", d, "RIGHT", -8, 0)
+  d.sub:SetWordWrap(false)
+  d.objs = {}
+  for i = 1, 6 do
+    local l = Label(d, "small"); l:SetPoint("TOPLEFT", 14, -52 - (i - 1) * 17); l:SetPoint("RIGHT", d, "RIGHT", -8, 0)
+    l:SetWordWrap(false); d.objs[i] = l
+  end
+  d.mHead = Label(d, "small", { 0.91, 0.72, 0.29 })
+  d.members = UI.VList(d, 38, function(row)
+    row.n = Label(row, "small"); row.n:SetPoint("TOPLEFT", 6, -3); row.n:SetPoint("RIGHT", row, "RIGHT", -112, 0)
+    row.n:SetWordWrap(false)
+    row.info = Label(row, "small", { 0.66, 0.6, 0.49 }); row.info:SetPoint("TOPLEFT", 6, -20)
+    row.info:SetPoint("RIGHT", row, "RIGHT", -112, 0); row.info:SetWordWrap(false)
+    row.ask = Button(row, "詢問", 50, 18); row.ask:SetPoint("TOPRIGHT", -58, -3)
+    row.inv = Button(row, "邀請", 50, 18); row.inv:SetPoint("TOPRIGHT", -4, -3)
+    row.ask.row, row.inv.row = row, row
+    row.ask:SetScript("OnClick", function(self)
+      local r = self.row
+      if r.m and S.q then ns.Quests.Ask(r.m.owner, S.q.title) end
+    end)
+    row.inv:SetScript("OnClick", function(self)
+      local r = self.row
+      if r.m then ns.Quests.Invite(r.m.owner) end
+    end)
+  end, function(row, m)
+    row.m = m
+    local status = m.done and (GRAY .. "　已完成|r") or ""
+    row.n:SetText((m.online and GREEN or "|cffffffff") .. ns.Short(m.owner) .. "|r" .. GRAY .. "　" .. tostring(m.lvl or "?") .. " 級|r" .. status)
+    local where = m.online and (m.zone ~= "" and m.zone or "不明") or "不在線"
+    row.info:SetText(((m.cls or "") ~= "" and (m.cls .. " · ") or "") .. where)
+    row.inv:SetShown(m.online)
+    row:SetAlpha(m.done and 0.55 or 1)
+  end)
+  d.none = Label(d, "small", { 0.66, 0.6, 0.49 }); d.none:SetPoint("BOTTOMLEFT", 10, 14)
+  d.none:SetText("公會裡還沒有人跟你有這個任務")
+  return d
+end
+
+local function refreshQuestDetail(d, q)
+  S.q = q
+  d.title:SetText(eliteTag(q) .. q.title)
+  local sub = q.cat or ""
+  if (q.lvl or 0) > 0 then sub = sub .. " · 建議等級 " .. q.lvl end
+  if q.done then sub = sub .. " · 你已完成，可以交任務" end
+  d.sub:SetText(sub)
+  local objs = ns.Quests.Objectives(q.id)
+  local n = 0
+  for i, o in ipairs(objs) do
+    if i > #d.objs then break end
+    n = i
+    d.objs[i]:SetText((o[2] and GREEN or "|cffffffff") .. "・" .. o[1] .. "|r")
+    d.objs[i]:Show()
+  end
+  for i = n + 1, #d.objs do d.objs[i]:Hide() end
+  local top = -52 - n * 17 - 8
+  local on, open = 0, 0
+  for _, m in ipairs(q.members) do
+    if not m.done then open = open + 1; if m.online then on = on + 1 end end
+  end
+  d.mHead:ClearAllPoints(); d.mHead:SetPoint("TOPLEFT", 10, top)
+  d.mHead:SetText(("也有這個任務　%s● %d 在線|r%s／%d 人還沒做完|r"):format(GREEN, on, GRAY, open))
+  d.members.scroll:ClearAllPoints()
+  d.members.scroll:SetPoint("TOPLEFT", 4, top - 20)
+  d.members.scroll:SetPoint("BOTTOMRIGHT", -26, 8)
+  d.members:SetData(q.members)
+  local has = #q.members > 0
+  d.mHead:SetShown(has); d.members.scroll:SetShown(has); d.none:SetShown(not has)
+end
+
+local function buildQuests(pane)
+  pane.modes = {}
+  local x = 0
+  for _, m in ipairs({ { "shared", "有人同任務" }, { "all", "我全部的任務" } }) do
+    local b = Flat(pane, m[2], 120, 24, "tab")
+    b:SetPoint("TOPLEFT", x, -2); x = x + 122
+    b:SetScript("OnClick", function() S.mode = m[1]; UI.Refresh(); pane.list:Top() end)
+    pane.modes[#pane.modes + 1] = { b, m[1], m[2] }
+  end
+  pane.eliteBtn = Flat(pane, "只看菁英", 90, 24, "tab")
+  pane.eliteBtn:SetPoint("TOPLEFT", x + 10, -2)
+  pane.eliteBtn:SetScript("OnClick", function() S.elite = not S.elite; UI.Refresh(); pane.list:Top() end)
+  pane.info = Label(pane, "small", { 0.5, 0.46, 0.38 }); pane.info:SetPoint("TOPRIGHT", -6, -8)
+  pane.info:SetJustifyH("RIGHT")
+
+  pane.listHost = CreateFrame("Frame", nil, pane)
+  pane.list = UI.VList(pane.listHost, 24, buildQuestRow, updateQuestRow)
+  pane.list.scroll:SetPoint("TOPLEFT", 0, 0)
+  pane.list.scroll:SetPoint("BOTTOMRIGHT", -24, 4)
+  pane.empty = Label(pane.listHost); pane.empty:SetPoint("TOP", 0, -80); pane.empty:SetJustifyH("CENTER")
+  pane.empty:SetWidth(380)
+  pane.detail = buildQuestDetail(pane)
+  pane.detail:Hide()
+end
+
+local function refreshQuests(pane)
+  local mine, nShare = ns.Quests.Shared()
+  local nShared = 0
+  for _, q in ipairs(mine) do if #q.members > 0 then nShared = nShared + 1 end end
+  for _, m in ipairs(pane.modes) do
+    m[1]:SetLabel(m[3] .. " " .. (m[2] == "shared" and nShared or #mine))
+    m[1]:SetSelected(m[2] == S.mode)
+  end
+  pane.eliteBtn:SetSelected(S.elite)
+  pane.info:SetText(("有 %d 位成員分享任務"):format(nShare))
+
+  -- 菁英優先，再依區域、等級
+  local list = {}
+  for _, q in ipairs(mine) do
+    if (S.mode == "all" or #q.members > 0) and (not S.elite or q.elite > 0) then list[#list + 1] = q end
+  end
+  table.sort(list, function(a, b)
+    local ea, eb = a.elite > 0, b.elite > 0
+    if ea ~= eb then return ea end
+    if a.cat ~= b.cat then return a.cat < b.cat end
+    return (a.lvl or 0) < (b.lvl or 0)
+  end)
+  local rows, last = {}, nil
+  for _, q in ipairs(list) do
+    local group = q.elite > 0 and "菁英・副本任務" or q.cat
+    if group ~= last then last = group; rows[#rows + 1] = { header = group } end
+    rows[#rows + 1] = q
+  end
+  pane.list:SetData(rows)
+  local msg = ""
+  if #rows == 0 then
+    if #mine == 0 then msg = "你的任務日誌是空的"
+    elseif nShare == 0 then msg = "還沒有其他成員分享任務。\n大家更新天崩助手後，上線就會自動出現。"
+    elseif S.elite then msg = "你目前沒有" .. (S.mode == "shared" and "跟公會成員重疊的" or "") .. "菁英任務"
+    else msg = "目前沒有成員跟你有同樣的任務" end
+  end
+  pane.empty:SetText(msg ~= "" and (GRAY .. msg .. "|r") or "")
+
+  -- 詳細資料
+  local sel
+  for _, q in ipairs(mine) do if q.id == S.sel then sel = q end end
+  if not sel then S.sel = nil end
+  local d = pane.detail
+  pane.listHost:ClearAllPoints(); pane.listHost:SetPoint("TOPLEFT", 0, -32)
+  if sel then
+    local w = pane:GetWidth() or 0
+    d:ClearAllPoints()
+    if w >= 640 then
+      d:SetPoint("TOPRIGHT", 0, -32); d:SetPoint("BOTTOMRIGHT", 0, 0); d:SetWidth(QDETAIL_W)
+      pane.listHost:SetPoint("BOTTOMRIGHT", -QDETAIL_W - 4, 0); pane.listHost:Show()
+      d.back:SetText("關閉")
+    else
+      d:SetPoint("TOPLEFT", 0, -32); d:SetPoint("BOTTOMRIGHT", 0, 0)
+      pane.listHost:SetPoint("BOTTOMRIGHT", 0, 0); pane.listHost:Hide()
+      d.back:SetText("返回")
+    end
+    d:Show()
+    refreshQuestDetail(d, sel)
+  else
+    d:Hide()
+    pane.listHost:SetPoint("BOTTOMRIGHT", 0, 0); pane.listHost:Show()
+  end
+  pane.list:Redraw()
+end
+
 local SETTING_GROUPS = {
   { "委託與專業", {
     { "notifyOrders", "有人下我會做的委託時，在聊天框提示" },
@@ -1055,6 +1279,10 @@ local SETTING_GROUPS = {
   { "升級播報", {
     { "announceLevel", "升級時通知公會（可再手動發到公會頻道）" },
     { "everyLevel", "每一級都播報（關閉時只播整 10 級）" },
+  } },
+  { "同任務", {
+    { "shareQuests", "把我的任務分享給公會（不用組隊也能找人一起解）" },
+    { "eliteAlert", "公會成員也有我的菁英任務時，在聊天框提醒" },
   } },
   { "PvP 警報", {
     { "alarmSend", "被聯盟攻擊／擊殺時發出警報（含座標與敵人）" },
@@ -1075,21 +1303,29 @@ local HELP = {
   "/tb price share　手動把自己掃描的價格分享給公會",
   "/tb export　匯出公會名單",
   "/tb recipeinfo　打開專業視窗後輸入，印出配方資料欄位（測試用）",
+  "/tb questinfo　印出任務日誌讀到的資料（測試同任務用）",
   "/tb status　診斷",
 }
 
 local function buildSettings(pane)
   pane.checks = {}
+  -- 勾選區可以捲動（項目多、視窗小的時候不會壓到底部按鈕）
+  local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
+  scroll:SetPoint("TOPLEFT", 0, 0); scroll:SetPoint("BOTTOMRIGHT", -24, 62)
+  local box = CreateFrame("Frame", nil, scroll)
+  box:SetSize(600, 1)
+  scroll:SetScrollChild(box)
+  scroll:HookScript("OnSizeChanged", function(self, w) if w and w > 0 then box:SetWidth(w) end end)
   local y = -2
   for _, g in ipairs(SETTING_GROUPS) do
-    local h = Label(pane, "small", { 0.91, 0.72, 0.29 }); h:SetPoint("TOPLEFT", 8, y); h:SetText(g[1])
-    Divider(pane, y - 15, 8, -8)
+    local h = Label(box, "small", { 0.91, 0.72, 0.29 }); h:SetPoint("TOPLEFT", 8, y); h:SetText(g[1])
+    Divider(box, y - 15, 8, -8)
     y = y - 20
     for _, o in ipairs(g[2]) do
-      local c = CreateFrame("CheckButton", nil, pane, "UICheckButtonTemplate")
+      local c = CreateFrame("CheckButton", nil, box, "UICheckButtonTemplate")
       c:SetSize(24, 24)
       c:SetPoint("TOPLEFT", 10, y)
-      local l = Label(pane); l:SetPoint("LEFT", c, "RIGHT", 4, 0); l:SetText(o[2])
+      local l = Label(box); l:SetPoint("LEFT", c, "RIGHT", 4, 0); l:SetText(o[2])
       if o[1] == "minimap" then
         c:SetScript("OnClick", function(self)
           ns.db.settings.minimap.hide = not self:GetChecked()
@@ -1104,6 +1340,7 @@ local function buildSettings(pane)
     end
     y = y - 8
   end
+  box:SetHeight(-y + 4)
 
   -- 底部：狀態一行＋三個按鈕（固定在最下面，不會和文字重疊）
   local foot = Divider(pane, 0)
@@ -1134,6 +1371,7 @@ end
 local TABS = {
   { "orders", "委託單", buildOrders, refreshOrders },
   { "recipes", "專業名冊", buildRecipes, refreshRecipes },
+  { "quests", "同任務", buildQuests, refreshQuests },
   { "settings", "設定", buildSettings, refreshSettings },
 }
 
