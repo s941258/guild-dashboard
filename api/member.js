@@ -98,7 +98,8 @@ module.exports = async (req, res) => {
     if (off.professions) m.professions = off.professions;
     if (off.recipes) m.recipes = off.recipes;
     if (off.reps) m.reps = off.reps;
-    if (off.achievements) m.achievements = off.achievements;
+    // 成就：暴雪 API 目前只回英文名稱、總數也跟 MetaForge 一樣少，所以只在 MetaForge 沒有資料時才用
+    if (off.achievements && !m.achievements) m.achievements = off.achievements;
     // 裝備：同一件物品保留 MetaForge 的屬性說明；換了裝備就用官方的（屬性由網站另外讀取）
     if (off.gear) {
       const old = new Map((m.gear || []).map((g) => [g.slot + ":" + g.id, g]));
