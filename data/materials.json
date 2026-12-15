@@ -1,60 +1,278 @@
 {
-  "updated": "2026-12-15",
+  "updated": "2026-12-16",
   "note": "怪物等級與地點整理自攻略網站，永恆版改版後可能有變動，以遊戲內為準。部落 PvP 伺服器優先列部落方便的地點。",
   "sources": [
-    {"name": "method.gg：WoW Forever 布料刷點", "url": "https://www.method.gg/wow-forever/best-cloth-farming-routes-in-wow-forever-best-silk-mageweave-and-runecloth-farming-spots"},
-    {"name": "method.gg：WoW Forever 皮革刷點", "url": "https://www.method.gg/wow-forever/leather-farming-routes-in-wow-forever-best-farming-routes"},
-    {"name": "method.gg：WoW Forever 礦石刷點", "url": "https://www.method.gg/wow-forever/mining-and-ore-farming-routes-in-wow-forever-best-mithril-thorium-and-heavy-thorium-farming-routes"},
-    {"name": "gfinityesports：WoW Forever 草藥地圖", "url": "https://www.gfinityesports.com/article/world-of-warcraft-forever-herbalism-guide-1-300-leveling-herb-map"},
-    {"name": "legacy-wow：經典版剝皮等級表", "url": "https://legacy-wow.com/?p=386"}
+    {
+      "name": "method.gg：WoW Forever 布料刷點",
+      "url": "https://www.method.gg/wow-forever/best-cloth-farming-routes-in-wow-forever-best-silk-mageweave-and-runecloth-farming-spots"
+    },
+    {
+      "name": "method.gg：WoW Forever 皮革刷點",
+      "url": "https://www.method.gg/wow-forever/leather-farming-routes-in-wow-forever-best-farming-routes"
+    },
+    {
+      "name": "method.gg：WoW Forever 礦石刷點",
+      "url": "https://www.method.gg/wow-forever/mining-and-ore-farming-routes-in-wow-forever-best-mithril-thorium-and-heavy-thorium-farming-routes"
+    },
+    {
+      "name": "gfinityesports：WoW Forever 草藥地圖",
+      "url": "https://www.gfinityesports.com/article/world-of-warcraft-forever-herbalism-guide-1-300-leveling-herb-map"
+    },
+    {
+      "name": "legacy-wow：經典版剝皮等級表",
+      "url": "https://legacy-wow.com/?p=386"
+    },
+    {
+      "name": "warcraft.wiki.gg：Forever herbalism techniques",
+      "url": "https://warcraft.wiki.gg/wiki/Forever_herbalism_techniques"
+    },
+    {
+      "name": "kingboost：WoW Forever 草藥指南",
+      "url": "https://kingboost.net/blogs/wow-forever/wow-forever-herbalism-guide-and-recipes/"
+    }
   ],
   "groups": [
-    {"key": "cloth", "name": "布料", "icon": "🧵", "how": "殺人型怪（人、獸人、狗頭人、食人魔、亡靈等）掉落，跟怪物等級有關，不用專業。", "items": [
-      {"name": "亞麻布", "levels": "怪物 5–20 級（最好刷 10–15 級）", "where": "貧瘠之地：綠洲附近的科爾卡半人馬，近十字路口好賣東西；或怒焰裂谷副本"},
-      {"name": "毛料", "levels": "怪物 16–30 級（最好刷 20–25 級）", "where": "希爾斯布萊德丘陵：農田的農夫和農場工人（22–26 級），近塔倫米爾"},
-      {"name": "絲綢", "levels": "怪物 28–40 級（最好刷 35–40 級）", "where": "阿拉希高地：落錘鎮東邊峽谷的狗頭人（35–38 級），落錘鎮可以賣東西、寄信"},
-      {"name": "魔紋布", "levels": "怪物 38–50 級（最好刷 45–50 級）", "where": "塔納利斯：食人魔營地的食人魔（45–48 級），大多是近戰怪；菲拉斯的營地常有人在解任務"},
-      {"name": "符文布", "levels": "怪物 50–60 級以上（最好刷 55–60 級）", "where": "東瘟疫之地：考林路口一帶的亡靈（54–57 級），聖光之願禮拜堂可以補給；或艾薩拉的血精靈"},
-      {"name": "惡魔布", "levels": "50 級以上的惡魔", "where": "費伍德森林、詛咒之地一帶的惡魔類怪物"}
-    ]},
-    {"key": "leather", "name": "皮革", "icon": "🦴", "how": "用剝皮剝野獸的屍體，跟怪物等級有關；剝皮技能要夠，怪越高級需要的技能越高。", "items": [
-      {"name": "輕皮", "levels": "怪物約 1–27 級", "where": "部落：貧瘠之地，從十字路口往東到棘齒城剝鬣狗，再往南到陶拉祖營地繞回來"},
-      {"name": "中皮", "levels": "怪物約 15–36 級", "where": "希爾斯布萊德丘陵：塔倫米爾南邊河邊的海龜、南海鎮附近的熊；或濕地的迅猛龍"},
-      {"name": "重皮", "levels": "怪物約 25–46 級", "where": "荊棘谷：北邊的虎、鱷魚，南邊的迅猛龍、豹、猩猩；等級高一點可以去永恆版新區域 The Riverglades"},
-      {"name": "厚皮", "levels": "怪物約 35–63 級", "where": "菲拉斯的雪人洞；或辛特蘭的狼、東岸的海龜（還會出海龜鱗片）"},
-      {"name": "硬甲皮", "levels": "怪物約 43–63 級", "where": "海加爾山（永恆版新區域，入口附近的熊和鹿）；冬泉谷永望鎮南邊的雪人；安戈洛環形山的猩猩洞與恐龍（南邊的異種蟲不能剝）"}
-    ]},
-    {"key": "ore", "name": "礦石", "icon": "⛏️", "how": "用採礦挖礦脈，看地區；採礦技能要夠才挖得了高級礦。", "items": [
-      {"name": "銅礦石", "levels": "採礦 1 以上", "where": "杜洛塔的山坡；永恆版新區域 Zephras Isle 礦脈最多"},
-      {"name": "錫礦石", "levels": "採礦 65 以上", "where": "希爾斯布萊德丘陵（塔倫米爾一帶）、貧瘠之地、梣谷西北；濕地的洞穴對部落較危險"},
-      {"name": "鐵礦石", "levels": "採礦 125 以上", "where": "希爾斯布萊德丘陵的雪人洞、荒蕪之地、千針石林；永恆版新區域 The Riverglades"},
-      {"name": "秘銀礦石", "levels": "採礦 175 以上", "where": "辛特蘭（礦點最多）、荒蕪之地東邊和南邊"},
-      {"name": "瑟銀礦石", "levels": "採礦 245 以上", "where": "海加爾山（永恆版新區域，最推薦，需採礦 275）、燃燒平原"},
-      {"name": "沉重瑟銀礦石", "levels": "採礦 300", "where": "只有海加爾山（永恆版新區域）"}
-    ]},
-    {"key": "herb", "name": "草藥", "icon": "🌿", "how": "用草藥學採草，看地區；括號是需要的草藥學技能。", "items": [
-      {"name": "寧神花", "levels": "草藥學 1", "where": "杜洛塔、提里斯法林地、艾爾文森林、丹莫洛、Zephras Isle"},
-      {"name": "銀葉草", "levels": "草藥學 1", "where": "杜洛塔、提里斯法林地、艾爾文森林、丹莫洛、Zephras Isle"},
-      {"name": "地根草", "levels": "草藥學 15", "where": "貧瘠之地、銀松森林、西部荒野、洛克莫丹"},
-      {"name": "魔皇草", "levels": "草藥學 50", "where": "貧瘠之地、銀松森林、西部荒野、黑海岸"},
-      {"name": "石南草", "levels": "草藥學 70", "where": "貧瘠之地、黑海岸、赤脊山、洛克莫丹"},
-      {"name": "跌打草", "levels": "草藥學 85", "where": "希爾斯布萊德丘陵、梣谷、石爪山脈、濕地"},
-      {"name": "野鋼花", "levels": "草藥學 115", "where": "阿拉希高地、荊棘谷、石爪山脈"},
-      {"name": "墓地苔", "levels": "草藥學 120", "where": "暮色森林、濕地、血色修道院、剃刀高地"},
-      {"name": "皇血草", "levels": "草藥學 125", "where": "荊棘谷、阿拉希高地、梣谷、The Riverglades"},
-      {"name": "活根草", "levels": "草藥學 150", "where": "荊棘谷、濕地、The Riverglades"},
-      {"name": "枯葉草", "levels": "草藥學 160", "where": "悲傷沼澤、塵泥沼澤、辛特蘭"},
-      {"name": "金棘草", "levels": "草藥學 170", "where": "荊棘谷、阿拉希高地、菲拉斯、辛特蘭"},
-      {"name": "卡德加的鬍鬚", "levels": "草藥學 185", "where": "荊棘谷、阿拉希高地、辛特蘭"},
-      {"name": "太陽草", "levels": "草藥學 230", "where": "菲拉斯、艾薩拉、辛特蘭、詛咒之地"},
-      {"name": "盲目草", "levels": "草藥學 235", "where": "悲傷沼澤、菲拉斯"},
-      {"name": "格羅姆之血", "levels": "草藥學 250", "where": "費伍德森林、詛咒之地、淒涼之地"},
-      {"name": "黃金蔘", "levels": "草藥學 260", "where": "艾薩拉、安戈洛環形山、菲拉斯、辛特蘭"},
-      {"name": "夢葉草", "levels": "草藥學 270", "where": "艾薩拉、費伍德森林、安戈洛環形山、希利蘇斯"},
-      {"name": "山鼠草", "levels": "草藥學 280", "where": "冬泉谷、安戈洛環形山、希利蘇斯、海加爾山"},
-      {"name": "瘟疫花", "levels": "草藥學 285", "where": "西瘟疫之地、東瘟疫之地、費伍德森林"},
-      {"name": "冰蓋草", "levels": "草藥學 290", "where": "冬泉谷"},
-      {"name": "黑蓮花", "levels": "草藥學 300", "where": "冬泉谷、希利蘇斯、東瘟疫之地、燃燒平原、海加爾山（很稀少）"}
-    ]}
+    {
+      "key": "cloth",
+      "name": "布料",
+      "icon": "🧵",
+      "how": "殺人型怪（人、獸人、狗頭人、食人魔、亡靈等）掉落，跟怪物等級有關，不用專業。",
+      "items": [
+        {
+          "name": "亞麻布",
+          "levels": "怪物 5–20 級（最好刷 10–15 級）",
+          "where": "貧瘠之地：綠洲附近的科爾卡半人馬，近十字路口好賣東西；或怒焰裂谷副本"
+        },
+        {
+          "name": "毛料",
+          "levels": "怪物 16–30 級（最好刷 20–25 級）",
+          "where": "希爾斯布萊德丘陵：農田的農夫和農場工人（22–26 級），近塔倫米爾"
+        },
+        {
+          "name": "絲綢",
+          "levels": "怪物 28–40 級（最好刷 35–40 級）",
+          "where": "阿拉希高地：落錘鎮東邊峽谷的狗頭人（35–38 級），落錘鎮可以賣東西、寄信"
+        },
+        {
+          "name": "魔紋布",
+          "levels": "怪物 38–50 級（最好刷 45–50 級）",
+          "where": "塔納利斯：食人魔營地的食人魔（45–48 級），大多是近戰怪；菲拉斯的營地常有人在解任務"
+        },
+        {
+          "name": "符文布",
+          "levels": "怪物 50–60 級以上（最好刷 55–60 級）",
+          "where": "東瘟疫之地：考林路口一帶的亡靈（54–57 級），聖光之願禮拜堂可以補給；或艾薩拉的血精靈"
+        },
+        {
+          "name": "惡魔布",
+          "levels": "50 級以上的惡魔",
+          "where": "費伍德森林、詛咒之地一帶的惡魔類怪物"
+        }
+      ]
+    },
+    {
+      "key": "leather",
+      "name": "皮革",
+      "icon": "🦴",
+      "how": "用剝皮剝野獸的屍體，跟怪物等級有關；剝皮技能要夠，怪越高級需要的技能越高。",
+      "items": [
+        {
+          "name": "輕皮",
+          "levels": "怪物約 1–27 級",
+          "where": "部落：貧瘠之地，從十字路口往東到棘齒城剝鬣狗，再往南到陶拉祖營地繞回來"
+        },
+        {
+          "name": "中皮",
+          "levels": "怪物約 15–36 級",
+          "where": "希爾斯布萊德丘陵：塔倫米爾南邊河邊的海龜、南海鎮附近的熊；或濕地的迅猛龍"
+        },
+        {
+          "name": "重皮",
+          "levels": "怪物約 25–46 級",
+          "where": "荊棘谷：北邊的虎、鱷魚，南邊的迅猛龍、豹、猩猩；等級高一點可以去永恆版新區域 The Riverglades"
+        },
+        {
+          "name": "厚皮",
+          "levels": "怪物約 35–63 級",
+          "where": "菲拉斯的雪人洞；或辛特蘭的狼、東岸的海龜（還會出海龜鱗片）"
+        },
+        {
+          "name": "硬甲皮",
+          "levels": "怪物約 43–63 級",
+          "where": "海加爾山（永恆版新區域，入口附近的熊和鹿）；冬泉谷永望鎮南邊的雪人；安戈洛環形山的猩猩洞與恐龍（南邊的異種蟲不能剝）"
+        }
+      ]
+    },
+    {
+      "key": "ore",
+      "name": "礦石",
+      "icon": "⛏️",
+      "how": "用採礦挖礦脈，看地區；採礦技能要夠才挖得了高級礦。",
+      "items": [
+        {
+          "name": "銅礦石",
+          "levels": "採礦 1 以上",
+          "where": "杜洛塔的山坡；永恆版新區域 Zephras Isle 礦脈最多"
+        },
+        {
+          "name": "錫礦石",
+          "levels": "採礦 65 以上",
+          "where": "希爾斯布萊德丘陵（塔倫米爾一帶）、貧瘠之地、梣谷西北；濕地的洞穴對部落較危險"
+        },
+        {
+          "name": "鐵礦石",
+          "levels": "採礦 125 以上",
+          "where": "希爾斯布萊德丘陵的雪人洞、荒蕪之地、千針石林；永恆版新區域 The Riverglades"
+        },
+        {
+          "name": "秘銀礦石",
+          "levels": "採礦 175 以上",
+          "where": "辛特蘭（礦點最多）、荒蕪之地東邊和南邊"
+        },
+        {
+          "name": "瑟銀礦石",
+          "levels": "採礦 245 以上",
+          "where": "海加爾山（永恆版新區域，最推薦，需採礦 275）、燃燒平原"
+        },
+        {
+          "name": "沉重瑟銀礦石",
+          "levels": "採礦 300",
+          "where": "只有海加爾山（永恆版新區域）"
+        }
+      ]
+    },
+    {
+      "key": "herb",
+      "name": "草藥",
+      "icon": "🌿",
+      "how": "用草藥學採草，看地區；括號是需要的草藥學技能。",
+      "items": [
+        {
+          "name": "寧神花",
+          "levels": "草藥學 1",
+          "where": "杜洛塔、提里斯法林地、艾爾文森林、丹莫洛、Zephras Isle"
+        },
+        {
+          "name": "銀葉草",
+          "levels": "草藥學 1",
+          "where": "杜洛塔、提里斯法林地、艾爾文森林、丹莫洛、Zephras Isle"
+        },
+        {
+          "name": "地根草",
+          "levels": "草藥學 15",
+          "where": "貧瘠之地、銀松森林、西部荒野、洛克莫丹"
+        },
+        {
+          "name": "魔皇草",
+          "levels": "草藥學 50",
+          "where": "貧瘠之地、銀松森林、西部荒野、黑海岸"
+        },
+        {
+          "name": "石南草",
+          "levels": "草藥學 70",
+          "where": "貧瘠之地、黑海岸、赤脊山、洛克莫丹"
+        },
+        {
+          "name": "跌打草",
+          "levels": "草藥學 85",
+          "where": "希爾斯布萊德丘陵、梣谷、石爪山脈、濕地"
+        },
+        {
+          "name": "野鋼花",
+          "levels": "草藥學 115",
+          "where": "阿拉希高地、荊棘谷、石爪山脈"
+        },
+        {
+          "name": "墓地苔",
+          "levels": "草藥學 120",
+          "where": "暮色森林、濕地、血色修道院、剃刀高地"
+        },
+        {
+          "name": "皇血草",
+          "levels": "草藥學 125",
+          "where": "荊棘谷、阿拉希高地、梣谷、The Riverglades"
+        },
+        {
+          "name": "活根草",
+          "levels": "草藥學 150",
+          "where": "荊棘谷、濕地、The Riverglades"
+        },
+        {
+          "name": "枯葉草",
+          "levels": "草藥學 160",
+          "where": "悲傷沼澤、塵泥沼澤、辛特蘭"
+        },
+        {
+          "name": "金棘草",
+          "levels": "草藥學 170",
+          "where": "荊棘谷、阿拉希高地、菲拉斯、辛特蘭"
+        },
+        {
+          "name": "卡德加的鬍鬚",
+          "levels": "草藥學 185",
+          "where": "荊棘谷、阿拉希高地、辛特蘭"
+        },
+        {
+          "name": "紫蓮花",
+          "levels": "草藥學 210",
+          "where": "35 級以上區域的遺跡附近"
+        },
+        {
+          "name": "阿薩斯之淚",
+          "levels": "草藥學 220",
+          "where": "西瘟疫之地、東瘟疫之地、費伍德森林"
+        },
+        {
+          "name": "太陽草",
+          "levels": "草藥學 230",
+          "where": "菲拉斯、艾薩拉、辛特蘭、詛咒之地"
+        },
+        {
+          "name": "盲目草",
+          "levels": "草藥學 235",
+          "where": "悲傷沼澤、菲拉斯"
+        },
+        {
+          "name": "幽靈菇",
+          "levels": "草藥學 245",
+          "where": "辛特蘭、淒涼之地（多在洞穴裡）"
+        },
+        {
+          "name": "格羅姆之血",
+          "levels": "草藥學 250",
+          "where": "費伍德森林、詛咒之地、淒涼之地"
+        },
+        {
+          "name": "黃金蔘",
+          "levels": "草藥學 260",
+          "where": "艾薩拉、安戈洛環形山、菲拉斯、辛特蘭"
+        },
+        {
+          "name": "夢葉草",
+          "levels": "草藥學 270",
+          "where": "艾薩拉、費伍德森林、安戈洛環形山、希利蘇斯"
+        },
+        {
+          "name": "山鼠草",
+          "levels": "草藥學 280",
+          "where": "冬泉谷、安戈洛環形山、希利蘇斯、海加爾山"
+        },
+        {
+          "name": "瘟疫花",
+          "levels": "草藥學 285",
+          "where": "西瘟疫之地、東瘟疫之地、費伍德森林"
+        },
+        {
+          "name": "冰蓋草",
+          "levels": "草藥學 290",
+          "where": "冬泉谷"
+        },
+        {
+          "name": "黑蓮花",
+          "levels": "草藥學 300",
+          "where": "冬泉谷、希利蘇斯、東瘟疫之地、燃燒平原、海加爾山（很稀少）"
+        }
+      ]
+    }
   ]
 }
