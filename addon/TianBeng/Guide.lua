@@ -12,7 +12,7 @@ local OBJ_SEP, FIELD_SEP = "`", "~"
 -- 狀態（存在 ns.db.guide，/reload 後還在隊伍就接續）
 --   leads[名字] = true     我在帶的人（我是大哥）
 --   leaders[名字] = true   在帶我的人（我是被帶的人）
-local S = { data = {}, invites = {}, sent = {} }
+local S = { data = {}, invites = {}, sent = {}, fold = {} }
 -- S.data[被帶的人] = { lvl, zone, t, ids = { 任務順序 }, q = { [任務] = { title, lvl, elite, grp, done, cat, objs = { { 文字, 完成 } } } } }
 local function st()
   ns.db.guide = ns.db.guide or { leads = {}, leaders = {} }
@@ -384,10 +384,10 @@ local function layout()
 end
 
 local function buildWindow()
-  win = frameBase("TianBengGuideWin", 300, 320)
+  win = frameBase("TianBengGuideWin", 340, 380)
   local w = layout()
   if w.x and w.y then win:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", w.x, w.y) else win:SetPoint("RIGHT", -60, 40) end
-  if w.w and w.h then win:SetSize(math.max(220, math.min(600, w.w)), math.max(140, math.min(800, w.h))) end
+  if w.w and w.h then win:SetSize(math.max(260, math.min(700, w.w)), math.max(160, math.min(900, w.h))) end
   local function save()
     local l = layout()
     l.x, l.y = win:GetLeft(), win:GetTop()
@@ -404,7 +404,7 @@ local function buildWindow()
     end)
   end
   win:SetResizable(true)
-  if win.SetResizeBounds then pcall(win.SetResizeBounds, win, 220, 140, 600, 800)
+  if win.SetResizeBounds then pcall(win.SetResizeBounds, win, 260, 160, 700, 900)
   elseif win.SetMinResize then pcall(win.SetMinResize, win, 220, 140) end
   local grip = CreateFrame("Button", nil, win)
   grip:SetSize(16, 16); grip:SetPoint("BOTTOMRIGHT", -4, 4)
@@ -425,14 +425,28 @@ local function buildWindow()
   win.info:SetPoint("TOPLEFT", 12, -50); win.info:SetPoint("RIGHT", win, "RIGHT", -10, 0); win.info:SetWordWrap(false)
   win.host = CreateFrame("Frame", nil, win)
   win.host:SetPoint("TOPLEFT", 8, -66); win.host:SetPoint("BOTTOMRIGHT", -8, 20)
-  win.list = ns.UI.VList(win.host, 16, function(row)
+  win.list = ns.UI.VList(win.host, 20, function(row)
     row.text = ns.UI.Label(row, "small")
-    row.text:SetPoint("LEFT", 2, 0); row.text:SetPoint("RIGHT", row, "RIGHT", -64, 0); row.text:SetWordWrap(false)
+    row.text:SetPoint("LEFT", 2, 0); row.text:SetPoint("RIGHT", row, "RIGHT", -84, 0); row.text:SetWordWrap(false)
     row.right = ns.UI.Label(row, "small")
-    row.right:SetPoint("RIGHT", -2, 0); row.right:SetWidth(62); row.right:SetJustifyH("RIGHT"); row.right:SetWordWrap(false)
+    row.right:SetPoint("RIGHT", -2, 0); row.right:SetWidth(82); row.right:SetJustifyH("RIGHT"); row.right:SetWordWrap(false)
+    row.line = row:CreateTexture(nil, "ARTWORK"); row.line:SetColorTexture(0.91, 0.72, 0.29, 0.25)
+    row.line:SetPoint("BOTTOMLEFT", 0, 1); row.line:SetPoint("BOTTOMRIGHT", 0, 1); row.line:SetHeight(1)
+    row.hl = row:CreateTexture(nil, "HIGHLIGHT"); row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 0.82, 0, 0.08)
+    row:EnableMouse(true)
+    row:SetScript("OnMouseUp", function(self)
+      local e = self.e
+      if not e or not e.group or not win.sel then return end
+      S.fold[win.sel] = S.fold[win.sel] or {}
+      S.fold[win.sel][e.group] = not S.fold[win.sel][e.group] or nil
+      Guide.Refresh()
+    end)
   end, function(row, e)
+    row.e = e
     row.text:SetText(e[1] or "")
     row.right:SetText(e[2] or "")
+    row.line:SetShown(e.group ~= nil)
+    row.hl:SetShown(e.group ~= nil)
   end)
   win.list.scroll:SetPoint("TOPLEFT", 0, 0)
   win.list.scroll:SetPoint("BOTTOMRIGHT", -22, 0)
@@ -461,7 +475,7 @@ function Guide.ResetLayout()
   local s = ns.db.settings
   s.guideWin = nil
   if win then
-    win:ClearAllPoints(); win:SetPoint("RIGHT", -60, 40); win:SetSize(300, 320)
+    win:ClearAllPoints(); win:SetPoint("RIGHT", -60, 40); win:SetSize(340, 380)
   end
 end
 
@@ -473,34 +487,68 @@ function Guide.ShowWindow(name)
   Guide.Refresh()
 end
 
--- 排序：跟我同區域的優先 → 菁英 → 可交 → 等級
-local function lines(d)
+-- 分組：「可以交了」放最上面；其他依區域分組（跟大哥同區域的優先，再來是有菁英任務的區域）
+-- 每組可以點標題收合；任務底下只列還沒完成的目標
+local function lines(d, fold)
+  fold = fold or {}
   local myZone = (GetRealZoneText and GetRealZoneText()) or ""
   local mine = {}
   for _, q in ipairs(ns.Quests.Mine()) do mine[q.id] = true end
-  local list = {}
+  local done, groups, order = {}, {}, {}
   for _, id in ipairs(d.ids) do
     local q = d.q[id]
-    if q then q.id = id; list[#list + 1] = q end
+    if q then
+      q.id = id
+      if q.done then done[#done + 1] = q
+      else
+        local g = (q.cat and q.cat ~= "") and q.cat or "其他"
+        if not groups[g] then groups[g] = { name = g, list = {}, elite = 0 }; order[#order + 1] = groups[g] end
+        local G = groups[g]
+        G.list[#G.list + 1] = q
+        if q.elite > 0 then G.elite = G.elite + 1 end
+      end
+    end
   end
-  table.sort(list, function(a, b)
-    local za, zb = a.cat == myZone, b.cat == myZone
+  table.sort(order, function(a, b)
+    local za, zb = a.name == myZone, b.name == myZone
     if za ~= zb then return za end
-    local ea, eb = a.elite > 0, b.elite > 0
-    if ea ~= eb then return ea end
-    if a.done ~= b.done then return a.done end
-    return (a.lvl or 0) < (b.lvl or 0)
+    if (a.elite > 0) ~= (b.elite > 0) then return a.elite > 0 end
+    return a.name < b.name
   end)
+  local function byElite(a, b)
+    if (a.elite > 0) ~= (b.elite > 0) then return a.elite > 0 end
+    return (a.lvl or 0) < (b.lvl or 0)
+  end
+  local function tag(q)
+    if q.elite == 2 then return GOLD .. "副本|r" end
+    if q.elite == 1 then return GOLD .. "菁英" .. ((q.grp or 0) > 1 and (q.grp .. "人") or "") .. "|r" end
+    return ""
+  end
   local out = {}
-  for _, q in ipairs(list) do
-    local here = q.cat == myZone
-    local title = eliteTag(q) .. (q.done and GREEN or "|cffffffff") .. q.title .. "|r"
-      .. (mine[q.id] and (GRAY .. "（你也有）|r") or "")
-    local right = q.done and (GREEN .. "可以交了|r") or ((here and GOLD or GRAY) .. (q.cat ~= "" and q.cat or "") .. "|r")
-    out[#out + 1] = { title, right }
-    if not q.done then
-      for _, o in ipairs(q.objs) do
-        out[#out + 1] = { "    " .. (o[2] and (GREEN .. "· " .. o[1] .. "（完成）|r") or ("|cffd0d0d0· " .. o[1] .. "|r")), "" }
+  local function header(key, text, color)
+    local arrow = fold[key] and "[+] " or "[-] "
+    out[#out + 1] = { color .. arrow .. text .. "|r", "", group = key }
+    return not fold[key]
+  end
+  if #done > 0 then
+    if header("__done", ("可以交了（%d）"):format(#done), GREEN) then
+      table.sort(done, byElite)
+      for _, q in ipairs(done) do
+        out[#out + 1] = { "   " .. GREEN .. q.title .. "|r", tag(q) }
+      end
+    end
+  end
+  for _, G in ipairs(order) do
+    local label = G.name .. "（" .. #G.list .. "）" .. (G.name == myZone and "  你在這裡" or "")
+    if header(G.name, label, G.name == myZone and GOLD or "|cffd8c8a8") then
+      table.sort(G.list, byElite)
+      for _, q in ipairs(G.list) do
+        local right = tag(q)
+        if (q.lvl or 0) > 0 then right = right .. (right ~= "" and " " or "") .. GRAY .. q.lvl .. "級|r" end
+        out[#out + 1] = { "   |cffffffff" .. q.title .. "|r" .. (mine[q.id] and (GRAY .. "（你也有）|r") or ""), right }
+        for _, o in ipairs(q.objs) do
+          if not o[2] then out[#out + 1] = { "      |cffb8b0a0" .. o[1] .. "|r", "" } end
+        end
       end
     end
   end
@@ -531,10 +579,10 @@ local function refreshWindow()
   end
   local top = #names > 1 and -50 or -28
   win.info:ClearAllPoints(); win.info:SetPoint("TOPLEFT", 12, top); win.info:SetPoint("RIGHT", win, "RIGHT", -10, 0)
-  win.host:ClearAllPoints(); win.host:SetPoint("TOPLEFT", 8, top - 16); win.host:SetPoint("BOTTOMRIGHT", -8, 22)
-  win.info:SetText(("%s 級 · %s · %d 個任務%s%s"):format(tostring(d.lvl or "?"), (d.zone and d.zone ~= "") and d.zone or "不明",
-    #d.ids, nElite > 0 and (" · 菁英 " .. nElite) or "", nDone > 0 and (" · " .. GREEN .. "可交 " .. nDone .. "|r") or ""))
-  local rows = lines(d)
+  win.host:ClearAllPoints(); win.host:SetPoint("TOPLEFT", 8, top - 22); win.host:SetPoint("BOTTOMRIGHT", -8, 24)
+  win.info:SetText(("%s級｜%s｜任務 %d%s%s"):format(tostring(d.lvl or "?"), (d.zone and d.zone ~= "") and d.zone or "不明",
+    #d.ids, nElite > 0 and ("｜菁英 " .. nElite) or "", nDone > 0 and ("｜" .. GREEN .. "可交 " .. nDone .. "|r") or ""))
+  local rows = lines(d, S.fold[win.sel])
   win.list:SetData(rows)
   win.empty:SetShown(#rows == 0)
 end

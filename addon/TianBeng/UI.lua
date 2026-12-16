@@ -1350,9 +1350,9 @@ local function buildSettings(pane)
       if o.kind == "step" then
         -- 「－  100%  ＋」調整列
         local l = Label(box); l:SetPoint("TOPLEFT", 14, y - 4); l:SetText(o[2])
-        local minus = Button(box, "－", 26, 20); minus:SetPoint("TOPLEFT", 200, y - 1)
+        local minus = Button(box, "-", 26, 20); minus:SetPoint("TOPLEFT", 200, y - 1)
         local val = Label(box); val:SetPoint("LEFT", minus, "RIGHT", 4, 0); val:SetWidth(50); val:SetJustifyH("CENTER")
-        local plus = Button(box, "＋", 26, 20); plus:SetPoint("LEFT", val, "RIGHT", 4, 0)
+        local plus = Button(box, "+", 26, 20); plus:SetPoint("LEFT", val, "RIGHT", 4, 0)
         local function change(d)
           local v = (ns.db.settings[o[1]] or 1) + d * o.step
           v = math.floor(v * 10 + 0.5) / 10
