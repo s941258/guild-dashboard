@@ -563,6 +563,7 @@ async function renderAh(){
     for (const m of members) for (const list of Object.values(m.recipes||{})) for (const k of list) { const id = recId(k); if (id==null) continue; if (!who.has(id)) who.set(id, []); if (!who.get(id).includes(m)) who.get(id).push(m); }
     const list = (ah.craft || []).filter((x)=> !craftOnlySold || x[10] > 0 || x[11] > 0).slice(0, 80);
     html = `<div class="fv-filter">${[[false,"全部"],[true,"只看最近有賣出的"]].map(([v,l])=>`<button data-crs="${v?1:0}" class="${v===craftOnlySold?"on":""}">${l}</button>`).join("")}</div>
+      ${(()=>{ const hh = ah.hotHours || { h24: 0, h7: 0 }; return hh.h7 < 168 ? `<div class="ah-delay" style="border-color:var(--gold)">⏳ <b>「賣出」數字還在累積，先別當真</b>：12/16 才開始記錄，目前只有 ${hh.h24 < 24 ? `${hh.h24} 小時` : `${Math.floor(hh.h7/24)} 天`}的資料。${hh.h24 < 24 ? "「24 小時賣出」要到 12/17 下午才完整，" : ""}「7 天賣出」要到 12/23 才完整。<br>現在看到「賣出 0」<b>不代表賣不掉</b>，可能只是還沒累積到；利潤和成本是用現在的拍賣價算的，這部分是準的。</div>` : ""; })()}
       <div class="ah-delay">⏱️ 價格約每小時更新，不是即時的。動手前先在遊戲裡確認材料和成品價格。</div>
       <p class="help" style="margin:0 0 8px">公會成員<b>已經會的配方</b>裡，「成品市價扣掉 5% 手續費，再減材料成本」最划算的排前面。材料用拍賣場市價計算；標 🏪 的是拍賣場沒人賣、用商人價估的材料（多半是線、瓶子）。<br>利潤高但「最近賣出 0」的，可能有行無市，做之前先看熱銷榜。</p>
       <div class="fv-box">${list.map(([rid,n,iid,q,cost,mkt,cq,profit,uv,listed,s24,s7,mats])=>{ const ws = who.get(rid) || [];
