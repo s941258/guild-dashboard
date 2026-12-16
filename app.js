@@ -509,7 +509,7 @@ function itemRow(n, id, v, r){
 }
 
 // ===== 物品查詢分頁（舊名拍賣場）：找物品、撿便宜、黑水灣套利 =====
-let ahView = "search", ahQ = "", arbDir = "to";
+let ahView = "search", ahQ = "", arbDir = "to", hotWin = "24", hotSort = "q", craftOnlySold = false;
 const whLink = (id, name)=>`<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(id)}" data-wh-rename-link="false" target="_blank" rel="noopener">${esc(name)}</a>`;
 async function renderAh(){
   for (const b of document.querySelectorAll("[data-ahv]")) b.classList.toggle("on", b.dataset.ahv === ahView);
@@ -521,6 +521,25 @@ async function renderAh(){
       <input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，例如：符文布、長靴、奧金錠" value="${esc(ahQ)}">
       ${cmpSelectHtml()}
       <div id="ahResults">${ahResultsHtml()}</div>`;
+  } else if (ahView === "hot") {
+    const hh = ah.hotHours || { h24: 0, h7: 0 }, is24 = hotWin === "24";
+    const cov = is24 ? hh.h24 : hh.h7, full = is24 ? 24 : 168;
+    const qi = is24 ? 2 : 5, ai = is24 ? 3 : 6, vi = is24 ? 4 : 7;
+    const list = (ah.hot || []).filter((x)=>x[qi] > 0).sort((x,y)=> hotSort === "q" ? y[qi]-x[qi] : y[vi]-x[vi]).slice(0, 60);
+    html = `<div class="fv-filter">${[["24","最近 24 小時"],["7","最近 7 天"]].map(([v,l])=>`<button data-hotw="${v}" class="${v===hotWin?"on":""}">${l}</button>`).join("")}<span style="width:10px"></span>${[["q","依賣出數量"],["v","依成交金額"]].map(([v,l])=>`<button data-hots="${v}" class="${v===hotSort?"on":""}">${l}</button>`).join("")}</div>
+      ${cov < full ? `<div class="ah-delay">⏳ 資料還在累積：目前只有 ${cov} 小時（滿 ${is24?"24 小時":"7 天"}才完整），排名會越來越準。</div>` : ""}
+      <p class="help" style="margin:0 0 8px">暴雪不提供成交紀錄，這是<b>估計值</b>：每小時比對掛單，還剩很久卻消失的算「賣掉」，過期的不算，看起來是取消重掛的也不算。適合看「什麼東西賣得動」，數字不是精確成交量。</p>
+      <div class="fv-box">${list.map(([n,id,q24,a24,v24,q7,a7,v7,now,mkt],i)=>{ const q = is24?q24:q7, avg = is24?a24:a7, v = is24?v24:v7;
+        return `<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(n, id)}>${i+1}. ${esc(n)}</span><span class="sub">賣出約 ${q.toLocaleString()} 個・均價 ${money(avg)}・現在掛 ${now.toLocaleString()} 個${mkt?`・市價 ${money(mkt)}`:""}</span></span><span class="pr">${hotSort==="q"?`${q.toLocaleString()}<small>個</small>`:`${money(v)}<small>成交額</small>`}</span></div>`; }).join("") || '<div class="empty">熱銷資料從今天開始累積，過一兩個小時就會出現</div>'}</div>`;
+  } else if (ahView === "craft") {
+    const who = new Map();
+    for (const m of members) for (const list of Object.values(m.recipes||{})) for (const k of list) { const id = recId(k); if (id==null) continue; if (!who.has(id)) who.set(id, []); if (!who.get(id).includes(m)) who.get(id).push(m); }
+    const list = (ah.craft || []).filter((x)=> !craftOnlySold || x[10] > 0 || x[11] > 0).slice(0, 80);
+    html = `<div class="fv-filter">${[[false,"全部"],[true,"只看最近有賣出的"]].map(([v,l])=>`<button data-crs="${v?1:0}" class="${v===craftOnlySold?"on":""}">${l}</button>`).join("")}</div>
+      <div class="ah-delay">⏱️ 價格約每小時更新，不是即時的。動手前先在遊戲裡確認材料和成品價格。</div>
+      <p class="help" style="margin:0 0 8px">公會成員<b>已經會的配方</b>裡，「成品市價扣掉 5% 手續費，再減材料成本」最划算的排前面。材料用拍賣場市價計算；標 🏪 的是拍賣場沒人賣、用商人價估的材料（多半是線、瓶子）。<br>利潤高但「最近賣出 0」的，可能有行無市，做之前先看熱銷榜。</p>
+      <div class="fv-box">${list.map(([rid,n,iid,q,cost,mkt,cq,profit,uv,listed,s24,s7,mats])=>{ const ws = who.get(rid) || [];
+        return `<div class="ah-r"><span class="nm"><span class="it-link q${q}"${itemAttr(n, iid)}>${esc(n)}${cq>1?` ×${cq}`:""}</span><span class="sub">材料 ${money(cost)}（${mats.map(([mn,mid,mq,,v])=>`${esc(mn)}${v?"🏪":""}×${mq}`).join("、")}）・成品市價 ${money(mkt)}・掛 ${listed.toLocaleString()} 個・最近 24 小時賣出約 ${s24}、7 天約 ${s7}</span>${ws.length?`<span class="sub">會做：${ws.slice(0,6).map((m)=>`<span data-open="${esc(m.key)}" style="cursor:pointer;text-decoration:underline">${esc(m.name)}</span>`).join("、")}${ws.length>6?" 等":""}</span>`:""}</span><span class="pr up">+${money(profit)}<small>每次</small></span></div>`; }).join("") || '<div class="empty">還沒有資料：配方材料表正在建立，下次整點更新後再來看</div>'}</div>`;
   } else if (ahView === "arb") {
     const list = (arbDir === "to" ? ah.arbToBW : ah.arbFromBW) || [];
     const fee = ah.arbFee || { faction: 0.05, blackwater: 0.15 };
@@ -1073,6 +1092,9 @@ document.addEventListener("click",(e)=>{
   const wp = e.target.closest("[data-wprof]"); if (wp) { writProf = wp.dataset.wprof; renderFavor(); }
   const wr = e.target.closest("[data-wrep]"); if (wr) { writRep = +wr.dataset.wrep; renderFavor(); }
   const av = e.target.closest("[data-ahv]"); if (av) { ahView = av.dataset.ahv; renderAh(); }
+  const hw = e.target.closest("[data-hotw]"); if (hw) { hotWin = hw.dataset.hotw; renderAh(); }
+  const hs = e.target.closest("[data-hots]"); if (hs) { hotSort = hs.dataset.hots; renderAh(); }
+  const cr = e.target.closest("[data-crs]"); if (cr) { craftOnlySold = cr.dataset.crs === "1"; renderAh(); }
   const ad = e.target.closest("[data-arb]"); if (ad) { arbDir = ad.dataset.arb; renderAh(); }
   const ws = e.target.closest("[data-wsort]"); if (ws) { writSort = ws.dataset.wsort; renderFavor(); }
 });

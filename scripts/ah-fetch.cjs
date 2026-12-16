@@ -149,6 +149,97 @@ function watchNames() {
   };
   const arbToBW = byBW.size ? arb(by, byBW, FEE_BW) : [];
   const arbFromBW = byBW.size ? arb(byBW, by, FEE) : [];
+
+  // 5c) 熱銷榜（估計）：比對上一小時的掛單。掛單還剩很久卻消失＝多半被買走；
+  //     剩餘時間到了才消失＝過期，不算。同物品同數量、價格差不多的新掛單視為「取消重掛」，也不算。
+  //     只存掛單編號、物品、數量、單價（沒有賣家），1 小時後覆蓋；彙整後的成交量保留 30 天。
+  const TLV = { SHORT: 0, MEDIUM: 1, LONG: 2, VERY_LONG: 3 };
+  const curA = {};
+  const addCur = (list, pre) => { for (const x of list || []) {
+    if (!x.id || !x.item || !x.item.id) continue;
+    const q = x.quantity || 1;
+    const u = x.unit_price != null ? x.unit_price : (x.buyout != null ? Math.round(x.buyout / q) : 0);
+    curA[pre + x.id] = [x.item.id, q, u || 0, TLV[x.time_left] ?? 0];
+  } };
+  addCur(a.j.auctions, "a"); addCur(c.j.auctions, "c");
+  const lmT = Date.parse(a.lm || "") || Date.now();
+  const prevFile = path.join(OUT, "prev.json"), salesFile = path.join(OUT, "sales.json");
+  const prev = readJson(prevFile, null);
+  const sales = readJson(salesFile, { hours: [], days: {} });
+  let salesNote = "沒有上一小時資料";
+  if (prev && prev.a && prev.lmT === lmT) salesNote = "暴雪資料還沒更新";
+  else if (prev && prev.a && lmT - prev.lmT > 0 && lmT - prev.lmT < 2.6 * 3600e3) {
+    const minTl = lmT - prev.lmT > 2.1 * 3600e3 ? 3 : 2;
+    const fresh = new Map();                     // 物品 → 新掛單 [數量, 單價]
+    for (const [k, v] of Object.entries(curA)) if (!prev.a[k]) { if (!fresh.has(v[0])) fresh.set(v[0], []); fresh.get(v[0]).push([v[1], v[2]]); }
+    const s = {}; let relist = 0;
+    for (const [k, o] of Object.entries(prev.a)) {
+      const cur = curA[k]; let q = 0;
+      if (cur) { if (cur[1] < o[1]) q = o[1] - cur[1]; }
+      else if (o[3] >= minTl) {
+        const arr = fresh.get(o[0]);
+        const i = arr ? arr.findIndex(([nq, nu]) => nq === o[1] && nu <= o[2] * 1.05 && nu >= o[2] * 0.6) : -1;
+        if (i >= 0) { arr.splice(i, 1); relist++; continue; }
+        q = o[1];
+      }
+      if (q > 0 && o[2] > 0) { const e = s[o[0]] || (s[o[0]] = [0, 0]); e[0] += q; e[1] += q * o[2]; }
+    }
+    sales.hours.push({ t: new Date(lmT).toISOString(), s });
+    const d = today(), dd = sales.days[d] || (sales.days[d] = {});
+    for (const [id, [q, v]] of Object.entries(s)) { const e = dd[id] || (dd[id] = [0, 0]); e[0] += q; e[1] += v; }
+    salesNote = `估計賣出 ${Object.keys(s).length} 樣・排除重掛 ${relist} 張`;
+  } else if (prev && prev.a) salesNote = "上次資料太舊，重新開始";
+  if (!(prev && prev.a && prev.lmT === lmT)) fs.writeFileSync(prevFile, JSON.stringify({ lmT, a: curA }));
+  sales.hours = sales.hours.filter((h) => Date.parse(h.t) > Date.now() - 7 * 864e5);
+  { const cut = new Date(Date.now() - (KEEP_DAYS - 1) * 864e5).toISOString().slice(0, 10); for (const k of Object.keys(sales.days)) if (k < cut) delete sales.days[k]; }
+  fs.writeFileSync(salesFile, JSON.stringify(sales));
+  const sumSince = (ms) => { const m = new Map(); let n = 0;
+    for (const h of sales.hours) if (Date.parse(h.t) > Date.now() - ms) { n++; for (const [id, [q, v]] of Object.entries(h.s)) { const e = m.get(+id) || [0, 0]; e[0] += q; e[1] += v; m.set(+id, e); } }
+    return [m, n]; };
+  const [s24, h24] = sumSince(864e5), [s7, h7] = sumSince(7 * 864e5);
+  const hotIds = new Set([...[...s24].sort((x, y) => y[1][0] - x[1][0]).slice(0, 100).map((x) => x[0]), ...[...s24].sort((x, y) => y[1][1] - x[1][1]).slice(0, 100).map((x) => x[0]),
+    ...[...s7].sort((x, y) => y[1][0] - x[1][0]).slice(0, 100).map((x) => x[0]), ...[...s7].sort((x, y) => y[1][1] - x[1][1]).slice(0, 100).map((x) => x[0])]);
+  const hot = [];
+  for (const id of hotIds) { const nm = cache[id] && cache[id][0]; if (!nm) continue;
+    const a1 = s24.get(id) || [0, 0], a7 = s7.get(id) || [0, 0], st = stats.get(id);
+    hot.push([nm, id, a1[0], a1[0] ? Math.round(a1[1] / a1[0]) : 0, a1[1], a7[0], a7[0] ? Math.round(a7[1] / a7[0]) : 0, a7[1], st ? st[2] : 0, st ? st[1] : 0]); }
+
+  // 5d) 做了賣最賺：公會成員會的配方，成品市價（扣 5% 手續費）減材料成本。
+  //     材料拍賣場沒有的，用暴雪的商人售價估（多半是線、瓶子這類商人材料）；都沒有就不算。
+  const recNow = readJson(path.join(OUT, "recipes.json"), {});
+  const vendFile = path.join(OUT, "vendor.json"), vend = readJson(vendFile, {});
+  for (const k of Object.keys(vend)) if (now - vend[k][2] > ttl) delete vend[k];
+  const needV = new Set();
+  for (const r of Object.values(recNow)) if (r && Array.isArray(r[5])) for (const [mid] of r[5]) if (!stats.has(mid) && !vend[mid]) needV.add(mid);
+  for (const ids = [...needV].slice(0, 400), i0 = { i: 0 }; i0.i < ids.length; i0.i += 6) {
+    await Promise.all(ids.slice(i0.i, i0.i + 6).map(async (id) => {
+      const r = await api(`/data/wow/item/${id}`, NS_STATIC, 3);
+      if (r.status === 200 && r.j) vend[id] = [r.j.name || null, r.j.purchase_price || 0, now];
+      else if (r.status === 404) vend[id] = [null, 0, now];
+    }));
+    await sleep(100);
+  }
+  fs.writeFileSync(vendFile, JSON.stringify(vend));
+  const mname = (id) => (cache[id] && cache[id][0]) || (vend[id] && vend[id][0]) || null;
+  const craft = [];
+  for (const [rid, r] of Object.entries(recNow)) {
+    if (!r || !r[1] || !Array.isArray(r[5]) || !r[5].length) continue;
+    const out = stats.get(r[1]); const nm = cache[r[1]] && cache[r[1]][0] || r[0]; if (!out || !nm) continue;
+    let cost = 0, ok = true, usedVend = false; const mats = [];
+    for (const [mid, mq] of r[5]) {
+      const st = stats.get(mid); let u = st ? st[1] : null, v = false;
+      if (u == null && vend[mid] && vend[mid][1] > 0) { u = vend[mid][1]; v = usedVend = true; }
+      const mn = mname(mid);
+      if (u == null || !mn) { ok = false; break; }
+      cost += u * mq; mats.push([mn, mid, mq, u, v ? 1 : 0]);
+    }
+    if (!ok) continue;
+    const cq = r[6] || 1, net = Math.floor(out[1] * cq * (1 - FEE)), profit = net - cost;
+    if (profit <= 0) continue;
+    const sold = s24.get(r[1]), sold7 = s7.get(r[1]);
+    craft.push([+rid, nm, r[1], r[2] ?? 1, cost, out[1], cq, profit, usedVend ? 1 : 0, out[2], sold ? sold[0] : 0, sold7 ? sold7[0] : 0, mats]);
+  }
+  craft.sort((x, y) => y[7] - x[7]); craft.splice(150);
   const updatedAt = new Date().toISOString();
   fs.writeFileSync(path.join(OUT, "ah.json"), JSON.stringify({
     source: "Blizzard Entertainment 官方 API・魔獸世界：永恆 台服・PvP 部落拍賣場",
@@ -158,6 +249,10 @@ function watchNames() {
     flipFields: ["名稱", "物品ID", "最低單價", "商人收購價", "可撿數量", "總利潤"], flip,
     arbFields: ["名稱", "物品ID", "買入最低單價", "賣出參考價（對面最低價）", "可做數量", "總利潤（已扣手續費）", "對面掛單數"],
     arbFee: { faction: FEE, blackwater: FEE_BW }, arbToBW, arbFromBW, blackwaterListings: [...byBW.values()].reduce((s, a) => s + a.length, 0),
+    hotFields: ["名稱", "物品ID", "24h 估計賣出", "24h 均價", "24h 成交額", "7 天估計賣出", "7 天均價", "7 天成交額", "現在掛單數", "現在市價"],
+    hotHours: { h24, h7 }, hot,
+    craftFields: ["配方ID", "成品", "成品ID", "品質", "材料成本", "成品市價", "一次做幾個", "每次利潤（已扣手續費）", "含商人材料", "成品掛單數", "24h 估計賣出", "7 天估計賣出", "材料[名稱,ID,數量,單價,商人價]"],
+    craft,
   }));
 
   // 6) 每日走勢（只記公會用得到的物品的市價），最多 30 天
@@ -183,13 +278,16 @@ function watchNames() {
     for (const x of [...(r.j.primaries || []), ...(r.j.secondaries || [])]) for (const t of x.tiers || []) for (const k of t.known_recipes || []) if (k.id) recIds.add(k.id);
     await sleep(60);
   }
-  const recNeed = [...recIds].filter((id) => !rec[id]).slice(0, 2500);
+  const reag = (j) => (j.reagents || []).map((x) => [x.reagent && x.reagent.id, x.quantity || 1]).filter((x) => x[0]);
+  const cqty = (j) => { const c = j.crafted_quantity || {}; return c.value || (c.minimum && c.maximum ? (c.minimum + c.maximum) / 2 : c.minimum) || 1; };
+  const recNeed = [...recIds].filter((id) => !rec[id] || (rec[id][1] && rec[id].length < 6)).slice(0, 2500);
   let recOk = 0;
   for (let i = 0; i < recNeed.length; i += 6) {
     await Promise.all(recNeed.slice(i, i + 6).map(async (id) => {
       const r = await api(`/data/wow/recipe/${id}`, NS_STATIC, 3);
       if (r.status === 404) { rec[id] = [null, null, null, null, now]; return; }
       if (r.status !== 200 || !r.j) return;
+      if (rec[id] && rec[id][1]) { rec[id][5] = reag(r.j); rec[id][6] = cqty(r.j); recOk++; return; }   // 舊資料補材料
       const ci = r.j.crafted_item && r.j.crafted_item.id;
       if (!ci) { rec[id] = [/[一-鿿]/.test(r.j.name || "") ? r.j.name : null, null, null, null, now]; recOk++; return; }
       const it = await api(`/data/wow/item/${ci}`, NS_STATIC, 3);
@@ -197,7 +295,7 @@ function watchNames() {
       const q = it.j.quality && it.j.quality.type;
       const inv = it.j.inventory_type && it.j.inventory_type.type !== "NON_EQUIP" ? it.j.inventory_type.name : null;
       const group = inv || (it.j.item_subclass && it.j.item_subclass.name) || (it.j.item_class && it.j.item_class.name) || null;
-      rec[id] = [it.j.name || null, ci, { POOR: 0, COMMON: 1, UNCOMMON: 2, RARE: 3, EPIC: 4, LEGENDARY: 5 }[q] ?? 1, group, now];
+      rec[id] = [it.j.name || null, ci, { POOR: 0, COMMON: 1, UNCOMMON: 2, RARE: 3, EPIC: 4, LEGENDARY: 5 }[q] ?? 1, group, now, reag(r.j), cqty(r.j)];
       recOk++;
     }));
     await sleep(100);
@@ -230,5 +328,5 @@ function watchNames() {
     }
   } catch (e) { console.log("公會名單略過：" + (e.message || e)); }
 
-  console.log(`套利 ${arbToBW.length}+${arbFromBW.length}・撿便宜 ${flip.length} 樣・掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
+  console.log(`熱銷 ${salesNote}・榜 ${hot.length}・做了賣 ${craft.length}・套利 ${arbToBW.length}+${arbFromBW.length}・撿便宜 ${flip.length} 樣・掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
 })().catch((e) => { console.error(String(e.message || e)); process.exit(1); });
