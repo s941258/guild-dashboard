@@ -623,7 +623,7 @@ async function upgradeRender(){
   const price = new Map(); for (const [n, v] of Object.entries(ah.p||{})) price.set(v[3], [n, v[0], v[2]]);
   // 目前裝備的屬性（從暴雪說明框讀）
   const gear = (m.gear||[]).filter((g)=>g.id && SLOTS[g.slot] && g.slot!=="SHIRT" && g.slot!=="TABARD");
-  const infos = await Promise.all(gear.map((g)=>fetchItemInfo(g.name, g.id)));
+  const infos = await Promise.all(gear.map(async (g)=>(await fetchItemInfo(g.name, g.id)) || g.tip || null));
   if (cmpMember() !== m || ahView !== "up") return;
   const cur = {}; gear.forEach((g,i)=>{ const st = statsOf(infos[i]); const sv = {}; for (const k of ["力量","敏捷","耐力","智力","精神"]) if (st[k]) sv[k] = st[k];
     cur[g.slot] = { g, st, score: upScore(m, sv, st["護甲"], st["每秒傷害"], g.slot) }; });
@@ -730,7 +730,7 @@ async function compareHtml(it){
   if (!worn.length) diffs = `<p class="help">${esc(m.name)}這個部位目前沒穿東西（或資料還沒同步）。</p>`;
   for (const g of worn) {
     if (String(g.id) === String(it.id)) { diffs += `<p class="help">${esc(m.name)}身上已經穿著這件了。</p>`; continue; }
-    const w = await fetchItemInfo(g.name, g.id);
+    const w = (await fetchItemInfo(g.name, g.id)) || g.tip || null;
     const where = `${esc(m.name)}身上（${esc(SLOTS[g.slot]||g.slot)}）`;
     tipCols.push(`<div><div class="cmp-lab">${where}</div>${w ? tooltipHtml(w) : `<div class="it-tip"><div><div class="it-tn q${g.quality??1}">${esc(g.name)}</div><div class="it-tl">暴雪資料庫沒有這件的屬性</div></div></div>`}</div>`);
     if (w) diffs += `<div class="cmp-lab">換掉${worn.length>1?where:"身上那件"}之後</div>${diffHtml(it, w)}`;
@@ -802,7 +802,8 @@ async function showItem(name, id){
       <p class="help" style="margin-top:14px">${esc(ahNote())}</p>
     </div>`;
   if (!dlg.open) dlg.showModal();
-  const it = await infoP; const tb = $("#itTip");
+  let it = await infoP; const tb = $("#itTip");
+  if (!it && id) { for (const mm of members) { const g = (mm.gear||[]).find((x)=>String(x.id)===String(id) && x.tip); if (g) { it = g.tip; break; } } }   // 暴雪物品資料庫沒有的（永恆版新物品），用成員身上那件的資料
   if (tb) tb.innerHTML = it ? tooltipHtml(it) : '<p class="help">暴雪資料庫還沒有這樣東西的詳細資料（永恆版新增的物品常見），可以點上方 Wowhead 連結查看。</p>';
   box.dataset.cur = JSON.stringify([name, (it && it.id) || id || null]);
   const cb = $("#itCmp"); if (cb && it) { const c = await compareHtml(it); cb.innerHTML = c.html; if (c.tip && tb) tb.innerHTML = c.tip; }

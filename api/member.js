@@ -77,11 +77,30 @@ async function fromBlizzard(slug) {
   }
   // 聲望：[陣營 id, 名稱, 階級代號, 階級名稱, 這階的值, 這階上限, 總值]
   const reps = rp && rp.reputations ? rp.reputations.map((r) => [r.faction && r.faction.id, r.faction && r.faction.name, r.standing && r.standing.tier, r.standing && r.standing.name, r.standing && r.standing.value, r.standing && r.standing.max, r.standing && r.standing.raw]).filter((r) => r[1]) : null;
-  const gear = eq && eq.equipped_items ? eq.equipped_items.map((x) => ({
+  // 身上裝備的說明框：直接用角色裝備資料裡的屬性（永恆版新增的物品，暴雪物品資料庫常常查不到，但這裡有）
+  const disp = (x) => (x ? (x.display_string || (x.display && x.display.display_string) || null) : null);
+  const tipOf = (x) => {
+    const lines = []; const push = (t, tone) => { if (t) lines.push({ t, tone: tone || null }); };
+    push(x.binding && x.binding.name); push(x.unique_equipped);
+    const slot = [x.inventory_type && x.inventory_type.name, x.item_subclass && x.item_subclass.name].filter(Boolean);
+    if (slot.length) push(slot.join(" / "));
+    if (x.weapon) { push(disp(x.weapon.damage)); push(disp(x.weapon.attack_speed)); push(disp(x.weapon.dps)); }
+    push(disp(x.armor)); push(disp(x.shield_block));
+    for (const st of x.stats || []) push(disp(st), st.is_negated ? "bad" : (st.is_equip_bonus ? "green" : null));
+    for (const e of x.enchantments || []) push(e.display_string, "green");
+    for (const sp of x.spells || []) push(sp.description, "green");
+    push(x.durability && x.durability.display_string);
+    push(x.requirements && x.requirements.level && x.requirements.level.display_string);
+    push(x.set && x.set.display_string, "gold"); push(x.description, "gold");
+    return { id: x.item && x.item.id, name: x.name, q: x.quality ? QUALITY[x.quality.type] ?? 1 : 1, level: x.level && x.level.value,
+      req: x.requirements && x.requirements.level && x.requirements.level.value, cls: x.item_class && x.item_class.name, sub: x.item_subclass && x.item_subclass.name,
+      slot: x.inventory_type && x.inventory_type.name, inv: x.inventory_type && x.inventory_type.type, icon: null, lines, fromGear: true };
+  };
+  const gear = eq && eq.equipped_items ? eq.equipped_items.map((x) => { const tip = tipOf(x); return {
     slot: x.slot && x.slot.type, id: x.item && x.item.id, name: x.name,
     quality: x.quality ? QUALITY[x.quality.type] ?? 1 : 1, itemLevel: x.level && x.level.value,
-    enchants: (x.enchantments || []).map((e) => e.display_string).filter(Boolean), lines: [],
-  })) : null;
+    enchants: (x.enchantments || []).map((e) => e.display_string).filter(Boolean), lines: tip.lines.map((l) => ({ text: l.t, tone: l.tone })), tip,
+  }; }) : null;
   const profs = [];
   const recipes = {};
   for (const [list, secondary] of [[pr && pr.primaries, false], [pr && pr.secondaries, true]]) {
@@ -134,7 +153,7 @@ module.exports = async (req, res) => {
     // 裝備：同一件物品保留 MetaForge 的屬性說明；換了裝備就用官方的（屬性由網站另外讀取）
     if (off.gear) {
       const old = new Map((m.gear || []).map((g) => [g.slot + ":" + g.id, g]));
-      m.gear = off.gear.map((g) => { const o = old.get(g.slot + ":" + g.id); return o ? Object.assign({}, o, { itemLevel: g.itemLevel ?? o.itemLevel }) : g; });
+      m.gear = off.gear.map((g) => { const o = old.get(g.slot + ":" + g.id); return o ? Object.assign({}, o, { itemLevel: g.itemLevel ?? o.itemLevel, tip: g.tip, lines: (o.lines && o.lines.length) ? o.lines : g.lines }) : g; });
     }
     m.updatedAt = Date.now();
   }
