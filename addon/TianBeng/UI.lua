@@ -895,16 +895,15 @@ local function buildRecipes(pane)
   pane.modes = {}
   local x = 0
   for _, m in ipairs({ { nil, "全部" }, { "known", "已有人會" }, { "unknown", "還沒人會" } }) do
-    local b = Flat(right, m[2], 104, 24, "tab")
-    b:SetPoint("TOPLEFT", x, -2); x = x + 106
+    local b = Flat(right, m[2], 112, 24, "tab")
+    b:SetPoint("TOPLEFT", x, -2); x = x + 114
     b:SetScript("OnClick", function() R.mode = m[1]; R.sel = nil; UI.Refresh(); pane.list:Top() end)
     pane.modes[#pane.modes + 1] = { b, m[1], m[2] }
   end
-  local search = EditBox(right, 140, 30); search:SetPoint("TOPLEFT", x + 14, -2)
-  search:SetPoint("RIGHT", right, "RIGHT", -8, 0)
+  local search = EditBox(right, 140, 30)
   search:SetScript("OnTextChanged", function() UI.Refresh() end)
-  local sl = Label(right, "small", { 0.5, 0.46, 0.38 }); sl:SetPoint("RIGHT", search, "LEFT", -4, 0); sl:SetText("搜尋")
-  pane.search = search
+  local sl = Label(right, "small", { 0.5, 0.46, 0.38 }); sl:SetText("搜尋")
+  pane.search, pane.searchLabel, pane.modesW = search, sl, x
 
   pane.listHost = CreateFrame("Frame", nil, right)
   pane.listHost:SetPoint("TOPLEFT", 0, -32)
@@ -1009,6 +1008,19 @@ local function refreshRecipes(pane)
   end
   pane.empty:SetText(msg ~= "" and (GRAY .. msg .. "|r") or "")
 
+  -- 篩選列：夠寬就跟搜尋框同一行，太窄時搜尋框換到下一行，避免文字疊在一起
+  local rw = pane.right:GetWidth() or 0
+  local top = -32
+  pane.search:ClearAllPoints(); pane.searchLabel:ClearAllPoints()
+  if rw >= pane.modesW + 170 then
+    pane.searchLabel:SetPoint("TOPLEFT", pane.modesW + 8, -9)
+    pane.search:SetPoint("TOPLEFT", pane.modesW + 44, -2)
+  else
+    pane.searchLabel:SetPoint("TOPLEFT", 4, -37)
+    pane.search:SetPoint("TOPLEFT", 40, -30)
+    top = -62
+  end
+  pane.search:SetPoint("RIGHT", pane.right, "RIGHT", -8, 0)
   -- 詳細資料：寬的時候放右邊，窄的時候蓋在清單上
   local d = pane.detail
   if R.sel then
@@ -1017,14 +1029,14 @@ local function refreshRecipes(pane)
     local w = pane.right:GetWidth() or 0
     d:ClearAllPoints()
     pane.listHost:ClearAllPoints()
-    pane.listHost:SetPoint("TOPLEFT", 0, -32)
+    pane.listHost:SetPoint("TOPLEFT", 0, top)
     if w >= 560 then
-      d:SetPoint("TOPRIGHT", 0, -32); d:SetPoint("BOTTOMRIGHT", 0, 0); d:SetWidth(DETAIL_W)
+      d:SetPoint("TOPRIGHT", 0, top); d:SetPoint("BOTTOMRIGHT", 0, 0); d:SetWidth(DETAIL_W)
       pane.listHost:SetPoint("BOTTOMRIGHT", -DETAIL_W - 4, 0)
       pane.listHost:Show()
       d.back:SetText("關閉")
     else
-      d:SetPoint("TOPLEFT", 0, -32); d:SetPoint("BOTTOMRIGHT", 0, 0)
+      d:SetPoint("TOPLEFT", 0, top); d:SetPoint("BOTTOMRIGHT", 0, 0)
       pane.listHost:SetPoint("BOTTOMRIGHT", 0, 0)
       pane.listHost:Hide()
       d.back:SetText("返回")
@@ -1034,7 +1046,7 @@ local function refreshRecipes(pane)
   else
     d:Hide()
     pane.listHost:ClearAllPoints()
-    pane.listHost:SetPoint("TOPLEFT", 0, -32); pane.listHost:SetPoint("BOTTOMRIGHT", 0, 0)
+    pane.listHost:SetPoint("TOPLEFT", 0, top); pane.listHost:SetPoint("BOTTOMRIGHT", 0, 0)
     pane.listHost:Show()
   end
   pane.list:Redraw()
@@ -1163,7 +1175,7 @@ local function refreshQuestDetail(d, q)
   for i, o in ipairs(objs) do
     if i > #d.objs then break end
     n = i
-    d.objs[i]:SetText((o[2] and GREEN or "|cffffffff") .. "・" .. o[1] .. "|r")
+    d.objs[i]:SetText((o[2] and (GREEN .. "· " .. o[1] .. "（完成）") or ("|cffffffff· " .. o[1])) .. "|r")
     d.objs[i]:Show()
   end
   for i = n + 1, #d.objs do d.objs[i]:Hide() end
@@ -1186,8 +1198,8 @@ local function buildQuests(pane)
   pane.modes = {}
   local x = 0
   for _, m in ipairs({ { "shared", "有人同任務" }, { "all", "我全部的任務" } }) do
-    local b = Flat(pane, m[2], 120, 24, "tab")
-    b:SetPoint("TOPLEFT", x, -2); x = x + 122
+    local b = Flat(pane, m[2], 140, 24, "tab")
+    b:SetPoint("TOPLEFT", x, -2); x = x + 142
     b:SetScript("OnClick", function() S.mode = m[1]; UI.Refresh(); pane.list:Top() end)
     pane.modes[#pane.modes + 1] = { b, m[1], m[2] }
   end
@@ -1233,7 +1245,7 @@ local function refreshQuests(pane)
   end)
   local rows, last = {}, nil
   for _, q in ipairs(list) do
-    local group = q.elite > 0 and "菁英・副本任務" or q.cat
+    local group = q.elite > 0 and "菁英與副本任務" or q.cat
     if group ~= last then last = group; rows[#rows + 1] = { header = group } end
     rows[#rows + 1] = q
   end

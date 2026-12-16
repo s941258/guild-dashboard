@@ -232,6 +232,10 @@ local function frameBase(name, w, h)
   local f = CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
   f:SetSize(w, h)
   f:SetFrameStrata("HIGH")
+  -- 深色不透明底，避免看到後面的視窗
+  local bg = f:CreateTexture(nil, "BACKGROUND", nil, -8)
+  bg:SetColorTexture(0.05, 0.04, 0.03, 0.96)
+  bg:SetPoint("TOPLEFT", 4, -22); bg:SetPoint("BOTTOMRIGHT", -4, 4)
   f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true)
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
@@ -286,17 +290,18 @@ local picker
 function Guide.TogglePicker()
   if picker and picker:IsShown() then picker:Hide() return end
   if not picker then
-    picker = frameBase("TianBengGuidePicker", 380, 210)
+    picker = frameBase("TianBengGuidePicker", 380, 220)
     picker:SetPoint("CENTER", 0, 80)
     picker:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
     tinsert(UISpecialFrames, "TianBengGuidePicker")
     picker.title:SetText(GOLD .. "帶人模式|r")
     picker.hint = ns.UI.Label(picker, "small", { 0.66, 0.6, 0.49 })
-    picker.hint:SetPoint("BOTTOMLEFT", 14, 12); picker.hint:SetPoint("RIGHT", picker, "RIGHT", -14, 0)
+    picker.hint:SetPoint("BOTTOMLEFT", 14, 10); picker.hint:SetPoint("RIGHT", picker, "RIGHT", -14, 0)
+    picker.hint:SetJustifyH("LEFT")
     picker.hint:SetText("雙方都同意後開始；大哥會看到被帶的人任務進度。離開隊伍就自動結束。")
     picker.hint:SetWordWrap(true)
     picker.empty = ns.UI.Label(picker)
-    picker.empty:SetPoint("TOP", 0, -70)
+    picker.empty:SetPoint("TOP", 0, -60)
     picker.empty:SetText(GRAY .. "要先組隊才能開啟帶人模式|r")
     picker.rows = {}
     for i = 1, 4 do
@@ -340,7 +345,7 @@ local function refreshPicker()
       r.a.mode, r.b.mode = nil, nil
       if g.leads[who] then status = GREEN .. "你在帶他|r"
       elseif g.leaders[who] then status = GREEN .. "他在帶你|r"
-      elseif sent then status = GRAY .. "等他同意…|r" end
+      elseif sent then status = GRAY .. "等他同意...|r" end
       if status then
         r.status:SetText(status); r.status:Show()
         r.a:Hide()
@@ -426,7 +431,7 @@ local function buildWindow()
   win.list.scroll:SetPoint("BOTTOMRIGHT", -22, 0)
   win.empty = ns.UI.Label(win.host, "small", { 0.66, 0.6, 0.49 })
   win.empty:SetPoint("TOP", 0, -30)
-  win.empty:SetText("等待對方傳送任務資料…")
+  win.empty:SetText("等待對方傳送任務資料...")
   win.endBtn = ns.UI.Button(win, "結束", 50, 18)
   win.endBtn:SetPoint("BOTTOMLEFT", 8, 3)
   win.endBtn:SetScript("OnClick", function() if win.sel then Guide.End(win.sel, true) end end)
@@ -462,11 +467,11 @@ local function lines(d)
     local here = q.cat == myZone
     local title = eliteTag(q) .. (q.done and GREEN or "|cffffffff") .. q.title .. "|r"
       .. (mine[q.id] and (GRAY .. "（你也有）|r") or "")
-    local right = q.done and (GREEN .. "✔ 可以交了|r") or ((here and GOLD or GRAY) .. (q.cat ~= "" and q.cat or "") .. "|r")
+    local right = q.done and (GREEN .. "可以交了|r") or ((here and GOLD or GRAY) .. (q.cat ~= "" and q.cat or "") .. "|r")
     out[#out + 1] = { title, right }
     if not q.done then
       for _, o in ipairs(q.objs) do
-        out[#out + 1] = { "    " .. (o[2] and (GREEN .. "・" .. o[1] .. " ✔|r") or ("|cffd0d0d0・" .. o[1] .. "|r")), "" }
+        out[#out + 1] = { "    " .. (o[2] and (GREEN .. "· " .. o[1] .. "（完成）|r") or ("|cffd0d0d0· " .. o[1] .. "|r")), "" }
       end
     end
   end
