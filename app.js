@@ -148,6 +148,9 @@ const STAT_ZH = [
   [/^\+?(\d+) Spell Damage(?: and Healing)?$/i, "+$1 法術傷害"], [/^\+?(\d+) Spell Power$/i, "+$1 法術能量"], [/^\+?(\d+) (?:Spell )?Healing(?: Spells)?$/i, "+$1 治療"], [/^\+?(\d+) (?:Mana|mana) (?:per|every) 5 sec\.?$/i, "每 5 秒 +$1 法力"],
   [/^\+?(\d+) Attack Power$/i, "+$1 攻擊強度"], [/^\+?(\d+) Defense$/i, "+$1 防禦"],
   [/^(\d+) - (\d+) Damage$/i, "$1 - $2 傷害"], [/^Speed ([\d.]+)$/i, "速度 $1"], [/^\(([\d.]+) damage per second\)$/i, "（每秒傷害 $1）"],
+  [/^\+?(\d+) (Fire|Frost|Shadow|Nature|Arcane|Holy) (?:Spell )?Damage$/i, (m, n, t) => `+${n} ${{fire:"火焰",frost:"冰霜",shadow:"暗影",nature:"自然",arcane:"秘法",holy:"神聖"}[t.toLowerCase()]}法術傷害`],
+  [/^\+?(\d+) Health (?:per|every) 5 sec\.?$/i, "每 5 秒 +$1 生命"], [/^\+?(\d+) Ranged Attack Power$/i, "+$1 遠程攻擊強度"],
+  [/^Increases damage done by (Fire|Frost|Shadow|Nature|Arcane|Holy) spells and effects by up to (\d+)\.?$/i, (m, t, n) => `+${n} ${{fire:"火焰",frost:"冰霜",shadow:"暗影",nature:"自然",arcane:"秘法",holy:"神聖"}[t.toLowerCase()]}法術傷害`],
   [/^Enchanted: (.+)$/i, (m, x) => "附魔：" + x.split(/ and |, /).map((p)=>{ p = p.trim().replace(/^(\w[\w ]*?) \+(\d+)$/, "+$2 $1"); const a = p.match(/^\+(\d+) Armor$/i); return a ? `+${a[1]} 護甲` : statZh(p); }).join("、")],
   [/^附魔：(.+)$/, (m, x) => /[A-Za-z]{3}/.test(x) ? statZh("Enchanted: " + x) : m],
 ];
@@ -174,7 +177,7 @@ async function loadItem(id){
   itemCache[id] = p; return p;
 }
 async function fillItemStats(){
-  const rows = [...document.querySelectorAll("#detail [data-iid]")];
+  const rows = [...document.querySelectorAll("#detail [data-iid]")]; let touched = false;
   for (let i = 0; i < rows.length; i += 4) {
     await Promise.all(rows.slice(i, i+4).map(async (row) => {
       const it = await loadItem(row.dataset.iid);
@@ -185,9 +188,13 @@ async function fillItemStats(){
         nameEl.title = nameEl.dataset.en;
       }
       const st = row.querySelector("[data-need]");
-      if (st) st.innerHTML = statLines(it.lines) || "";
+      if (st) { const m = members.find((x)=>x.key===$("#detail").dataset.key); const g = m && (m.gear||[]).find((x)=>String(x.id)===String(decodeURIComponent(row.dataset.iid)));
+        if (g && it.lines && it.lines.length) { g.lines = it.lines; const p = parseGear(g); st.outerHTML = (baseLine(p.base)?`<div class="gl-s">${baseLine(p.base)}</div>`:"") + (p.fx.length?`<div class="gl-fx">${p.fx.map((x)=>`✦ ${esc(x)}`).join("　")}</div>`:""); touched = true; }
+        else st.remove(); }
     }));
   }
+  if (touched) { const m = members.find((x)=>x.key===$("#detail").dataset.key); const t = document.querySelector("#gearList .gl-tot"), nt = m && gearTotals(m);
+    if (t && nt) t.outerHTML = nt; else if (!t && nt) { const gl = $("#gearList"); if (gl) gl.insertAdjacentHTML("afterbegin", nt); } }
 }
 
 // Wowhead 官方說明框（只在打開角色詳細頁時載入一次）
@@ -285,18 +292,55 @@ document.addEventListener("click", (e)=>{
   if (canHover || ds.classList.contains("sel")) { const g = dollGear(ds); if (g && g.id) showItem(hasCJK(g.name) ? g.name : ((g.tip && g.tip.name) || g.name), g.id); return; }
   dollShow(ds);
 });
+// ===== 裝備清單：每件兩三行（基本屬性一行、特效／附魔一行），最上面全身加總 =====
+const BASE_ORDER = ["每秒傷害","護甲","力量","敏捷","耐力","智力","精神","火焰抗性","冰霜抗性","自然抗性","暗影抗性","秘法抗性"];
+const normLine = (l)=> typeof l === "string" ? { text: l } : { text: l.text ?? l.t, tone: l.tone };
+function parseGear(g){
+  const src = (g.tip && g.tip.lines && g.tip.lines.length ? g.tip.lines : g.lines) || [];
+  const base = {}, fx = [], ench = [];
+  for (const raw of src.map(normLine)) {
+    if (!raw.text) continue;
+    const t0 = statZh(String(raw.text).trim()), t = t0.replace(/\s+/g, "");
+    let m;
+    if (SKIP_LINE.test(t0) || /^需要(級別|等級)|^耐久度|^物品等級|^職業[:：]|綁定$/.test(t) || !/\d/.test(t) && !/^(裝備|使用|擊中時)/.test(t)) continue;
+    if (/^[^\d+]*\/[^\d]*$/.test(t) || / · /.test(t0)) continue;                       // 部位 / 類型
+    if ((m = t.match(/^(\d+)點?護甲$/))) base["護甲"] = (base["護甲"]||0) + +m[1];
+    else if ((m = t.match(/^[（(]?每秒傷害([\d.]+)[）)]?$/))) base["每秒傷害"] = +m[1];
+    else if (/^\d+-\d+(點)?傷害$|^速度[\d.]+$/.test(t)) continue;
+    else if ((m = t.match(/^([+-])(\d+)點?(力量|敏捷|耐力|智力|精神)$/))) base[m[3]] = (base[m[3]]||0) + (m[1]==="-"?-1:1) * +m[2];
+    else if ((m = t.match(/^\+(\d+)點?(火焰|冰霜|自然|暗影|秘法)抗性$/))) base[m[2]+"抗性"] = (base[m[2]+"抗性"]||0) + +m[1];
+    else if (/^附魔[:：]/.test(t0)) ench.push(t0.replace(/^附魔[:：]\s*/, ""));
+    else fx.push(t0.replace(/^([+-]\d+)(?=[^\d\s])/, "$1 "));
+  }
+  return { base, fx, ench };
+}
+const baseLine = (b)=> BASE_ORDER.filter((k)=>b[k]).map((k)=> k==="每秒傷害" ? `每秒傷害 ${b[k]}` : k==="護甲" ? `護甲 ${b[k]}` : `${k.replace("抗性","抗")} ${b[k]>0?"+":""}${b[k]}`).join(" · ");
+function gearTotals(m){
+  const tot = {}, fxSum = {};
+  for (const g of m.gear||[]) { if (g.slot==="SHIRT"||g.slot==="TABARD") continue; const p = parseGear(g);
+    for (const [k,v] of Object.entries(p.base)) if (k !== "每秒傷害") tot[k] = (tot[k]||0) + v;
+    for (const x of p.fx) { const mm = x.match(/^\+(\d+)\s*(.+)$/); if (mm && !/[。，,]/.test(mm[2])) fxSum[mm[2]] = (fxSum[mm[2]]||0) + +mm[1]; } }
+  const parts = BASE_ORDER.filter((k)=>tot[k]).map((k)=> k==="護甲" ? `護甲 <b>${tot[k]}</b>` : `${k.replace("抗性","抗")} <b>${tot[k]>0?"+":""}${tot[k]}</b>`)
+    .concat(Object.entries(fxSum).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k,v])=>`${esc(k)} <b>+${v}</b>`));
+  return parts.length ? `<div class="gl-tot"><span class="meta">全身加總</span> ${parts.join(" · ")}</div>` : "";
+}
+function gearListHtml(m){
+  const order = [...DOLL_L, ...DOLL_R, ...DOLL_B];
+  const list = (m.gear||[]).slice().sort((a,b)=>((order.indexOf(a.slot)+1)||99)-((order.indexOf(b.slot)+1)||99));
+  if (!list.length) return '<p class="help">無資料</p>';
+  return gearTotals(m) + `<div class="gl-grid">${list.map((g)=>{ const p = parseGear(g), bl = baseLine(p.base);
+    const nm = `<span class="iname" data-en="${esc(g.name)}">${esc(g.name)}</span>`;
+    const link = g.id ? `<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(g.id)}" data-wh-rename-link="false" target="_blank" rel="noopener" style="color:inherit">${nm}</a>` : nm;
+    const empty = !bl && !p.fx.length && !p.ench.length;
+    return `<div class="gl-it"${g.id?` data-iid="${encodeURIComponent(g.id)}"`:""}><div class="doll-s q${g.quality??1}" style="cursor:default">${g.icon?`<img src="${esc(g.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:""}</div>
+      <div class="gl-b"><div class="gl-h"><span class="meta">${esc(SLOTS[g.slot]||g.slot)}</span> <span style="color:var(--q${g.quality??1})">${link}</span><span class="gl-lv">${g.itemLevel??""}</span></div>
+      ${bl?`<div class="gl-s">${bl}</div>`:""}${p.fx.length||p.ench.length?`<div class="gl-fx">${p.fx.map((x)=>`✦ ${esc(x)}`).concat(p.ench.map((x)=>`✦ 附魔：${esc(x)}`)).join("　")}</div>`:""}
+      ${empty && g.id ? `<div class="gl-s" data-need="1"><span class="meta">讀取屬性中…</span></div>` : ""}</div></div>`; }).join("")}</div>`;
+}
 function showDetail(k){
   const m = members.find((x)=>x.key===k); if(!m) return;
   const [cn,color]=cls(m), st=m.stats||{}, t=m.totals||{};
-  const gear = (m.gear||[]).map((g)=>{
-    const own = statLines(g.lines);
-    const nm = `<span class="iname" data-en="${esc(g.name)}">${esc(g.name)}</span>`;
-    // 物品名稱連到 Wowhead 永恆版繁中頁；Wowhead 官方說明框程式會在滑鼠移上去時顯示它的說明框
-    const link = g.id ? `<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(g.id)}" data-wh-rename-link="false" target="_blank" rel="noopener" style="color:inherit">${nm}</a>` : nm;
-    const stats = own ? `<div class="stats">${own}</div>` : (g.id ? `<div class="stats" data-need="1"><span class="meta">讀取屬性中…</span></div>` : "");
-    const ench = g.enchants&&g.enchants.length&&!own ? `<div class="meta" style="color:var(--q2)">${g.enchants.map((e)=>esc(statZh(e))).join("、")}</div>` : "";
-    return `<tr${g.id?` data-iid="${encodeURIComponent(g.id)}"`:""}><td style="color:var(--muted);white-space:nowrap;vertical-align:top">${esc(SLOTS[g.slot]||g.slot)}</td><td style="color:var(--q${g.quality??1})">${link}${stats}${ench}</td><td class="n" style="vertical-align:top">${g.itemLevel??""}</td></tr>`;
-  }).join("");
+  const gear = gearListHtml(m);
   const trees = Object.entries(m.trees||{}).map(([k,v])=>`${esc(k)} ${v}`).join(" / ");
   const tal = (m.talents||[]).map((x)=>`<span class="tag">${esc(x.name)} ${x.rank}</span>`).join("");
   const kv = (pairs)=>`<div class="grid2">${pairs.filter(p=>p[1]!==undefined&&p[1]!==null).map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join("")}</div>`;
@@ -313,7 +357,7 @@ function showDetail(k){
     ${kv([["最後上線",fmtDate(m.lastLogin)],["資料更新",fmtDate(m.updatedAt)],["公會",m.guild||"—"],["裝備等級",m.itemLevel],["擊殺總數",t.kills],["死亡",t.deaths],["完成任務",t.quests],["成就數",m.achievements&&m.achievements.total]])}
     <h3>裝備 ${dollOk(m)?`<span class="fv-filter" style="display:inline-flex;margin:0 0 0 8px;vertical-align:middle"><button data-gv="doll" class="${gearView==="doll"?"on":""}">人物圖</button><button data-gv="list" class="${gearView==="list"?"on":""}">清單</button></span>`:""}</h3>
     ${dollOk(m) ? `<div id="gearDoll"${gearView==="doll"?"":" hidden"}>${dollHtml(m, color)}</div>` : ""}
-    <div id="gearList"${dollOk(m)&&gearView==="doll"?" hidden":""}><table>${gear||'<tr><td class="help">無資料</td></tr>'}</table></div>
+    <div id="gearList"${dollOk(m)&&gearView==="doll"?" hidden":""}>${gear}</div>
     <h3>天賦 ${trees?`<span class="meta">（${trees}）</span>`:""}</h3><div>${tal||'<span class="help">無資料</span>'}</div>
     <h3>和熱門配點比較</h3><div id="talentCmp">${talentCompare(m) || '<span class="help">無資料</span>'}</div>
     <h3>成長曲線</h3><div id="growth"></div>
