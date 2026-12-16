@@ -2,8 +2,8 @@
   "version": "0.2.4",
   "file": "TianBeng-0.2.4.zip",
   "test": {
-    "version": "0.2.4.test5",
-    "file": "test/TianBeng-0.2.4.test5.zip",
+    "version": "0.2.4.test6",
+    "file": "test/TianBeng-0.2.4.test6.zip",
     "notes": "帶人模式（組隊後大哥可以看被帶的人任務進度，依區域分組）；外觀設定（視窗大小、背景透明度、鎖定位置）"
   }
 }
