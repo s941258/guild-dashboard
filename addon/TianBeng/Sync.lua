@@ -8,7 +8,7 @@ local pending = {}   -- [requester] = 計時器
 local MAX_ORDERS = 60
 
 function Sync.Hello()
-  ns.Comm.Send("HI", { ns.VERSION, ns.Orders.MaxUpdated(), ns.Prices and ns.Prices.NewestDay() or 0,
+  ns.Comm.Send("HI", { ns.BASE_VERSION, ns.Orders.MaxUpdated(), ns.Prices and ns.Prices.NewestDay() or 0,
     ns.Catalog and ns.Catalog.Digest() or "" })
 end
 
@@ -16,7 +16,7 @@ function Sync.Start()
   C_Timer.After(12, function()
     if IsInGuild() then
       Sync.Hello()
-      ns.Comm.Send("V", { ns.VERSION })
+      ns.Comm.Send("V", { ns.BASE_VERSION })
     end
   end)
 end

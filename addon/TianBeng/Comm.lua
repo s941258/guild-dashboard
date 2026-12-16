@@ -120,7 +120,7 @@ function Comm.Newer(a, b)
 end
 Comm.Handle("V", function(sender, f)
   local theirs = f[1] or ""
-  if not warnedVersion and Comm.Newer(theirs, ns.VERSION) then
+  if not warnedVersion and Comm.Newer(theirs, ns.BASE_VERSION) then
     warnedVersion = true
     ns.Print("公會裡有人用新版 " .. theirs .. "，你的是 " .. ns.VERSION .. "，記得到公會網站下載更新。")
   end

@@ -231,7 +231,9 @@ end
 local function frameBase(name, w, h)
   local f = CreateFrame("Frame", name, UIParent, "BasicFrameTemplateWithInset")
   f:SetSize(w, h)
-  f:SetFrameStrata("HIGH")
+  -- 放在主視窗（HIGH）上面，打開時移到最前面
+  f:SetFrameStrata("DIALOG")
+  if f.SetToplevel then f:SetToplevel(true) end
   -- 深色不透明底，避免看到後面的視窗
   local bg = f:CreateTexture(nil, "BACKGROUND", nil, -8)
   bg:SetColorTexture(0.05, 0.04, 0.03, 0.96)
@@ -251,7 +253,7 @@ function Guide.ShowAsk(sender, role)
   if not ask then
     ask = frameBase("TianBengGuideAsk", 340, 130)
     ask:SetPoint("TOP", 0, -160)
-    ask:SetFrameStrata("DIALOG")
+    ask:SetFrameStrata("FULLSCREEN_DIALOG")
     ask.title:SetText(GOLD .. "天崩助手｜帶人模式|r")
     ask.text = ns.UI.Label(ask)
     ask.text:SetPoint("TOPLEFT", 16, -34); ask.text:SetPoint("RIGHT", ask, "RIGHT", -16, 0)
@@ -282,6 +284,7 @@ function Guide.ShowAsk(sender, role)
     and (GOLD .. ns.Short(sender) .. "|r 想帶你。\n同意後，你的任務進度會分享給他（只給他看）。")
     or (GOLD .. ns.Short(sender) .. "|r 想請你帶他。\n同意後，你會看到他的任務進度。"))
   ask:Show()
+  if ask.Raise then ask:Raise() end
   if PlaySound and SOUNDKIT and SOUNDKIT.READY_CHECK then pcall(PlaySound, SOUNDKIT.READY_CHECK) end
 end
 
@@ -325,6 +328,7 @@ function Guide.TogglePicker()
     end
   end
   picker:Show()
+  if picker.Raise then picker:Raise() end
   Guide.Refresh()
 end
 
@@ -441,6 +445,7 @@ function Guide.ShowWindow(name)
   if not win then buildWindow() end
   if name then win.sel = name end
   win:Show()
+  if win.Raise then win:Raise() end
   Guide.Refresh()
 end
 

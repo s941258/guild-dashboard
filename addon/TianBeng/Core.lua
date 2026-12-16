@@ -1,6 +1,9 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.2.4"
+ns.VERSION = "0.2.4test3"
+-- 測試版在版本號後面加 test（例如 0.2.4test3）；插件之間比對版本只用前面的數字，
+-- 這樣用正式版的成員不會被提示「有新版」
+ns.BASE_VERSION = ns.VERSION:match("^[%d%.]+") or ns.VERSION
 ns.PREFIX = "TianBeng"
 ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 
