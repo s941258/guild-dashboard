@@ -525,12 +525,15 @@ async function renderAh(){
     const hh = ah.hotHours || { h24: 0, h7: 0 }, is24 = hotWin === "24";
     const cov = is24 ? hh.h24 : hh.h7, full = is24 ? 24 : 168;
     const qi = is24 ? 2 : 5, ai = is24 ? 3 : 6, vi = is24 ? 4 : 7;
-    const list = (ah.hot || []).filter((x)=>x[qi] > 0).sort((x,y)=> hotSort === "q" ? y[qi]-x[qi] : y[vi]-x[vi]).slice(0, 60);
-    html = `<div class="fv-filter">${[["24","最近 24 小時"],["7","最近 7 天"]].map(([v,l])=>`<button data-hotw="${v}" class="${v===hotWin?"on":""}">${l}</button>`).join("")}<span style="width:10px"></span>${[["q","依賣出數量"],["v","依成交金額"]].map(([v,l])=>`<button data-hots="${v}" class="${v===hotSort?"on":""}">${l}</button>`).join("")}</div>
+    const minQ = hotSort === "a" || hotSort === "p" ? 3 : 1;   // 依價格排時，只賣出一兩個的不算，免得亂開價的擠到前面
+    const key = { q: (x)=>x[qi], v: (x)=>x[vi], a: (x)=>x[ai], p: (x)=>x[9] }[hotSort] || ((x)=>x[qi]);
+    const list = (ah.hot || []).filter((x)=>x[qi] >= minQ && (hotSort !== "p" || x[9] > 0)).sort((x,y)=> key(y)-key(x)).slice(0, 60);
+    html = `<div class="fv-filter">${[["24","最近 24 小時"],["7","最近 7 天"]].map(([v,l])=>`<button data-hotw="${v}" class="${v===hotWin?"on":""}">${l}</button>`).join("")}<span style="width:10px"></span>${[["q","依賣出數量"],["v","依成交金額"],["a","依成交均價"],["p","依現在單價"]].map(([v,l])=>`<button data-hots="${v}" class="${v===hotSort?"on":""}">${l}</button>`).join("")}</div>
       ${cov < full ? `<div class="ah-delay">⏳ 資料還在累積：目前只有 ${cov} 小時（滿 ${is24?"24 小時":"7 天"}才完整），排名會越來越準。</div>` : ""}
+      <p class="help" style="margin:0 0 8px">${{q:"依估計賣出的數量排。",v:"依<b>總成交額</b>（每筆數量×單價加總）排，看哪樣東西流動最多錢。",a:"依<b>成交均價</b>（賣掉的那些平均一個多少錢）排，只列賣出 3 個以上的。",p:"依<b>現在拍賣場的單價</b>（市價）排，只列最近賣出 3 個以上的，也就是「貴又賣得掉」。"}[hotSort]||""}</p>
       <p class="help" style="margin:0 0 8px">暴雪不提供成交紀錄，這是<b>估計值</b>：每小時比對掛單，還剩很久卻消失的算「賣掉」，過期的不算，看起來是取消重掛的也不算。適合看「什麼東西賣得動」，數字不是精確成交量。</p>
       <div class="fv-box">${list.map(([n,id,q24,a24,v24,q7,a7,v7,now,mkt],i)=>{ const q = is24?q24:q7, avg = is24?a24:a7, v = is24?v24:v7;
-        return `<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(n, id)}>${i+1}. ${esc(n)}</span><span class="sub">賣出約 ${q.toLocaleString()} 個・均價 ${money(avg)}・現在掛 ${now.toLocaleString()} 個${mkt?`・市價 ${money(mkt)}`:""}</span></span><span class="pr">${hotSort==="q"?`${q.toLocaleString()}<small>個</small>`:`${money(v)}<small>成交額</small>`}</span></div>`; }).join("") || '<div class="empty">熱銷資料從今天開始累積，過一兩個小時就會出現</div>'}</div>`;
+        return `<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(n, id)}>${i+1}. ${esc(n)}</span><span class="sub">賣出約 ${q.toLocaleString()} 個・均價 ${money(avg)}・現在掛 ${now.toLocaleString()} 個${mkt?`・市價 ${money(mkt)}`:""}</span></span><span class="pr">${hotSort==="q"?`${q.toLocaleString()}<small>個</small>`:hotSort==="a"?`${money(avg)}<small>均價</small>`:hotSort==="p"?`${money(mkt)}<small>現在單價</small>`:`${money(v)}<small>成交額</small>`}</span></div>`; }).join("") || '<div class="empty">熱銷資料從今天開始累積，過一兩個小時就會出現</div>'}</div>`;
   } else if (ahView === "craft") {
     const who = new Map();
     for (const m of members) for (const list of Object.values(m.recipes||{})) for (const k of list) { const id = recId(k); if (id==null) continue; if (!who.has(id)) who.set(id, []); if (!who.get(id).includes(m)) who.get(id).push(m); }
