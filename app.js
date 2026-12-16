@@ -226,27 +226,64 @@ function dollHtml(m, color){
   const by = {}; for (const g of m.gear||[]) by[g.slot] = g;
   const SH = {HEAD:"頭",NECK:"頸",SHOULDER:"肩",BACK:"背",CHEST:"胸",SHIRT:"衫",TABARD:"袍",WRIST:"腕",HANDS:"手",WAIST:"腰",LEGS:"腿",FEET:"腳",FINGER_1:"戒",FINGER_2:"戒",TRINKET_1:"飾",TRINKET_2:"飾",MAIN_HAND:"主",OFF_HAND:"副",RANGED:"遠"};
   const cell = (sl)=>{ const g = by[sl]; const nm = SLOTS[sl]||sl, sh = SH[sl]||nm.slice(0,1);
-    return g ? `<button class="doll-s q${g.quality??1}" data-dslot="${sl}" title="${esc(g.name)}">${g.icon?`<img src="${esc(g.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span>${sh}</span>`}</button>`
+    return g ? `<button class="doll-s q${g.quality??1}" data-dslot="${sl}" aria-label="${esc(nm)}：${esc(g.name)}">${g.icon?`<img src="${esc(g.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span>${sh}</span>`}${g.itemLevel?`<i>${g.itemLevel}</i>`:""}</button>`
       : `<div class="doll-s none" title="${esc(nm)}：沒穿"><span>${sh}</span></div>`; };
   return `<div class="doll" style="--cc:${color}"><div class="doll-col">${DOLL_L.map(cell).join("")}</div>
-    <div class="doll-fig"><img src="${esc(m.media.main)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
-    <div class="doll-col">${DOLL_R.map(cell).join("")}</div></div>
+    <div class="doll-fig"><img data-fig src="${esc(m.media.main)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+    <div class="doll-col">${DOLL_R.map(cell).join("")}</div>
     <div class="doll-bot">${DOLL_B.map(cell).join("")}</div>
-    <div id="dollTip" class="doll-tip"><p class="help" style="margin:0">點裝備圖示看屬性。</p></div>`;
+    <div class="doll-pop" hidden></div></div>
+    <p class="help" style="margin:6px 0 0">電腦：滑鼠移到裝備上看屬性，點一下打開物品頁（價格、比較）。手機：點一下看屬性，再點一下打開物品頁。</p>`;
 }
+// 全身圖四周有很多透明空白：試著讀圖算出人物範圍再放大；讀不到（跨網域限制）就用固定比例放大
+function fitFigure(img){
+  const box = img.parentNode; if (!box) return;
+  const H = box.clientHeight, W = box.clientWidth;
+  const apply = (bx)=>{ const iw = img.naturalWidth, ih = img.naturalHeight; if (!iw || !ih) return;
+    const [x0,y0,x1,y1] = bx || [iw*0.3, ih*0.12, iw*0.7, ih*0.92];
+    const sc = Math.min(H*0.96/(y1-y0), W*1.6/(x1-x0));
+    img.style.width = iw*sc + "px"; img.style.height = ih*sc + "px";
+    img.style.left = (W/2 - (x0+x1)/2*sc) + "px"; img.style.top = (H*0.02 - y0*sc) + "px"; img.style.transform = "none"; };
+  const probe = new Image(); probe.crossOrigin = "anonymous";
+  probe.onload = ()=>{ try { const w = 160, h = Math.round(probe.naturalHeight/probe.naturalWidth*160), c = document.createElement("canvas"); c.width = w; c.height = h;
+      const x = c.getContext("2d"); x.drawImage(probe, 0, 0, w, h); const d = x.getImageData(0,0,w,h).data; let a=w,b2=h,c2=0,d2=0;
+      for (let yy=0; yy<h; yy++) for (let xx=0; xx<w; xx++) if (d[(yy*w+xx)*4+3] > 20) { if (xx<a) a=xx; if (xx>c2) c2=xx; if (yy<b2) b2=yy; if (yy>d2) d2=yy; }
+      const k = probe.naturalWidth/w; apply(c2 > a ? [a*k, b2*k, (c2+1)*k, (d2+1)*k] : null);
+    } catch(e) { apply(null); } };
+  probe.onerror = ()=>apply(null);
+  if (img.complete) probe.src = img.src; else img.addEventListener("load", ()=>{ probe.src = img.src; }, { once: true });
+}
+function dollGear(el){ const k = $("#detail").dataset.key, m = members.find((x)=>x.key===k); return m && (m.gear||[]).find((x)=>x.slot===el.dataset.dslot); }
+async function dollShow(el){
+  const g = dollGear(el); const doll = el.closest(".doll"), pop = doll && doll.querySelector(".doll-pop"); if (!g || !pop) return;
+  for (const b of doll.querySelectorAll(".doll-s.sel")) b.classList.remove("sel"); el.classList.add("sel");
+  let it = g.tip; if (!it) { pop.innerHTML = '<p class="help" style="margin:0">讀取中…</p>'; it = await fetchItemInfo(g.name, g.id); }
+  if (!el.classList.contains("sel")) return;
+  pop.innerHTML = it ? tooltipHtml(Object.assign({}, it, { name: hasCJK(it.name) ? it.name : (hasCJK(g.name) ? g.name : it.name), icon: null, lines: (it.lines||[]).map((l)=>({ t: statZh(l.t), tone: l.tone })) })) : '<p class="help" style="margin:0">讀不到這件的屬性。</p>';
+  pop.hidden = false;
+  // 放在圖示旁邊：左排往右開、右排往左開、下排往上開，不超出框
+  const D = doll.getBoundingClientRect(), r = el.getBoundingClientRect(), pw = Math.min(280, D.width - 16); pop.style.width = pw + "px";
+  const ph = pop.offsetHeight; let x, y;
+  if (el.closest(".doll-bot")) { x = r.left - D.left + r.width/2 - pw/2; y = r.top - D.top - ph - 6; }
+  else if (r.left - D.left < D.width/2) { x = r.right - D.left + 6; y = r.top - D.top; }
+  else { x = r.left - D.left - pw - 6; y = r.top - D.top; }
+  x = Math.max(8, Math.min(x, D.width - pw - 8)); y = Math.max(8, Math.min(y, D.height - ph - 8));
+  pop.style.left = x + "px"; pop.style.top = y + "px";
+}
+function dollHide(doll){ const pop = doll && doll.querySelector(".doll-pop"); if (pop) pop.hidden = true; if (doll) for (const b of doll.querySelectorAll(".doll-s.sel")) b.classList.remove("sel"); }
+document.addEventListener("mouseover", (e)=>{ if (!canHover) return; const ds = e.target.closest && e.target.closest("[data-dslot]"); if (ds && !ds.classList.contains("sel")) dollShow(ds); });
+document.addEventListener("mouseout", (e)=>{ if (!canHover) return; const ds = e.target.closest && e.target.closest("[data-dslot]"); if (ds && !(e.relatedTarget && ds.contains(e.relatedTarget))) dollHide(ds.closest(".doll")); });
 document.addEventListener("click", (e)=>{
   const gv = e.target.closest("[data-gv]");
   if (gv) { gearView = gv.dataset.gv; try { localStorage.setItem("tb_gv", gearView); } catch(_) {}
     const d = $("#gearDoll"), l = $("#gearList"); if (d) d.hidden = gearView !== "doll"; if (l) l.hidden = gearView === "doll";
-    for (const b of document.querySelectorAll("[data-gv]")) b.classList.toggle("on", b.dataset.gv === gearView); return; }
-  const ds = e.target.closest("[data-dslot]"); if (!ds) return;
-  const k = $("#detail").dataset.key, m = members.find((x)=>x.key===k); if (!m) return;
-  const g = (m.gear||[]).find((x)=>x.slot===ds.dataset.dslot); if (!g) return;
-  for (const b of document.querySelectorAll(".doll-s.sel")) b.classList.remove("sel"); ds.classList.add("sel");
-  const tipBox = $("#dollTip");
-  const show = (it)=>{ if (tipBox) tipBox.innerHTML = `<div class="cmp-lab">${esc(SLOTS[g.slot]||g.slot)}</div>${tooltipHtml(Object.assign({}, it, { name: hasCJK(it.name) ? it.name : (hasCJK(g.name) ? g.name : it.name), icon: it.icon || g.icon, lines: (it.lines||[]).map((l)=>({ t: statZh(l.t), tone: l.tone })) }))}${g.id?`<div class="row" style="margin-top:6px;gap:8px"><span class="it-link" data-item="${esc(g.name)}" data-iid2="${esc(g.id)}" style="cursor:pointer">看物品頁（價格、比較）→</span></div>`:""}`; };
-  if (g.tip) show(g.tip); else if (tipBox) tipBox.innerHTML = '<p class="help">讀取中…</p>';
-  if (!g.tip) fetchItemInfo(g.name, g.id).then((it)=>{ if (it) show(it); else if (tipBox) tipBox.innerHTML = '<p class="help">讀不到這件的屬性。</p>'; });
+    for (const b of document.querySelectorAll("[data-gv]")) b.classList.toggle("on", b.dataset.gv === gearView);
+    const fig = document.querySelector("#gearDoll [data-fig]"); if (fig && gearView === "doll") fitFigure(fig); return; }
+  const ds = e.target.closest("[data-dslot]");
+  if (!ds) { const doll = e.target.closest(".doll"); if (doll && !e.target.closest(".doll-pop")) dollHide(doll); return; }
+  // 電腦：點一下打開物品頁；手機：第一下看屬性，再點一下打開物品頁
+  if (canHover || ds.classList.contains("sel")) { const g = dollGear(ds); if (g && g.id) showItem(hasCJK(g.name) ? g.name : ((g.tip && g.tip.name) || g.name), g.id); return; }
+  dollShow(ds);
 });
 function showDetail(k){
   const m = members.find((x)=>x.key===k); if(!m) return;
@@ -293,6 +330,7 @@ function showDetail(k){
   </div>`;
   $("#detail").dataset.key = m.key;
   $("#dlgDetail").showModal();
+  { const fig = document.querySelector("#gearDoll:not([hidden]) [data-fig]"); if (fig) fitFigure(fig); }
   $("#growth").innerHTML = growthHtml(m);
   if (m.recipes && !recMap) loadRec().then(()=>{ const b = $("#recBox"); if (b) b.innerHTML = recipesHtml(m); });
   fillItemStats();
