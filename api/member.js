@@ -96,7 +96,15 @@ async function fromBlizzard(slug) {
       req: x.requirements && x.requirements.level && x.requirements.level.value, cls: x.item_class && x.item_class.name, sub: x.item_subclass && x.item_subclass.name,
       slot: x.inventory_type && x.inventory_type.name, inv: x.inventory_type && x.inventory_type.type, icon: null, lines, fromGear: true };
   };
-  const gear = eq && eq.equipped_items ? eq.equipped_items.map((x) => { const tip = tipOf(x); return {
+  // 裝備圖示（人物圖的格子用）
+  const icons = {};
+  if (eq && eq.equipped_items) await Promise.all(eq.equipped_items.map(async (x) => {
+    const mid = (x.media && x.media.id) || (x.item && x.item.id); if (!mid) return;
+    const md2 = await bnet(`/data/wow/media/item/${mid}`, "static-forever-tw").catch(() => null);
+    const a = md2 && (md2.assets || []).find((z) => z.key === "icon"); if (a) icons[x.item && x.item.id] = a.value;
+  }));
+  const gear = eq && eq.equipped_items ? eq.equipped_items.map((x) => { const tip = tipOf(x); tip.icon = icons[x.item && x.item.id] || null; return {
+    icon: tip.icon,
     slot: x.slot && x.slot.type, id: x.item && x.item.id, name: x.name,
     quality: x.quality ? QUALITY[x.quality.type] ?? 1 : 1, itemLevel: x.level && x.level.value,
     enchants: (x.enchantments || []).map((e) => e.display_string).filter(Boolean), lines: tip.lines.map((l) => ({ text: l.t, tone: l.tone })), tip,
@@ -153,7 +161,7 @@ module.exports = async (req, res) => {
     // 裝備：同一件物品保留 MetaForge 的屬性說明；換了裝備就用官方的（屬性由網站另外讀取）
     if (off.gear) {
       const old = new Map((m.gear || []).map((g) => [g.slot + ":" + g.id, g]));
-      m.gear = off.gear.map((g) => { const o = old.get(g.slot + ":" + g.id); return o ? Object.assign({}, o, { itemLevel: g.itemLevel ?? o.itemLevel, tip: g.tip, lines: (o.lines && o.lines.length) ? o.lines : g.lines }) : g; });
+      m.gear = off.gear.map((g) => { const o = old.get(g.slot + ":" + g.id); return o ? Object.assign({}, o, { itemLevel: g.itemLevel ?? o.itemLevel, tip: g.tip, icon: g.icon, lines: (o.lines && o.lines.length) ? o.lines : g.lines }) : g; });
     }
     m.updatedAt = Date.now();
   }

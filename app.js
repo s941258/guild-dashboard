@@ -148,7 +148,8 @@ const STAT_ZH = [
   [/^\+?(\d+) Spell Damage(?: and Healing)?$/i, "+$1 法術傷害"], [/^\+?(\d+) Spell Power$/i, "+$1 法術能量"], [/^\+?(\d+) (?:Spell )?Healing(?: Spells)?$/i, "+$1 治療"], [/^\+?(\d+) (?:Mana|mana) (?:per|every) 5 sec\.?$/i, "每 5 秒 +$1 法力"],
   [/^\+?(\d+) Attack Power$/i, "+$1 攻擊強度"], [/^\+?(\d+) Defense$/i, "+$1 防禦"],
   [/^(\d+) - (\d+) Damage$/i, "$1 - $2 傷害"], [/^Speed ([\d.]+)$/i, "速度 $1"], [/^\(([\d.]+) damage per second\)$/i, "（每秒傷害 $1）"],
-  [/^Enchanted: (.+)$/i, (m, x) => "附魔：" + statZh(x.replace(/^(\w[\w ]*?) \+(\d+)$/, "+$2 $1"))],
+  [/^Enchanted: (.+)$/i, (m, x) => "附魔：" + x.split(/ and |, /).map((p)=>{ p = p.trim().replace(/^(\w[\w ]*?) \+(\d+)$/, "+$2 $1"); const a = p.match(/^\+(\d+) Armor$/i); return a ? `+${a[1]} 護甲` : statZh(p); }).join("、")],
+  [/^附魔：(.+)$/, (m, x) => /[A-Za-z]{3}/.test(x) ? statZh("Enchanted: " + x) : m],
 ];
 function statZh(t){ for (const [re, to] of STAT_ZH) if (re.test(t)) return t.replace(re, to); return t; }
 // 只留屬性相關的行（綁定、耐久、需要等級、部位這些不顯示）
@@ -217,6 +218,36 @@ function extrasHtml(m){
   if (m.pets && m.pets.length) h += `<h3>獵人寵物</h3><div class="who-c">${m.pets.map((x)=>`<span>${x.active?"⭐ ":""}${esc(x.name)}<small>（${x.level} 級 ${esc(x.creature||"")}）</small></span>`).join("")}</div>`;
   return h;
 }
+// ===== 裝備人物圖（暴雪官方全身渲染圖＋物品圖示，跟英雄榜一樣的排法）=====
+let gearView = (()=>{ try { return localStorage.getItem("tb_gv") || "doll"; } catch(e) { return "doll"; } })();
+const DOLL_L = ["HEAD","NECK","SHOULDER","BACK","CHEST","SHIRT","TABARD","WRIST"], DOLL_R = ["HANDS","WAIST","LEGS","FEET","FINGER_1","FINGER_2","TRINKET_1","TRINKET_2"], DOLL_B = ["MAIN_HAND","OFF_HAND","RANGED"];
+const dollOk = (m)=> !!(m.media && m.media.main && (m.gear||[]).length);
+function dollHtml(m, color){
+  const by = {}; for (const g of m.gear||[]) by[g.slot] = g;
+  const SH = {HEAD:"頭",NECK:"頸",SHOULDER:"肩",BACK:"背",CHEST:"胸",SHIRT:"衫",TABARD:"袍",WRIST:"腕",HANDS:"手",WAIST:"腰",LEGS:"腿",FEET:"腳",FINGER_1:"戒",FINGER_2:"戒",TRINKET_1:"飾",TRINKET_2:"飾",MAIN_HAND:"主",OFF_HAND:"副",RANGED:"遠"};
+  const cell = (sl)=>{ const g = by[sl]; const nm = SLOTS[sl]||sl, sh = SH[sl]||nm.slice(0,1);
+    return g ? `<button class="doll-s q${g.quality??1}" data-dslot="${sl}" title="${esc(g.name)}">${g.icon?`<img src="${esc(g.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:`<span>${sh}</span>`}</button>`
+      : `<div class="doll-s none" title="${esc(nm)}：沒穿"><span>${sh}</span></div>`; };
+  return `<div class="doll" style="--cc:${color}"><div class="doll-col">${DOLL_L.map(cell).join("")}</div>
+    <div class="doll-fig"><img src="${esc(m.media.main)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></div>
+    <div class="doll-col">${DOLL_R.map(cell).join("")}</div></div>
+    <div class="doll-bot">${DOLL_B.map(cell).join("")}</div>
+    <div id="dollTip" class="doll-tip"><p class="help" style="margin:0">點裝備圖示看屬性。</p></div>`;
+}
+document.addEventListener("click", (e)=>{
+  const gv = e.target.closest("[data-gv]");
+  if (gv) { gearView = gv.dataset.gv; try { localStorage.setItem("tb_gv", gearView); } catch(_) {}
+    const d = $("#gearDoll"), l = $("#gearList"); if (d) d.hidden = gearView !== "doll"; if (l) l.hidden = gearView === "doll";
+    for (const b of document.querySelectorAll("[data-gv]")) b.classList.toggle("on", b.dataset.gv === gearView); return; }
+  const ds = e.target.closest("[data-dslot]"); if (!ds) return;
+  const k = $("#detail").dataset.key, m = members.find((x)=>x.key===k); if (!m) return;
+  const g = (m.gear||[]).find((x)=>x.slot===ds.dataset.dslot); if (!g) return;
+  for (const b of document.querySelectorAll(".doll-s.sel")) b.classList.remove("sel"); ds.classList.add("sel");
+  const tipBox = $("#dollTip");
+  const show = (it)=>{ if (tipBox) tipBox.innerHTML = `<div class="cmp-lab">${esc(SLOTS[g.slot]||g.slot)}</div>${tooltipHtml(Object.assign({}, it, { name: hasCJK(it.name) ? it.name : (hasCJK(g.name) ? g.name : it.name), icon: it.icon || g.icon, lines: (it.lines||[]).map((l)=>({ t: statZh(l.t), tone: l.tone })) }))}${g.id?`<div class="row" style="margin-top:6px;gap:8px"><span class="it-link" data-item="${esc(g.name)}" data-iid2="${esc(g.id)}" style="cursor:pointer">看物品頁（價格、比較）→</span></div>`:""}`; };
+  if (g.tip) show(g.tip); else if (tipBox) tipBox.innerHTML = '<p class="help">讀取中…</p>';
+  if (!g.tip) fetchItemInfo(g.name, g.id).then((it)=>{ if (it) show(it); else if (tipBox) tipBox.innerHTML = '<p class="help">讀不到這件的屬性。</p>'; });
+});
 function showDetail(k){
   const m = members.find((x)=>x.key===k); if(!m) return;
   const [cn,color]=cls(m), st=m.stats||{}, t=m.totals||{};
@@ -243,7 +274,9 @@ function showDetail(k){
     <button class="x" data-close>✕</button></div>
   <div class="dlg-body">
     ${kv([["最後上線",fmtDate(m.lastLogin)],["資料更新",fmtDate(m.updatedAt)],["公會",m.guild||"—"],["裝備等級",m.itemLevel],["擊殺總數",t.kills],["死亡",t.deaths],["完成任務",t.quests],["成就數",m.achievements&&m.achievements.total]])}
-    <h3>裝備</h3><table>${gear||'<tr><td class="help">無資料</td></tr>'}</table>
+    <h3>裝備 ${dollOk(m)?`<span class="fv-filter" style="display:inline-flex;margin:0 0 0 8px;vertical-align:middle"><button data-gv="doll" class="${gearView==="doll"?"on":""}">人物圖</button><button data-gv="list" class="${gearView==="list"?"on":""}">清單</button></span>`:""}</h3>
+    ${dollOk(m) ? `<div id="gearDoll"${gearView==="doll"?"":" hidden"}>${dollHtml(m, color)}</div>` : ""}
+    <div id="gearList"${dollOk(m)&&gearView==="doll"?" hidden":""}><table>${gear||'<tr><td class="help">無資料</td></tr>'}</table></div>
     <h3>天賦 ${trees?`<span class="meta">（${trees}）</span>`:""}</h3><div>${tal||'<span class="help">無資料</span>'}</div>
     <h3>和熱門配點比較</h3><div id="talentCmp">${talentCompare(m) || '<span class="help">無資料</span>'}</div>
     <h3>成長曲線</h3><div id="growth"></div>
@@ -258,6 +291,7 @@ function showDetail(k){
     <h3>近期成就</h3><table>${ach||'<tr><td class="help">無資料</td></tr>'}</table>${m._alts?'<p class="help" style="margin:4px 0 0">成就是帳號共用的，這裡可能包含同帳號其他角色拿到的成就。</p>':""}
     <div class="row" style="margin-top:18px"><a class="btn" href="${esc(m.pageUrl||"")}" target="_blank" rel="noopener">在 MetaForge 開啟</a></div>
   </div>`;
+  $("#detail").dataset.key = m.key;
   $("#dlgDetail").showModal();
   $("#growth").innerHTML = growthHtml(m);
   if (m.recipes && !recMap) loadRec().then(()=>{ const b = $("#recBox"); if (b) b.innerHTML = recipesHtml(m); });
