@@ -1,0 +1,164 @@
+<# : TianBeng installer (batch wrapper, PowerShell below)
+@echo off
+chcp 65001 >nul
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Invoke-Expression ([System.IO.File]::ReadAllText('%~f0', [System.Text.Encoding]::UTF8))"
+echo.
+pause
+exit /b
+#>
+
+# ===== 天崩助手一鍵安裝／更新 =====
+# 1. 找永恆版的 AddOns 資料夾（第一次找不到會請你選，之後記住）
+# 2. 從公會網站下載最新版
+# 3. 刪掉舊的 TianBeng 資料夾，換成新的（你的設定存在 WTF 資料夾，不會被刪）
+
+$ErrorActionPreference = 'Stop'
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
+try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch {}
+
+$Site = 'https://guild-dashboard-pearl.vercel.app'
+$CfgDir = Join-Path $env:APPDATA 'TianBeng'
+$CfgFile = Join-Path $CfgDir 'addons-path.txt'
+
+function Say($text, $color) {
+  if ($color) { Write-Host $text -ForegroundColor $color } else { Write-Host $text }
+}
+
+# 把使用者選的資料夾整理成 ...\Interface\AddOns
+function Get-AddOnsPath($p) {
+  if (-not $p) { return $null }
+  $p = $p.TrimEnd('\')
+  if ((Split-Path $p -Leaf) -ieq 'AddOns') { return $p }
+  if ((Split-Path $p -Leaf) -ieq 'Interface') { return (Join-Path $p 'AddOns') }
+  return (Join-Path $p 'Interface\AddOns')
+}
+
+# 遊戲根目錄候選（例如 C:\Program Files (x86)\World of Warcraft）
+function Get-WowRoots {
+  $roots = New-Object System.Collections.Generic.List[string]
+  $keys = @('HKLM:\SOFTWARE\WOW6432Node\Blizzard Entertainment', 'HKLM:\SOFTWARE\Blizzard Entertainment')
+  foreach ($k in $keys) {
+    if (Test-Path $k) {
+      Get-ChildItem $k -ErrorAction SilentlyContinue | ForEach-Object {
+        $ip = (Get-ItemProperty $_.PSPath -ErrorAction SilentlyContinue).InstallPath
+        if ($ip -and (Test-Path $ip)) {
+          $ip = $ip.TrimEnd('\')
+          # InstallPath 常常指到 _retail_ 這種子資料夾，往上一層才是根目錄
+          if ((Split-Path $ip -Leaf) -match '^_.+_$') { $ip = Split-Path $ip -Parent }
+          $roots.Add($ip)
+        }
+      }
+    }
+  }
+  $drives = Get-PSDrive -PSProvider FileSystem -ErrorAction SilentlyContinue | ForEach-Object { $_.Root }
+  foreach ($d in $drives) {
+    foreach ($sub in @('World of Warcraft', 'Program Files (x86)\World of Warcraft', 'Program Files\World of Warcraft', 'Games\World of Warcraft', 'Game\World of Warcraft', 'Blizzard\World of Warcraft', 'Battle.net\World of Warcraft')) {
+      $p = Join-Path $d $sub
+      if (Test-Path $p) { $roots.Add($p) }
+    }
+  }
+  return $roots | Select-Object -Unique
+}
+
+# 根目錄底下的版本資料夾（_retail_、_classic_ 等，永恆版通常名字裡有 forever）
+function Get-Flavors($roots) {
+  $list = @()
+  foreach ($r in $roots) {
+    Get-ChildItem $r -Directory -ErrorAction SilentlyContinue | Where-Object { $_.Name -match '^_.+_$' } | ForEach-Object { $list += $_.FullName }
+  }
+  return $list | Select-Object -Unique
+}
+
+function Pick-Folder {
+  Say '請在跳出的視窗選擇「永恆版」的遊戲資料夾（裡面有 Interface 資料夾的那一層）。' Yellow
+  try {
+    Add-Type -AssemblyName System.Windows.Forms
+    $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
+    $dlg.Description = '選擇魔獸世界：永恆的遊戲資料夾（例如 World of Warcraft\_forever_）'
+    if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) { return $dlg.SelectedPath }
+  } catch {}
+  $typed = Read-Host '或直接貼上資料夾路徑後按 Enter'
+  return $typed.Trim('"')
+}
+
+Say ''
+Say '==== 天崩助手 一鍵安裝／更新 ====' Cyan
+Say ''
+function Install-TianBeng {
+
+  # ---------- 1. 找 AddOns 資料夾 ----------
+  $addons = $null
+  if (Test-Path $CfgFile) {
+    $saved = (Get-Content $CfgFile -Raw -Encoding UTF8).Trim()
+    if ($saved -and (Test-Path (Split-Path $saved -Parent))) { $addons = $saved }
+  }
+
+  if (-not $addons) {
+    $flavors = @(Get-Flavors (Get-WowRoots))
+    # 已經裝過天崩助手的，最準
+    $hasTB = @($flavors | Where-Object { Test-Path (Join-Path $_ 'Interface\AddOns\TianBeng') })
+    $forever = @($flavors | Where-Object { (Split-Path $_ -Leaf) -match 'forever' })
+    if ($hasTB.Count -eq 1) { $addons = Get-AddOnsPath $hasTB[0] }
+    elseif ($forever.Count -eq 1) { $addons = Get-AddOnsPath $forever[0] }
+    elseif ($flavors.Count -gt 0) {
+      Say '找到這些遊戲版本資料夾，請選永恆版：' Yellow
+      for ($i = 0; $i -lt $flavors.Count; $i++) { Say ("  {0}. {1}" -f ($i + 1), $flavors[$i]) }
+      Say '  0. 都不是，我自己選'
+      $n = Read-Host '輸入數字後按 Enter'
+      if ($n -match '^\d+$' -and [int]$n -ge 1 -and [int]$n -le $flavors.Count) { $addons = Get-AddOnsPath $flavors[[int]$n - 1] }
+    }
+    if (-not $addons) { $addons = Get-AddOnsPath (Pick-Folder) }
+  }
+
+  if (-not $addons -or -not (Test-Path (Split-Path $addons -Parent))) {
+    Say '找不到遊戲資料夾，安裝取消。' Red
+    return
+  }
+  if (-not (Test-Path $addons)) { New-Item -ItemType Directory -Path $addons -Force | Out-Null }
+  Say ("插件資料夾：{0}" -f $addons)
+
+  # ---------- 2. 下載最新版 ----------
+  Say '正在查詢最新版本...'
+  $info = Invoke-RestMethod -Uri "$Site/downloads/version.json" -UseBasicParsing
+  $file = [string]$info.file
+  if ($file -notmatch '^TianBeng-[\w\.]+\.zip$') { throw "版本資料不正確：$file" }
+  $tmp = Join-Path $env:TEMP ('TianBeng-install-' + [guid]::NewGuid().ToString('N'))
+  New-Item -ItemType Directory -Path $tmp -Force | Out-Null
+  $zip = Join-Path $tmp $file
+  Say ("正在下載 {0} ..." -f $file)
+  Invoke-WebRequest -Uri "$Site/downloads/$file" -OutFile $zip -UseBasicParsing
+  Expand-Archive -Path $zip -DestinationPath (Join-Path $tmp 'x') -Force
+  $src = Join-Path $tmp 'x\TianBeng'
+  if (-not (Test-Path (Join-Path $src 'TianBeng_Forever.toc'))) { throw '下載的檔案不完整，請稍後再試。' }
+
+  # ---------- 3. 換成新版 ----------
+  $dest = Join-Path $addons 'TianBeng'
+  $old = $null
+  $oldToc = Join-Path $dest 'TianBeng_Forever.toc'
+  if (Test-Path $oldToc) {
+    $line = Select-String -Path $oldToc -Pattern '^## Version:\s*(.+)$' -Encoding UTF8 | Select-Object -First 1
+    if ($line) { $old = $line.Matches[0].Groups[1].Value.Trim() }
+  }
+  if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+  Copy-Item $src $dest -Recurse -Force
+  Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+
+  if (-not (Test-Path $CfgDir)) { New-Item -ItemType Directory -Path $CfgDir -Force | Out-Null }
+  Set-Content -Path $CfgFile -Value $addons -Encoding UTF8
+
+  Say ''
+  if ($old) { Say ("完成！天崩助手 {0} → {1}" -f $old, $info.version) Green }
+  else { Say ("完成！已安裝天崩助手 {0}" -f $info.version) Green }
+  if (Get-Process -Name 'Wow*' -ErrorAction SilentlyContinue) {
+    Say '遊戲正在執行中：請完全關閉遊戲再重新開啟，新版才會生效。' Yellow
+  }
+  Say '之後要更新，再執行一次這個檔案就好。'
+}
+
+try {
+  Install-TianBeng
+} catch {
+  Say ''
+  Say ('安裝失敗：' + $_.Exception.Message) Red
+  Say '請截圖這個視窗給會長。' Yellow
+}

@@ -44,6 +44,7 @@
   - `probe.cjs`（手動，`probe.yml`）：實測永恆版暴雪 API 開了哪些端點，結果存 `probe` 分支。2026/12 實測：角色圖片、天賦、統計、PvP 摘要（只有榮譽擊殺和軍階，沒有戰場勝敗）、坐騎、獵人寵物都有；伺服器列表／人口、PvP 賽季、時光代幣沒有。
   - `check.cjs`（手動）：用暴雪官方名稱校對資料，結果存 `lookup` 分支的 `check.json`。比對名稱時，`ah-data` 的 `names.json`＋`recipes.json` 當字典比 Blizzard 搜尋準。
   - `addon-favor.cjs`：把 `data/favor.json` 的木箱資料轉成插件用的 `addon/TianBeng/FavorData.lua`（見下方）。
+- `downloads/TianBeng-Install.bat`：Windows 一鍵安裝／更新天崩助手（批次檔外殼＋PowerShell）。讀 `downloads/version.json` 下載最新 zip，自動找永恆版的 AddOns 資料夾（找不到請使用者選一次，記在 `%APPDATA%\TianBeng\addons-path.txt`）。批次檔那幾行要保持純英文、檔案用 CRLF、不能有 BOM。
 - 推到 `main` 後，Vercel 會自動部署，大約一分鐘生效。
 
 ## 天崩助手（插件）
@@ -89,6 +90,7 @@
 2. `addon/README.md` 補上版本紀錄。
 3. 打包：`rm -f downloads/TianBeng-*.zip && (cd addon && zip -qr ../downloads/TianBeng-X.Y.Z.zip TianBeng)`
 4. `index.html` 裡的下載連結和「TianBeng · X.Y.Z · 由 liuvr 製作」一起改。
+   同時改 `downloads/version.json`（`version`、`file`），一鍵安裝程式靠它找最新版。
 5. 推到 `main`，再把 zip 傳給 Louis 測試。插件卡片目前標示「測試中」。
 
 ### 更新木箱資料
