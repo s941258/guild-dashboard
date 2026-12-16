@@ -213,7 +213,7 @@ function funHtml(m){
 }
 function extrasHtml(m){
   let h = "";
-  if (m.mounts) h += `<h3>坐騎</h3>${m.mounts.length ? `<div class="who-c">${m.mounts.map((x)=>`<span>🐎 ${esc(x)}</span>`).join("")}</div>` : `<p class="help">還沒有坐騎${(m.level||0)>=40?"（已經 40 級，可以去學騎術了）":`（40 級可以學騎術，還差 ${40-(m.level||0)} 級）`}</p>`}`;
+  if (m.mounts) h += `<h3>坐騎</h3>${m.mounts.length && (m.level||0)>=40 ? `<div class="who-c">${m.mounts.map((x)=>`<span>🐎 ${esc(x)}</span>`).join("")}</div>` : `<p class="help">還沒有坐騎${(m.level||0)>=40?"（已經 40 級，可以去學騎術了）":`（40 級可以學騎術，還差 ${40-(m.level||0)} 級）`}</p>`}`;
   if (m.pets && m.pets.length) h += `<h3>獵人寵物</h3><div class="who-c">${m.pets.map((x)=>`<span>${x.active?"⭐ ":""}${esc(x.name)}<small>（${x.level} 級 ${esc(x.creature||"")}）</small></span>`).join("")}</div>`;
   return h;
 }
@@ -1073,11 +1073,11 @@ function funBoardsHtml(days){
 function mountHtml(){
   const list = members.filter((m)=>m.mounts).sort((a,b)=>(b.mounts.length?1:0)-(a.mounts.length?1:0) || (b.level||0)-(a.level||0));
   if (!list.length) return "";
-  const has = list.filter((m)=>m.mounts.length), ready = list.filter((m)=>!m.mounts.length && (m.level||0)>=40), soon = list.filter((m)=>!m.mounts.length && (m.level||0)<40);
+  const L = (m)=>m.level||0; const has = list.filter((m)=>L(m)>=40 && m.mounts.length), ready = list.filter((m)=>L(m)>=40 && !m.mounts.length), soon = list.filter((m)=>L(m)<40);
   const chip = (m, extra)=>{ const [,color]=cls(m); return `<span data-open="${esc(m.key)}" style="cursor:pointer"><b style="color:${color};font-weight:600">${esc(m.name)}</b><small>（${m.level||"?"} 級${extra?"・"+extra:""}${!m._isMain?"・小號":""}）</small></span>`; };
   const grp = (t, arr, f)=> arr.length ? `<div style="margin:6px 0 2px"><b>${t}</b> <span class="meta">${arr.length} 人</span></div><div class="who-c">${arr.map(f).join("")}</div>` : "";
   return `<div class="panel"><h2>🐎 買馬進度</h2>
-    <p class="help" style="margin:0 0 4px">40 級到種族的騎術訓練師學初級騎術（100 金），會附第一隻坐騎。存錢方法看「拍賣場／物品查詢」的熱銷榜和做了賣最賺。</p>
+    <p class="help" style="margin:0 0 4px">40 級到種族的騎術訓練師學初級騎術（100 金），會附第一隻坐騎。坐騎收藏是帳號共用的，所以只看 40 級以上的角色。存錢方法看「拍賣場／物品查詢」的熱銷榜和做了賣最賺。</p>
     ${grp("🎉 可以學了！", ready, (m)=>chip(m))}${grp("✅ 已經有坐騎", has, (m)=>chip(m, esc(m.mounts[0])))}${grp("🏃 還沒 40 級", soon.sort((a,b)=>(b.level||0)-(a.level||0)), (m)=>chip(m, `差 ${40-(m.level||0)} 級`))}</div>`;
 }
 

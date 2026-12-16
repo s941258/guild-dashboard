@@ -65,7 +65,8 @@ async function fromBlizzard(slug) {
     crit: ev(cs.melee_crit), rcrit: ev(cs.ranged_crit), scrit: ev(cs.spell_crit), dodge: ev(cs.dodge), parry: ev(cs.parry), block: ev(cs.block), def: ev(cs.defense),
     res: { 火焰: ev(cs.fire_resistance), 冰霜: ev(cs.frost_resistance), 自然: ev(cs.nature_resistance), 暗影: ev(cs.shadow_resistance), 秘法: ev(cs.arcane_resistance) },
   } : null;
-  const mounts = mo && Array.isArray(mo.mounts) ? mo.mounts.map((x) => x.mount && x.mount.name).filter(Boolean) : null;
+  // 坐騎收藏是整個帳號共用的（小號也會列出大號的坐騎），只算這個角色現在「能用」的
+  const mounts = mo && Array.isArray(mo.mounts) ? mo.mounts.filter((x) => x.is_useable !== false).map((x) => x.mount && x.mount.name).filter(Boolean) : null;
   const pets = hp && Array.isArray(hp.hunter_pets) ? hp.hunter_pets.map((x) => ({ name: x.name, level: x.level, creature: x.creature && x.creature.name, active: !!x.is_active })) : null;
   // 成就：暴雪官方的完整清單（MetaForge 只有最近幾個，總數也不準）
   let achievements = null;
