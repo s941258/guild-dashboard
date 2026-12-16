@@ -118,6 +118,9 @@ end
 
 -- 虛擬捲動清單：只建立看得到的那幾列，捲動時重複使用，上千筆也不卡。
 -- 用法跟 List 一樣：SetData(items)；build(row) 建立一列、update(row, item) 填資料。
+-- 給其他模組（例如帶人小視窗）共用的小工具
+UI.Button, UI.Flat, UI.Label = Button, Flat, Label
+
 function UI.VList(parent, rowH, build, update)
   local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
   local content = CreateFrame("Frame", nil, scroll)
@@ -1191,7 +1194,9 @@ local function buildQuests(pane)
   pane.eliteBtn = Flat(pane, "只看菁英", 90, 24, "tab")
   pane.eliteBtn:SetPoint("TOPLEFT", x + 10, -2)
   pane.eliteBtn:SetScript("OnClick", function() S.elite = not S.elite; UI.Refresh(); pane.list:Top() end)
-  pane.info = Label(pane, "small", { 0.5, 0.46, 0.38 }); pane.info:SetPoint("TOPRIGHT", -6, -8)
+  pane.guideBtn = Button(pane, "帶人模式", 84, 22); pane.guideBtn:SetPoint("TOPRIGHT", -4, -3)
+  pane.guideBtn:SetScript("OnClick", function() if ns.Guide then ns.Guide.TogglePicker() end end)
+  pane.info = Label(pane, "small", { 0.5, 0.46, 0.38 }); pane.info:SetPoint("RIGHT", pane.guideBtn, "LEFT", -8, 0)
   pane.info:SetJustifyH("RIGHT")
 
   pane.listHost = CreateFrame("Frame", nil, pane)
@@ -1304,6 +1309,7 @@ local HELP = {
   "/tb export　匯出公會名單",
   "/tb recipeinfo　打開專業視窗後輸入，印出配方資料欄位（測試用）",
   "/tb questinfo　印出任務日誌讀到的資料（測試同任務用）",
+  "/tb 帶人　帶人模式（要先組隊；雙方都同意後，大哥可以看到被帶的人任務進度）",
   "/tb status　診斷",
 }
 

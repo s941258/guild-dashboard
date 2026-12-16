@@ -17,6 +17,7 @@ Orders.lua
 Recipes.lua
 Catalog.lua
 Quests.lua
+Guide.lua
 Sync.lua
 Announce.lua
 Alarm.lua

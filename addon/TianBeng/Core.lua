@@ -338,6 +338,8 @@ SlashCmdList.TIANBENG = function(msg)
   elseif msg == "scan" then
     if ns.Recipes then ns.Recipes.ScanSkills(true); ns.Recipes.Scan() end
     ns.Print("已重新讀取專業")
+  elseif msg == "guide" or msg == "帶人" then
+    if ns.Guide then ns.Guide.TogglePicker() end
   elseif msg == "questinfo" then
     if ns.Quests then ns.Quests.Diagnose() end
   elseif msg == "recipeinfo" then
