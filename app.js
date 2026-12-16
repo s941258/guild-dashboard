@@ -508,7 +508,7 @@ function itemRow(n, id, v, r){
   return `<div class="ah-r"${itemAttr(n, id)}><span class="nm"><span class="it-link${q!=null?" q"+q:""}">${esc(n)}</span><span class="sub">${v ? `最低 ${money(v[0])}・掛 ${v[2].toLocaleString()} 個${v[4]?`・商人收 ${money(v[4])}`:""}` : "拍賣場現在沒人賣"}${info?"・"+info:""}</span></span>${v?`<span class="pr">${money(v[1])}<small>市價</small></span>`:""}</div>`;
 }
 
-// ===== 拍賣場分頁：物價查詢、撿便宜 =====
+// ===== 物品查詢分頁（舊名拍賣場）：找物品、撿便宜、黑水灣套利 =====
 let ahView = "search", ahQ = "", arbDir = "to";
 const whLink = (id, name)=>`<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(id)}" data-wh-rename-link="false" target="_blank" rel="noopener">${esc(name)}</a>`;
 async function renderAh(){
