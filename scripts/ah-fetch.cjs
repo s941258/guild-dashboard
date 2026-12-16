@@ -115,6 +115,30 @@ function watchNames() {
   }
   fs.writeFileSync(namesFile, JSON.stringify(cache));
 
+  // 3b) 裝備資料（升級推薦用）：拍賣場上的非堆疊物品，記部位、需求等級、品質、類別、屬性、護甲、DPS；25 天重抓
+  const equipFile = path.join(OUT, "equip.json"), equip = readJson(equipFile, {});
+  for (const k of Object.keys(equip)) if (now - equip[k][equip[k].length - 1] > ttl) delete equip[k];
+  const STAT_ZH = { STRENGTH: "力量", AGILITY: "敏捷", STAMINA: "耐力", INTELLECT: "智力", SPIRIT: "精神", FIRE_RESISTANCE: "火焰抗性", FROST_RESISTANCE: "冰霜抗性", NATURE_RESISTANCE: "自然抗性", SHADOW_RESISTANCE: "暗影抗性", ARCANE_RESISTANCE: "秘法抗性" };
+  const eqNeed = [...stats.keys()].filter((id) => !comIds.has(id) && !equip[id]).slice(0, 1500);
+  let eqOk = 0;
+  for (let i = 0; i < eqNeed.length; i += 6) {
+    await Promise.all(eqNeed.slice(i, i + 6).map(async (id) => {
+      const r = await api(`/data/wow/item/${id}`, NS_STATIC, 3);
+      if (r.status === 404) { equip[id] = [0, now]; return; }
+      if (r.status !== 200 || !r.j) return;
+      const j = r.j, inv = j.inventory_type && j.inventory_type.type;
+      if (!inv || inv === "NON_EQUIP" || inv === "BAG" || inv === "AMMO" || inv === "QUIVER") { equip[id] = [0, now]; return; }
+      const pi = j.preview_item || {}, st = {};
+      for (const x of pi.stats || []) { const k = STAT_ZH[x.type && x.type.type] || (x.type && x.type.name); if (k && x.value) st[k] = (st[k] || 0) + (x.is_negated ? -x.value : x.value); }
+      const dps = pi.weapon && pi.weapon.dps && pi.weapon.dps.value;
+      equip[id] = [inv, j.required_level || 0, { POOR: 0, COMMON: 1, UNCOMMON: 2, RARE: 3, EPIC: 4, LEGENDARY: 5 }[j.quality && j.quality.type] ?? 1,
+        j.item_class && j.item_class.id, j.item_subclass && j.item_subclass.id, st, (pi.armor && pi.armor.value) || 0, dps ? Math.round(dps * 10) / 10 : 0, now];
+      eqOk++;
+    }));
+    await sleep(100);
+  }
+  fs.writeFileSync(equipFile, JSON.stringify(equip));
+
   // 4) 依名稱輸出（同名多個 id 時取數量多的那個）
   const p = {};
   for (const [id, s] of stats) {
@@ -272,7 +296,17 @@ function watchNames() {
   for (const k of Object.keys(rec)) if (now - rec[k][4] > ttl) delete rec[k];
   const slugs = readJson("members.json", []).map((m) => { try { return decodeURIComponent(new URL(m.url).pathname).split("/").filter(Boolean).pop().toLowerCase(); } catch { return ""; } }).filter(Boolean);
   const recIds = new Set();
+  const funFile = path.join(OUT, "funhist.json"), funHist = readJson(funFile, {}), funDay = {};
   for (const sl of slugs) {
+    try {   // 趣味排行用：每天記一筆（榮譽擊殺、被敵對陣營殺死、殺怪、進地城、首領擊殺），保留 30 天
+      const [pv, as] = await Promise.all([api(`/profile/wow/character/${encodeURIComponent(sl)}/pvp-summary`, "profile-forever-tw", 2), api(`/profile/wow/character/${encodeURIComponent(sl)}/achievements/statistics`, "profile-forever-tw", 2)]);
+      if (pv.status === 200 && as.status === 200 && pv.j && as.j) {
+        const flat = {}; const walk = (cats) => { for (const c of cats || []) { for (const x of c.statistics || []) flat[x.id] = [x.name, x.quantity]; walk(c.sub_categories); } }; walk(as.j.categories);
+        const q = (id) => (flat[id] ? flat[id][1] : 0);
+        const boss = Object.values(flat).filter((v) => /擊殺數（/.test(v[0])).reduce((a, v) => a + v[1], 0);
+        funDay[sl] = [pv.j.honorable_kills || 0, q(318) || q(1501), q(107), q(932), boss];
+      }
+    } catch {}
     const r = await api(`/profile/wow/character/${encodeURIComponent(sl)}/professions`, "profile-forever-tw", 2);
     if (r.status !== 200 || !r.j) continue;
     for (const x of [...(r.j.primaries || []), ...(r.j.secondaries || [])]) for (const t of x.tiers || []) for (const k of t.known_recipes || []) if (k.id) recIds.add(k.id);
@@ -280,6 +314,9 @@ function watchNames() {
   }
   const reag = (j) => (j.reagents || []).map((x) => [x.reagent && x.reagent.id, x.quantity || 1]).filter((x) => x[0]);
   const cqty = (j) => { const c = j.crafted_quantity || {}; return c.value || (c.minimum && c.maximum ? (c.minimum + c.maximum) / 2 : c.minimum) || 1; };
+  if (Object.keys(funDay).length) { funHist[today()] = Object.assign(funHist[today()] || {}, funDay);
+    const cut = new Date(Date.now() - (KEEP_DAYS - 1) * 864e5).toISOString().slice(0, 10); for (const k of Object.keys(funHist)) if (k < cut) delete funHist[k];
+    fs.writeFileSync(funFile, JSON.stringify(funHist)); }
   const recNeed = [...recIds].filter((id) => !rec[id] || (rec[id][1] && rec[id].length < 6)).slice(0, 2500);
   let recOk = 0;
   for (let i = 0; i < recNeed.length; i += 6) {
@@ -328,5 +365,5 @@ function watchNames() {
     }
   } catch (e) { console.log("公會名單略過：" + (e.message || e)); }
 
-  console.log(`熱銷 ${salesNote}・榜 ${hot.length}・做了賣 ${craft.length}・套利 ${arbToBW.length}+${arbFromBW.length}・撿便宜 ${flip.length} 樣・掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
+  console.log(`裝備資料 +${eqOk}・熱銷 ${salesNote}・榜 ${hot.length}・做了賣 ${craft.length}・套利 ${arbToBW.length}+${arbFromBW.length}・撿便宜 ${flip.length} 樣・掛單 ${listings.length}・物品 ${stats.size}・有名稱 ${Object.keys(p).length}・新抓名稱 ${nameOk}（查無 ${nameMiss}、暫時失敗 ${nameErr}）・走勢 ${Object.keys(day).length}/${watch.size} 樣`);
 })().catch((e) => { console.error(String(e.message || e)); process.exit(1); });

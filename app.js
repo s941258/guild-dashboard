@@ -129,7 +129,7 @@ function render(){
   $("#cards").innerHTML = list.length ? list.map((m)=>{
     const [cn,color]=cls(m), online = m.lastLogin && now-m.lastLogin<86400e3;
     return `<div class="card${m._isMain?"":" is-alt"}${cardGlow(m)}${m.titleStyle?" aura-"+esc(m.titleStyle):""}" style="--cc:${color}" data-key="${esc(m.key)}">${(awards[m.key]||[]).some((a)=>a.title==="升級王")?`<div class="ribbon">MVP</div>`:""}
-      <div class="avatar" style="background:${color}22;border-color:${color};color:${color}">${esc(cn.slice(0,1))}</div>
+      ${avatarHtml(m, cn, color)}
       <div><div class="name" style="color:${color}">${esc(m.name)}${m.title?` <span class="ctitle t-${esc(m.titleStyle||"gold")}" title="公會會長">${m.titleStyle==="thunder"?"⚡":"★"} ${esc(m.title)}</span>`:""}${awardBadges(m)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${m._stale?` <span class="tag alt" title="MetaForge 暫時沒回應">上次資料</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
       <div class="meta">${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")}</div>
       <div class="meta"><span class="dot" style="background:${online?"var(--green)":"#555"}"></span>${ago(m.lastLogin)} · 裝等 ${m.itemLevel ?? "—"}</div></div>
@@ -197,6 +197,26 @@ function loadWowheadTooltips(){
   document.head.appendChild(sc);
 }
 
+// 角色大頭照（暴雪官方渲染圖）；讀不到就顯示職業字
+function avatarHtml(m, cn, color, big){
+  const src = m.media && m.media.avatar;
+  return `<div class="avatar${src?" has-img":""}${big?" big":""}" style="background:${color}22;border-color:${color};color:${color}">${src?`<img src="${esc(src)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.remove('has-img');this.remove()">`:""}<b>${esc(cn.slice(0,1))}</b></div>`;
+}
+const PVP_RANK = ["","斥候","步兵","中士","高階中士","一等軍士長","石衛士","血衛士","軍團士兵","百夫長","勇士","中校","將軍","督軍","高階督軍"];
+const num = (v)=> v==null ? "—" : Number(v).toLocaleString();
+function funHtml(m){
+  const f = m.fun, p = m.bpvp; if (!f && !p) return "";
+  const kv = [["榮譽擊殺", p&&num(p.hk)], ["PvP 軍階", p ? (p.rank ? (PVP_RANK[p.rank]||p.rank+" 階") : "還沒有") : null], ["被敵對陣營殺死", f&&num(f.pvpDeaths)], ["擊殺生物", f&&num(f.kills)],
+    ["進入 5 人地城", f&&(num(f.dungeons)+" 次")], ["首領擊殺", f&&num(f.bossKills)], ["喝過的藥水", f&&num(f.potions)], ["吃過的食物", f&&num(f.food)]].filter((x)=>x[1]!=null);
+  const boss = f && f.bosses && f.bosses.length ? `<details class="rec"><summary>打過的首領（${f.bosses.length}）</summary><div class="who-c">${f.bosses.map(([n,q])=>`<span>${esc(n)}<small>×${q}</small></span>`).join("")}</div></details>` : "";
+  return `<h3>戰績 <span class="meta">暴雪官方統計</span></h3><div class="grid2">${kv.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join("")}</div>${boss}`;
+}
+function extrasHtml(m){
+  let h = "";
+  if (m.mounts) h += `<h3>坐騎</h3>${m.mounts.length ? `<div class="who-c">${m.mounts.map((x)=>`<span>🐎 ${esc(x)}</span>`).join("")}</div>` : `<p class="help">還沒有坐騎${(m.level||0)>=40?"（已經 40 級，可以去學騎術了）":`（40 級可以學騎術，還差 ${40-(m.level||0)} 級）`}</p>`}`;
+  if (m.pets && m.pets.length) h += `<h3>獵人寵物</h3><div class="who-c">${m.pets.map((x)=>`<span>${x.active?"⭐ ":""}${esc(x.name)}<small>（${x.level} 級 ${esc(x.creature||"")}）</small></span>`).join("")}</div>`;
+  return h;
+}
 function showDetail(k){
   const m = members.find((x)=>x.key===k); if(!m) return;
   const [cn,color]=cls(m), st=m.stats||{}, t=m.totals||{};
@@ -217,7 +237,7 @@ function showDetail(k){
   const pvp = m.pvp ? kv([["榮譽擊殺",m.pvp.honorableKills],["軍階",m.pvp.rank]]) + (m.pvp.maps||[]).map((x)=>`<div class="meta">${esc(x.name)}：${x.played} 場，勝 ${x.won}、敗 ${x.lost}</div>`).join("") : "";
   const ach = m.achievements ? (m.achievements.recent||[]).map((a)=>`<tr><td>${esc(a.name)}</td><td class="n">${a.at?new Date(a.at).toLocaleDateString("zh-TW"):""}</td></tr>`).join("") : "";
   $("#detail").innerHTML = `
-  <div class="dlg-head"><div class="avatar" style="background:${color}22;border-color:${color};color:${color}">${esc(cn.slice(0,1))}</div>
+  <div class="dlg-head">${avatarHtml(m, cn, color, true)}
     <div><div class="name" style="color:${color};font-size:18px">${esc(m.name)}</div>
     <div class="meta">${m.level} 級 ${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")} · ${m.faction==="horde"?"部落":m.faction==="alliance"?"聯盟":esc(m.faction||"")} · ${esc(m.ruleset||"")}</div></div>
     <button class="x" data-close>✕</button></div>
@@ -227,11 +247,14 @@ function showDetail(k){
     <h3>天賦 ${trees?`<span class="meta">（${trees}）</span>`:""}</h3><div>${tal||'<span class="help">無資料</span>'}</div>
     <h3>和熱門配點比較</h3><div id="talentCmp">${talentCompare(m) || '<span class="help">無資料</span>'}</div>
     <h3>成長曲線</h3><div id="growth"></div>
-    <h3>屬性</h3>${kv([["生命",st.health],[m.powerType==="Mana"?"法力":"能量",st.power],["力量",st.strength],["敏捷",st.agility],["耐力",st.stamina],["智力",st.intellect],["精神",st.spirit],["護甲",st.armor],["法術能量",st.spellPower],["法術爆擊 %",st.spellCrit],["近戰爆擊 %",st.meleeCrit],["攻擊強度",st.attackPower]])}
+    ${m.panel ? (()=>{ const P = m.panel, pc = (v)=>v==null?null:(Math.round(v*100)/100)+"%"; const res = Object.entries(P.res||{}).filter(([,v])=>v).map(([k,v])=>`${k} ${v}`).join("、");
+      return `<h3>屬性 <span class="meta">暴雪官方</span></h3>${kv([["生命",P.health],[P.powerType||"能量",P.power],["力量",P.str],["敏捷",P.agi],["耐力",P.sta],["智力",P.int],["精神",P.spi],["護甲",P.armor],["攻擊強度",P.ap||null],["遠程攻擊強度",P.rap||null],["法術能量",P.sp||null],["治療加成",P.heal||null],["近戰爆擊",pc(P.crit)],["遠程爆擊",[3].includes(m.classId)?pc(P.rcrit):null],["法術爆擊",[2,5,7,8,9,11].includes(m.classId)?pc(P.scrit):null],["閃躲",pc(P.dodge)],["招架",P.parry?pc(P.parry):null],["格擋",P.block?pc(P.block):null]])}${res?`<p class="meta" style="margin:4px 0 0">抗性：${esc(res)}</p>`:""}`; })() :
+    `<h3>屬性</h3>${kv([["生命",st.health],[m.powerType==="Mana"?"法力":"能量",st.power],["力量",st.strength],["敏捷",st.agility],["耐力",st.stamina],["智力",st.intellect],["精神",st.spirit],["護甲",st.armor],["法術能量",st.spellPower],["法術爆擊 %",st.spellCrit],["近戰爆擊 %",st.meleeCrit],["攻擊強度",st.attackPower]])}`}
+    ${funHtml(m)}${extrasHtml(m)}
     <h3>專業技能</h3><table>${prof||'<tr><td class="help">無資料</td></tr>'}</table>
     <div id="recBox">${recipesHtml(m)}</div>
     ${m.reps && m.reps.length ? repsDetailHtml(m) : `<h3>聲望</h3><table>${rep||'<tr><td class="help">無資料</td></tr>'}</table>`}
-    <h3>PvP</h3>${pvp||'<span class="help">無資料</span>'}
+    ${m.bpvp ? "" : `<h3>PvP</h3>${pvp||'<span class="help">無資料</span>'}`}
     <h3>近期成就</h3><table>${ach||'<tr><td class="help">無資料</td></tr>'}</table>${m._alts?'<p class="help" style="margin:4px 0 0">成就是帳號共用的，這裡可能包含同帳號其他角色拿到的成就。</p>':""}
     <div class="row" style="margin-top:18px"><a class="btn" href="${esc(m.pageUrl||"")}" target="_blank" rel="noopener">在 MetaForge 開啟</a></div>
   </div>`;
@@ -509,6 +532,7 @@ function itemRow(n, id, v, r){
 }
 
 // ===== 物品查詢分頁（舊名拍賣場）：找物品、撿便宜、黑水灣套利 =====
+let upBudget = 0;
 let ahView = "search", ahQ = "", arbDir = "to", hotWin = "24", hotSort = "q", craftOnlySold = false;
 const whLink = (id, name)=>`<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(id)}" data-wh-rename-link="false" target="_blank" rel="noopener">${esc(name)}</a>`;
 async function renderAh(){
@@ -543,6 +567,10 @@ async function renderAh(){
       <p class="help" style="margin:0 0 8px">公會成員<b>已經會的配方</b>裡，「成品市價扣掉 5% 手續費，再減材料成本」最划算的排前面。材料用拍賣場市價計算；標 🏪 的是拍賣場沒人賣、用商人價估的材料（多半是線、瓶子）。<br>利潤高但「最近賣出 0」的，可能有行無市，做之前先看熱銷榜。</p>
       <div class="fv-box">${list.map(([rid,n,iid,q,cost,mkt,cq,profit,uv,listed,s24,s7,mats])=>{ const ws = who.get(rid) || [];
         return `<div class="ah-r"><span class="nm"><span class="it-link q${q}"${itemAttr(n, iid)}>${esc(n)}${cq>1?` ×${cq}`:""}</span><span class="sub">材料 ${money(cost)}（${mats.map(([mn,mid,mq,,v])=>`${esc(mn)}${v?"🏪":""}×${mq}`).join("、")}）・成品市價 ${money(mkt)}・掛 ${listed.toLocaleString()} 個${listed<=2?"（⚠️ 只有一兩個在賣，市價可能是亂開的）":""}・最近 24 小時賣出約 ${s24}、7 天約 ${s7}</span>${ws.length?`<span class="sub">會做：${ws.slice(0,6).map((m)=>`<span data-open="${esc(m.key)}" style="cursor:pointer;text-decoration:underline">${esc(m.name)}</span>`).join("、")}${ws.length>6?" 等":""}</span>`:""}</span><span class="pr up">+${money(profit)}<small>每次</small></span></div>`; }).join("") || '<div class="empty">還沒有資料：配方材料表正在建立，下次整點更新後再來看</div>'}</div>`;
+  } else if (ahView === "up") {
+    html = `<p class="help" style="margin:0 0 8px">選一個角色，從拍賣場找出<b>他能穿、比身上那件好、在預算內</b>的裝備，每個部位列最划算的 3 件。<br>好壞用職業常用的屬性加權估算（例如盜賊看敏捷、法師看智力），只是參考；點物品名稱可以看完整比較。</p>
+      ${cmpSelectHtml()} <label class="cmp-sel">💰 預算 <select id="upBudget">${[[0,"不限"],[1e4,"1 金以內"],[5e4,"5 金以內"],[20e4,"20 金以內"],[50e4,"50 金以內"],[100e4,"100 金以內"]].map(([v,l])=>`<option value="${v}"${v===upBudget?" selected":""}>${l}</option>`).join("")}</select></label>
+      <div id="upBody"><div class="empty">${cmpMember()?"計算中…":"先選一個角色"}</div></div>`;
   } else if (ahView === "arb") {
     const list = (arbDir === "to" ? ah.arbToBW : ah.arbFromBW) || [];
     const fee = ah.arbFee || { faction: 0.05, blackwater: 0.15 };
@@ -563,6 +591,67 @@ async function renderAh(){
   loadWowheadTooltips(); try { if (window.$WowheadPower) window.$WowheadPower.refreshLinks(); } catch(_) {}
   bindSearch("#ahQ", (v)=>{ ahQ = v; }, ()=>{ const r = $("#ahResults"); if (r) r.innerHTML = ahResultsHtml(); searchItems(ahQ.trim()); });
   if (ahView === "search" && ahQ.trim()) searchItems(ahQ.trim());
+  if (ahView === "up" && cmpMember()) upgradeRender();
+}
+
+// ===== 裝備升級推薦：ah-data/equip.json（拍賣場上裝備的部位、需求等級、屬性）＋角色目前裝備 =====
+const EQ_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/equip.json";
+let equipDb = null, equipTried = false;
+async function loadEquip(){ if (equipTried) return equipDb; equipTried = true;
+  try { const r = await fetch(EQ_URL, {cache:"no-cache"}); if (r.ok) equipDb = await r.json(); } catch(e) {} return equipDb; }
+// 各職業屬性權重（粗估，只用來排序）
+const UP_W = { 1:{力量:2,敏捷:1,耐力:0.8,dps:6,armor:0.02}, 2:{力量:1.5,智力:1,耐力:0.8,精神:0.3,dps:4,armor:0.02}, 3:{敏捷:2,智力:0.4,耐力:0.8,力量:0.2,dps:4,armor:0.01},
+  4:{敏捷:2,力量:1,耐力:0.8,dps:6,armor:0.01}, 5:{智力:1.5,精神:1.2,耐力:0.8,dps:2,armor:0.005}, 7:{智力:1.2,力量:1,敏捷:0.5,耐力:0.8,精神:0.5,dps:3,armor:0.01},
+  8:{智力:2,精神:0.6,耐力:0.8,dps:2,armor:0.005}, 9:{智力:1.5,耐力:1,精神:0.6,dps:2,armor:0.005}, 11:{智力:1,敏捷:1,力量:1,耐力:0.8,精神:0.5,dps:2,armor:0.01} };
+// 武器熟練（item_subclass）：0 單手斧 1 雙手斧 2 弓 3 槍 4 單手錘 5 雙手錘 6 長柄 7 單手劍 8 雙手劍 10 法杖 13 拳套 15 匕首 16 投擲 18 弩 19 魔杖
+const UP_WEAP = { 1:[0,1,2,3,4,5,6,7,8,10,13,15,16,18], 2:[0,1,4,5,6,7,8], 3:[0,1,2,3,6,7,8,10,13,15,18], 4:[2,3,4,7,13,15,16,18], 5:[4,10,15,19], 7:[0,1,4,5,10,13,15], 8:[7,10,15,19], 9:[7,10,15,19], 11:[4,5,10,13,15] };
+function upScore(m, st, armor, dps, slot){
+  const w = UP_W[m.classId] || {耐力:1}; let v = 0;
+  for (const [k,x] of Object.entries(st||{})) if (w[k]) v += w[k]*x;
+  let dw = w.dps||0; if (m.classId===3) dw = slot==="RANGED" ? 4 : 1; if ([5,8,9].includes(m.classId) && slot!=="RANGED") dw = 0;
+  return v + (armor||0)*(w.armor||0) + (dps||0)*dw;
+}
+const upCanUse = (m, e)=>{ const [inv, req, , ci, sc] = e;
+  if ((req||0) > (m.level||1)) return false;
+  if (ci === 4) { if (sc >= 1 && sc <= 4) return sc <= maxArmor(m); if (sc === 6) return [1,2,7].includes(m.classId); return true; }
+  if (ci === 2) return (UP_WEAP[m.classId]||[]).includes(sc);
+  return true; };
+async function upgradeRender(){
+  const m = cmpMember(), box = $("#upBody"); if (!m || !box) return;
+  await loadEquip();
+  if (!equipDb) { box.innerHTML = '<div class="empty">裝備資料下次整點更新後就會出現</div>'; return; }
+  const price = new Map(); for (const [n, v] of Object.entries(ah.p||{})) price.set(v[3], [n, v[0], v[2]]);
+  // 目前裝備的屬性（從暴雪說明框讀）
+  const gear = (m.gear||[]).filter((g)=>g.id && SLOTS[g.slot] && g.slot!=="SHIRT" && g.slot!=="TABARD");
+  const infos = await Promise.all(gear.map((g)=>fetchItemInfo(g.name, g.id)));
+  if (cmpMember() !== m || ahView !== "up") return;
+  const cur = {}; gear.forEach((g,i)=>{ const st = statsOf(infos[i]); const sv = {}; for (const k of ["力量","敏捷","耐力","智力","精神"]) if (st[k]) sv[k] = st[k];
+    cur[g.slot] = { g, st, score: upScore(m, sv, st["護甲"], st["每秒傷害"], g.slot) }; });
+  const bySlot = {};
+  let known = 0;
+  for (const [id, e] of Object.entries(equipDb)) {
+    if (!Array.isArray(e) || !e[0]) continue; known++;
+    const pr = price.get(+id); if (!pr) continue;
+    if (upBudget && pr[1] > upBudget) continue;
+    if (!upCanUse(m, e)) continue;
+    const slots = (invSlots(e[0])||[]).filter((x)=>!(x==="OFF_HAND" && e[3]===2 && ![1,3,4].includes(m.classId))); if (!slots.length) continue;
+    const sl = slots.reduce((a,b)=>((cur[b]?cur[b].score:0) < (cur[a]?cur[a].score:0) ? b : a), slots[0]);   // 戒指／飾品比較弱的那個
+    let base = cur[sl] ? cur[sl].score : 0;
+    if (String(e[0]).includes("2H") || e[0]==="TWOHWEAPON") base += cur.OFF_HAND ? cur.OFF_HAND.score : 0;
+    const sc = upScore(m, e[5], e[6], e[7], sl), gain = sc - base;
+    if (gain <= 0.5) continue;
+    const key = SLOTS[sl]; (bySlot[key] = bySlot[key] || { sl, list: [] }).list.push({ id: +id, name: pr[0], low: pr[1], qty: pr[2], e, gain, perG: gain / Math.max(pr[1], 100) * 1e4 });
+  }
+  const order = Object.values(SLOTS).filter((v,i,a)=>a.indexOf(v)===i);
+  const diff = (a, b)=>{ const ks = [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((k)=>["力量","敏捷","耐力","智力","精神","護甲","每秒傷害"].includes(k));
+    return ks.map((k)=>{ const d = Math.round(((a[k]||0)-(b[k]||0))*10)/10; return d ? `<span class="${d>0?"up":"dn"}">${k} ${d>0?"+":""}${d}</span>` : ""; }).filter(Boolean).join(" "); };
+  const html = order.filter((k)=>bySlot[k]).map((k)=>{ const { sl, list } = bySlot[k]; list.sort((a,b)=>b.gain-a.gain); const c = cur[sl];
+    return `<div class="panel" style="padding:10px 12px;margin:0 0 8px"><h3 style="margin:0 0 4px">${esc(k)} <span class="meta">目前：${c ? esc(c.g.name) : "沒穿"}</span></h3>
+      ${list.slice(0,3).map((x)=>{ const st = Object.assign({}, x.e[5]); if (x.e[6]) st["護甲"] = x.e[6]; if (x.e[7]) st["每秒傷害"] = x.e[7];
+        return `<div class="ah-r"><span class="nm"><span class="it-link q${x.e[2]}"${itemAttr(x.name, x.id)}>${esc(x.name)}</span><span class="sub">${x.e[1]?`需要 ${x.e[1]} 級・`:""}掛 ${x.qty} 個　<span class="cmp-diff" style="display:inline">${diff(st, c ? c.st : {}) || ""}</span></span></span><span class="pr up">${money(x.low)}<small>最低價</small></span></div>`; }).join("")}</div>`; }).join("");
+  box.innerHTML = (html || `<div class="empty">${upBudget?"這個預算內":"拍賣場上"}目前找不到比 ${esc(m.name)} 身上更好的裝備</div>`)
+    + `<p class="help">裝備資料庫目前有 ${known.toLocaleString()} 件拍賣場裝備（每小時補齊新上架的）。只算基本屬性、護甲和武器 DPS，「擊中時」「裝備：」這類特效沒算進去。</p>`;
+  loadWowheadTooltips();
 }
 
 // ===== 物品頁：點物品名稱，一次看拍賣場價格、走勢、公會裡誰會做、哪裡用得到 =====
@@ -654,7 +743,9 @@ document.addEventListener("change", (e)=>{
   if (e.target && e.target.id === "cmpSel") {
     cmpKey = e.target.value; try { localStorage.setItem("tb_cmp", cmpKey); } catch(_) {}
     const cur = $("#dlgItem").open && $("#itemBody").dataset.cur; if (cur) { const [n, i] = JSON.parse(cur); showItem(n, i); }
+    if (ahView === "up") renderAh();
   }
+  if (e.target && e.target.id === "upBudget") { upBudget = +e.target.value; renderAh(); }
 });
 const itemInfoCache = new Map();
 async function fetchItemInfo(name, id){
@@ -949,9 +1040,45 @@ function renderRanks(){
     return `<div class="panel"><h2>${title}</h2>${list.length ? `<table>${list.map((r,i)=>`<tr><td class="n" style="width:28px;text-align:left;color:${i<3?"var(--gold)":"var(--muted)"}">${i+1}</td><td>${nameCell(r.m)}</td><td class="n">${key==="dLv"?`${r.base.lv} → ${r.cur.lv}`:`${r.base.il} → ${r.cur.il}`}</td><td class="n" style="color:var(--green);width:64px">+${r[key]} ${unit}</td></tr>`).join("")}</table>` : '<p class="help">這段期間還沒有人有進展。</p>'}</div>`;
   };
   const nHist = Object.keys(history.chars||{}).length;
-  $("#ranksBody").innerHTML = (nHist ? "" : '<p class="help">歷史資料從第一次每日快照開始累積（每天台灣時間清晨 4 點），之後就會出現排名。</p>')
+  $("#ranksBody").innerHTML = mountHtml() + (nHist ? "" : '<p class="help">歷史資料從第一次每日快照開始累積（每天台灣時間清晨 4 點），之後就會出現排名。</p>')
     + board("升級排行","dLv","級") + board("裝等提升","dIl","")
-    + (earliest && earliest > cutoff ? `<p class="help">歷史資料最早到 ${esc(earliest)}，排名以這天為起點計算。</p>` : "");
+    + (earliest && earliest > cutoff ? `<p class="help">歷史資料最早到 ${esc(earliest)}，排名以這天為起點計算。</p>` : "")
+    + funBoardsHtml(days);
+  if (!funTried) loadFun().then(()=>{ if (document.querySelector('[data-pane="ranks"]:not([hidden])')) renderRanks(); });
+}
+
+// ===== 趣味排行（暴雪官方統計，ah-data/funhist.json 每天一筆，保留 30 天）=====
+const FUN_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/funhist.json";
+let funHist = null, funTried = false;
+async function loadFun(){ if (funTried) return funHist; funTried = true;
+  try { const r = await fetch(FUN_URL, {cache:"no-cache"}); if (r.ok) funHist = await r.json(); } catch(e) {} return funHist; }
+const slugOf = (m)=>String(m.key||"").split("/").pop().toLowerCase();
+const FUN_BOARDS = [["⚔️ 榮譽擊殺",0,"殺",(m)=>m.bpvp&&m.bpvp.hk],["💀 被聯盟殺死",1,"次",(m)=>m.fun&&m.fun.pvpDeaths],["🗡️ 殺怪數",2,"隻",(m)=>m.fun&&m.fun.kills],["🏰 進地城",3,"次",(m)=>m.fun&&m.fun.dungeons],["👑 首領擊殺",4,"隻",(m)=>m.fun&&m.fun.bossKills]];
+function funBoardsHtml(days){
+  const dates = funHist ? Object.keys(funHist).sort() : [];
+  const last = dates[dates.length-1], cut = taipeiDate(new Date(Date.now() - days*86400e3));
+  let base = null; for (const d of dates) if (d <= cut) base = d; if (!base) base = dates[0];
+  const period = last && base && last !== base;
+  const out = FUN_BOARDS.map(([title, i, unit, cum])=>{
+    let list;
+    if (period) list = members.map((m)=>{ const a = funHist[base][slugOf(m)], b = funHist[last][slugOf(m)]; return a && b ? {m, v: (b[i]||0)-(a[i]||0)} : null; }).filter((x)=>x && x.v > 0);
+    else list = members.map((m)=>({m, v: cum(m)||0})).filter((x)=>x.v > 0);
+    list.sort((a,b)=>b.v-a.v); list = list.slice(0,10);
+    return `<div class="panel"><h2>${title}${period?"":' <span class="meta">累計</span>'}</h2>${list.length ? `<table>${list.map((r,i)=>`<tr><td class="n" style="width:28px;text-align:left;color:${i<3?"var(--gold)":"var(--muted)"}">${i+1}</td><td>${nameCell(r.m)}</td><td class="n" style="color:${i===0&&title.includes("被聯盟")?"var(--red,#e66)":"var(--green)"};width:90px">${period?"+":""}${r.v.toLocaleString()} ${unit}</td></tr>`).join("")}</table>` : '<p class="help">這段期間還沒有紀錄。</p>'}</div>`;
+  }).join("");
+  return `<h2 style="margin:22px 0 6px">趣味排行 <span class="meta">暴雪官方統計</span></h2><p class="help" style="margin:0 0 10px">${period?`${esc(base)} 到 ${esc(last)} 之間的增加量（每天記一筆，最多保留 30 天）。`:"目前顯示的是<b>累計總數</b>；每日紀錄從今天開始累積，明天起就能看「這段期間」的排行。"}「被聯盟殺死」是死於敵對陣營玩家的次數。</p>` + out;
+}
+
+// ===== 買馬進度：40 級學騎術（100 金，附第一隻坐騎）=====
+function mountHtml(){
+  const list = members.filter((m)=>m.mounts).sort((a,b)=>(b.mounts.length?1:0)-(a.mounts.length?1:0) || (b.level||0)-(a.level||0));
+  if (!list.length) return "";
+  const has = list.filter((m)=>m.mounts.length), ready = list.filter((m)=>!m.mounts.length && (m.level||0)>=40), soon = list.filter((m)=>!m.mounts.length && (m.level||0)<40);
+  const chip = (m, extra)=>{ const [,color]=cls(m); return `<span data-open="${esc(m.key)}" style="cursor:pointer"><b style="color:${color};font-weight:600">${esc(m.name)}</b><small>（${m.level||"?"} 級${extra?"・"+extra:""}${!m._isMain?"・小號":""}）</small></span>`; };
+  const grp = (t, arr, f)=> arr.length ? `<div style="margin:6px 0 2px"><b>${t}</b> <span class="meta">${arr.length} 人</span></div><div class="who-c">${arr.map(f).join("")}</div>` : "";
+  return `<div class="panel"><h2>🐎 買馬進度</h2>
+    <p class="help" style="margin:0 0 4px">40 級到種族的騎術訓練師學初級騎術（100 金），會附第一隻坐騎。存錢方法看「拍賣場／物品查詢」的熱銷榜和做了賣最賺。</p>
+    ${grp("🎉 可以學了！", ready, (m)=>chip(m))}${grp("✅ 已經有坐騎", has, (m)=>chip(m, esc(m.mounts[0])))}${grp("🏃 還沒 40 級", soon.sort((a,b)=>(b.level||0)-(a.level||0)), (m)=>chip(m, `差 ${40-(m.level||0)} 級`))}</div>`;
 }
 
 // ===== 角色詳情：天賦比較 =====
@@ -1112,3 +1239,15 @@ render();
 loadAll();
 loadRec().then(()=>{ if (recMap && currentTab === "profs") renderProfs(); });
 }
+
+// ===== 伺服器狀態燈（暴雪官方，每 5 分鐘更新）=====
+async function loadSrv(){
+  const el = document.getElementById("srv"); if (!el) return;
+  try { const r = await fetch("/api/status"); const j = await r.json(); const pvp = j.ok && (j.rulesets||[]).find((x)=>x.id===1);
+    if (!pvp) { el.innerHTML = ""; return; }
+    el.title = (j.rulesets||[]).map((x)=>`${x.name}：${x.status}`).join("、") + "（暴雪官方，約 2 分鐘更新）";
+    el.innerHTML = `· <i style="background:${pvp.up?"var(--green)":"#e55"}"></i>PvP 伺服器${pvp.up?"正常":esc(pvp.status||"維護中")}`;
+  } catch(e) {}
+}
+loadSrv(); setInterval(loadSrv, 300e3);
+

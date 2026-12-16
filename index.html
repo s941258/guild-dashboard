@@ -33,7 +33,7 @@ textarea{width:100%;min-height:120px;font-family:ui-monospace,monospace;font-siz
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
 .card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--cc,#888);border-radius:var(--radius);padding:12px;cursor:pointer;display:grid;grid-template-columns:48px 1fr auto;gap:10px;align-items:center}
 .card:hover{background:var(--panel2)}
-.avatar{width:48px;height:48px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;flex:none}
+.avatar{width:48px;height:48px;border-radius:8px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;flex:none}.avatar{position:relative;overflow:hidden}.avatar.has-img{background:#000!important}.avatar img{width:100%;height:100%;object-fit:cover;display:block}.avatar.has-img b{display:none}.avatar.big{width:64px;height:64px}.srv{white-space:nowrap}.srv i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;vertical-align:1px}
 .name{font-weight:700;font-size:16px}
 .meta{color:var(--muted);font-size:12px}
 .lv{font-size:22px;font-weight:700;text-align:right;color:var(--gold);font-variant-numeric:tabular-nums}
@@ -188,7 +188,7 @@ details.rec{border-top:1px solid var(--line);padding:2px 0}details.rec summary{d
 <header>
   <div>
     <h1>⚔ 天崩開局穿越整頓聯盟</h1>
-    <div class="sub">公會成員儀表板 · 魔獸世界：永恆 · 資料來源 Blizzard 官方 API、MetaForge · <span id="status">讀取中…</span></div>
+    <div class="sub">公會成員儀表板 · 魔獸世界：永恆 · 資料來源 Blizzard 官方 API、MetaForge · <span id="status">讀取中…</span> <span id="srv" class="srv"></span></div>
   </div>
   <div class="row">
     <button class="primary" id="btnRefresh">重新整理</button>
@@ -197,7 +197,7 @@ details.rec{border-top:1px solid var(--line);padding:2px 0}details.rec summary{d
 <main>
   <section class="kpis" id="kpis"></section>
   <nav class="tabs">
-    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="guides">專業攻略</button><button data-tab="favor">商人貢獻點</button><button data-tab="ah">拍賣場／物品查詢</button><button data-tab="feed">公會動態</button><button data-tab="ranks">升級排行</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
+    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="guides">專業攻略</button><button data-tab="favor">商人貢獻點</button><button data-tab="ah">拍賣場／物品查詢</button><button data-tab="feed">公會動態</button><button data-tab="ranks">排行榜</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
   </nav>
   <div data-pane="members">
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
@@ -238,7 +238,7 @@ details.rec{border-top:1px solid var(--line);padding:2px 0}details.rec summary{d
   </div>
   <div data-pane="ah" hidden>
     <div class="panel"><h2>拍賣場／物品查詢 <span class="meta">全遊戲物品・拍賣價格為台服永恆版 PvP 部落</span></h2>
-      <div class="guide-pick"><div class="gp-row"><button data-ahv="search" class="on">🔍 找物品</button><button data-ahv="hot">🔥 熱銷榜</button><button data-ahv="craft">🛠️ 做了賣最賺</button><button data-ahv="flip">🪙 撿便宜</button><button data-ahv="arb">⚖️ 黑水灣套利</button></div></div>
+      <div class="guide-pick"><div class="gp-row"><button data-ahv="search" class="on">🔍 找物品</button><button data-ahv="hot">🔥 熱銷榜</button><button data-ahv="craft">🛠️ 做了賣最賺</button><button data-ahv="up">⬆️ 裝備升級</button><button data-ahv="flip">🪙 撿便宜</button><button data-ahv="arb">⚖️ 黑水灣套利</button></div></div>
       <div id="ahBody"><div class="empty">載入中…</div></div>
     </div>
   </div>

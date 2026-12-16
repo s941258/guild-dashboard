@@ -38,7 +38,35 @@ async function fromMetaForge(page) {
 async function fromBlizzard(slug) {
   const p = await bnet(charPath(slug));
   if (!p) return null;
-  const [eq, pr, rp, ac] = await Promise.all([bnet(charPath(slug) + "/equipment").catch(() => null), bnet(charPath(slug) + "/professions").catch(() => null), bnet(charPath(slug) + "/reputations").catch(() => null), bnet(charPath(slug) + "/achievements").catch(() => null)]);
+  const sub = (x) => bnet(charPath(slug) + "/" + x).catch(() => null);
+  const [eq, pr, rp, ac, md, pv, as, cs, mo, hp] = await Promise.all(["equipment", "professions", "reputations", "achievements", "character-media", "pvp-summary", "achievements/statistics", "statistics", "collections/mounts",
+    p.character_class && p.character_class.id === 3 ? "hunter-pets" : null].map((x) => (x ? sub(x) : null)));
+  // 角色圖片
+  const asset = (k) => md && (md.assets || []).find((a) => a.key === k);
+  const media = md ? { avatar: asset("avatar") && asset("avatar").value, inset: asset("inset") && asset("inset").value, main: (asset("main-raw") || asset("main") || {}).value || null } : null;
+  // 統計：攤平成 { 統計 id: [名稱, 數量] }，只挑網站用得到的
+  const flat = {};
+  const walk = (cats) => { for (const c of cats || []) { for (const x of c.statistics || []) flat[x.id] = [x.name, x.quantity]; walk(c.sub_categories); } };
+  if (as) walk(as.categories);
+  const pick = (id) => (flat[id] ? flat[id][1] : null);
+  const bosses = Object.entries(flat).filter(([, v]) => /擊殺數（/.test(v[0])).map(([, v]) => [v[0].replace(/擊殺數/, ""), v[1]]).sort((a, b) => b[1] - a[1]);
+  const deathsAll = Object.values(flat).find((v) => /^死亡總數|^總死亡次數|死亡次數總計/.test(v[0]));
+  const fun = as ? {
+    pvpDeaths: pick(318) ?? pick(1501), kills: pick(107), dungeons: pick(932), deaths: deathsAll ? deathsAll[1] : pick(60),
+    potions: (pick(345) || 0) + (pick(922) || 0), food: pick(347), drinks: pick(346), bosses: bosses.slice(0, 30), bossKills: bosses.reduce((a, b) => a + b[1], 0),
+  } : null;
+  const pvp = pv ? { hk: pv.honorable_kills ?? 0, rank: pv.pvp_rank ?? 0 } : null;
+  // 角色面板數值
+  const ev = (x) => (x && typeof x === "object" ? (x.effective ?? x.value) : x);
+  const panel = cs ? {
+    health: cs.health, power: cs.power, powerType: cs.power_type && cs.power_type.name,
+    str: ev(cs.strength), agi: ev(cs.agility), sta: ev(cs.stamina), int: ev(cs.intellect), spi: ev(cs.spirit),
+    armor: ev(cs.armor), ap: ev(cs.attack_power), rap: ev(cs.ranged_attack_power), sp: ev(cs.spell_power), heal: ev(cs.spell_healing),
+    crit: ev(cs.melee_crit), rcrit: ev(cs.ranged_crit), scrit: ev(cs.spell_crit), dodge: ev(cs.dodge), parry: ev(cs.parry), block: ev(cs.block), def: ev(cs.defense),
+    res: { 火焰: ev(cs.fire_resistance), 冰霜: ev(cs.frost_resistance), 自然: ev(cs.nature_resistance), 暗影: ev(cs.shadow_resistance), 秘法: ev(cs.arcane_resistance) },
+  } : null;
+  const mounts = mo && Array.isArray(mo.mounts) ? mo.mounts.map((x) => x.mount && x.mount.name).filter(Boolean) : null;
+  const pets = hp && Array.isArray(hp.hunter_pets) ? hp.hunter_pets.map((x) => ({ name: x.name, level: x.level, creature: x.creature && x.creature.name, active: !!x.is_active })) : null;
   // 成就：暴雪官方的完整清單（MetaForge 只有最近幾個，總數也不準）
   let achievements = null;
   if (ac && Array.isArray(ac.achievements)) {
@@ -74,6 +102,7 @@ async function fromBlizzard(slug) {
     guild: p.guild && p.guild.name, lastLogin: p.last_login_timestamp,
     gear, itemLevel: ilv.length ? Math.round((ilv.reduce((a, g) => a + g.itemLevel, 0) / ilv.length) * 10) / 10 : undefined,
     professions: pr ? profs : null, recipes: pr ? recipes : null, reps, achievements,
+    media, fun, bpvp: pvp, panel, mounts, pets,
   };
 }
 
@@ -98,6 +127,7 @@ module.exports = async (req, res) => {
     if (off.professions) m.professions = off.professions;
     if (off.recipes) m.recipes = off.recipes;
     if (off.reps) m.reps = off.reps;
+    for (const k of ["media", "fun", "bpvp", "panel", "mounts", "pets"]) if (off[k]) m[k] = off[k];
     // 成就：暴雪 API 目前只回英文名稱、總數也跟 MetaForge 一樣少，所以只在 MetaForge 沒有資料時才用
     if (off.achievements && !m.achievements) m.achievements = off.achievements;
     // 裝備：同一件物品保留 MetaForge 的屬性說明；換了裝備就用官方的（屬性由網站另外讀取）

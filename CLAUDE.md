@@ -30,15 +30,17 @@
 - `data/materials.json`：材料哪裡拿（布料、皮革、礦石、草藥；手動整理，附來源）。
 - `members.json`：成員名單（MetaForge 角色頁網址，備註寫誰是誰的小號）。新增成員時，Louis 會貼角色網址給 Claude。
 - `api/`（Vercel 伺服器函式）
-  - `member.js`：角色資料。即時資料用暴雪官方 API，天賦、成就、每日成長紀錄用 MetaForge（保留長期曲線）。
+  - `status.js`：伺服器狀態燈（暴雪 ruleset 狀態）。
+  - `member.js`：角色資料（含大頭照、PvP、統計、角色面板、坐騎、獵人寵物）。即時資料用暴雪官方 API，天賦、成就、每日成長紀錄用 MetaForge（保留長期曲線）。
   - `bitem.js`：暴雪官方物品搜尋與說明框；`item.js`：wowf.io 物品屬性。
   - `line.js`、`orders.js`：LINE 機器人與它的委託單。
 - `lib/`：暴雪 API（`bnet.js`）、LINE 機器人 AI（`ai.js`、`forever-kb.js`、`slang.js`）、Redis（`store.js`）。
 - `scripts/` + `.github/workflows/`（GitHub Actions 自動執行）
   - `snapshot.cjs`（每天）：成員快照 → `data/history.json`、`data/roster.json`。
-  - `ah-fetch.cjs`（每小時）：部落拍賣場價格、黑水灣套利、配方中文對照、公會進出紀錄 → 存在 **`ah-data` 分支**（`ah.json`、`history.json`、`names.json`、`recipes.json`、`guildlog.json`、`sales.json`、`vendor.json`、`prev.json`），保留 30 天。熱銷榜是估計值：比對上一小時的掛單（`prev.json`，只有掛單編號／物品／數量／單價，沒有賣家），還剩很久卻消失＝賣掉；「做了賣最賺」用 `recipes.json` 裡的配方材料算成本。
+  - `ah-fetch.cjs`（每小時）：部落拍賣場價格、黑水灣套利、配方中文對照、公會進出紀錄 → 存在 **`ah-data` 分支**（`ah.json`、`history.json`、`names.json`、`recipes.json`、`guildlog.json`、`sales.json`、`vendor.json`、`prev.json`、`equip.json`（拍賣場裝備的部位與屬性，升級推薦用）、`funhist.json`（成員每日 PvP／統計，趣味排行用）），保留 30 天。GitHub 的 cron 一天只跑一兩次，所以 `ah.yml` 一次執行連抓 5 小時，結束前自己叫醒下一輪。熱銷榜是估計值：比對上一小時的掛單（`prev.json`，只有掛單編號／物品／數量／單價，沒有賣家），還剩很久卻消失＝賣掉；「做了賣最賺」用 `recipes.json` 裡的配方材料算成本。
   - `favor-enrich.cjs`、`writs-enrich.cjs`（每週）：商人貢獻點與工匠令狀資料 → `data/favor.json`、`data/writs.json`。
   - `lookup.cjs`（手動）：查任何角色。把「名字-姓氏」寫進根目錄的 `lookup.txt`（一行一個）推上去，結果存在 **`lookup` 分支**的 `lookup.json`（每次覆蓋）。
+  - `probe.cjs`（手動，`probe.yml`）：實測永恆版暴雪 API 開了哪些端點，結果存 `probe` 分支。2026/12 實測：角色圖片、天賦、統計、PvP 摘要（只有榮譽擊殺和軍階，沒有戰場勝敗）、坐騎、獵人寵物都有；伺服器列表／人口、PvP 賽季、時光代幣沒有。
   - `check.cjs`（手動）：用暴雪官方名稱校對資料，結果存 `lookup` 分支的 `check.json`。比對名稱時，`ah-data` 的 `names.json`＋`recipes.json` 當字典比 Blizzard 搜尋準。
   - `addon-favor.cjs`：把 `data/favor.json` 的木箱資料轉成插件用的 `addon/TianBeng/FavorData.lua`（見下方）。
 - 推到 `main` 後，Vercel 會自動部署，大約一分鐘生效。
