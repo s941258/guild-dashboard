@@ -238,6 +238,8 @@ local function frameBase(name, w, h)
   local bg = f:CreateTexture(nil, "BACKGROUND", nil, -8)
   bg:SetColorTexture(0.05, 0.04, 0.03, 0.96)
   bg:SetPoint("TOPLEFT", 4, -22); bg:SetPoint("BOTTOMRIGHT", -4, 4)
+  f.tbBg = bg
+  if f.SetScale then f:SetScale(ns.db and ns.db.settings.uiScale or 1) end
   f:SetMovable(true); f:EnableMouse(true); f:SetClampedToScreen(true)
   f:RegisterForDrag("LeftButton")
   f:SetScript("OnDragStart", f.StartMoving)
@@ -391,6 +393,7 @@ local function buildWindow()
     l.x, l.y = win:GetLeft(), win:GetTop()
     l.w, l.h = win:GetWidth(), win:GetHeight()
   end
+  win:SetScript("OnDragStart", function(self) if not ns.db.settings.lockGuide then self:StartMoving() end end)
   win:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); save() end)
   win.title:SetText(GOLD .. "帶人中|r")
   if win.closeBtn then
@@ -407,7 +410,7 @@ local function buildWindow()
   grip:SetSize(16, 16); grip:SetPoint("BOTTOMRIGHT", -4, 4)
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
   grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
-  grip:SetScript("OnMouseDown", function() win:StartSizing("BOTTOMRIGHT") end)
+  grip:SetScript("OnMouseDown", function() if not ns.db.settings.lockGuide then win:StartSizing("BOTTOMRIGHT") end end)
   grip:SetScript("OnMouseUp", function() win:StopMovingOrSizing(); save(); Guide.Refresh() end)
 
   -- 上方：被帶的人分頁（最多 4 個）
@@ -441,8 +444,29 @@ local function buildWindow()
   win.endBtn:SetScript("OnClick", function() if win.sel then Guide.End(win.sel, true) end end)
 end
 
+-- 外觀：小視窗大小、背景不透明度（設定 → 介面）
+function Guide.ApplyLook()
+  local s = ns.db and ns.db.settings
+  if not s then return end
+  if win then
+    if win.SetScale then win:SetScale(s.guideScale or 1) end
+    if ns.UI.SetBgAlpha then ns.UI.SetBgAlpha(win, s.guideAlpha or 0.96) end
+  end
+  for _, f in ipairs({ picker, ask }) do
+    if f and f.SetScale then f:SetScale(s.uiScale or 1) end
+  end
+end
+
+function Guide.ResetLayout()
+  local s = ns.db.settings
+  s.guideWin = nil
+  if win then
+    win:ClearAllPoints(); win:SetPoint("RIGHT", -60, 40); win:SetSize(300, 320)
+  end
+end
+
 function Guide.ShowWindow(name)
-  if not win then buildWindow() end
+  if not win then buildWindow(); Guide.ApplyLook() end
   if name then win.sel = name end
   win:Show()
   if win.Raise then win:Raise() end

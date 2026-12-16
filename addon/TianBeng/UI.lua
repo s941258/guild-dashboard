@@ -1307,6 +1307,13 @@ local SETTING_GROUPS = {
   } },
   { "介面", {
     { "minimap", "顯示小地圖按鈕" },
+    { "uiScale", "主視窗大小", kind = "step", min = 0.8, max = 1.5, step = 0.1 },
+    { "uiAlpha", "主視窗背景不透明度", kind = "step", min = 0.3, max = 1, step = 0.1 },
+    { "lockMain", "鎖定主視窗位置與大小（避免誤拖）" },
+    { "guideScale", "帶人小視窗大小", kind = "step", min = 0.7, max = 1.5, step = 0.1 },
+    { "guideAlpha", "帶人小視窗背景不透明度", kind = "step", min = 0.2, max = 1, step = 0.1 },
+    { "lockGuide", "鎖定帶人小視窗位置與大小" },
+    { "reset", "重設視窗位置", kind = "button" },
   } },
 }
 
@@ -1326,7 +1333,7 @@ local HELP = {
 }
 
 local function buildSettings(pane)
-  pane.checks = {}
+  pane.checks, pane.steps = {}, {}
   -- 勾選區可以捲動（項目多、視窗小的時候不會壓到底部按鈕）
   local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 0, 0); scroll:SetPoint("BOTTOMRIGHT", -24, 62)
@@ -1340,6 +1347,31 @@ local function buildSettings(pane)
     Divider(box, y - 15, 8, -8)
     y = y - 20
     for _, o in ipairs(g[2]) do
+      if o.kind == "step" then
+        -- 「－  100%  ＋」調整列
+        local l = Label(box); l:SetPoint("TOPLEFT", 14, y - 4); l:SetText(o[2])
+        local minus = Button(box, "－", 26, 20); minus:SetPoint("TOPLEFT", 200, y - 1)
+        local val = Label(box); val:SetPoint("LEFT", minus, "RIGHT", 4, 0); val:SetWidth(50); val:SetJustifyH("CENTER")
+        local plus = Button(box, "＋", 26, 20); plus:SetPoint("LEFT", val, "RIGHT", 4, 0)
+        local function change(d)
+          local v = (ns.db.settings[o[1]] or 1) + d * o.step
+          v = math.floor(v * 10 + 0.5) / 10
+          v = math.max(o.min, math.min(o.max, v))
+          ns.db.settings[o[1]] = v
+          val:SetText(math.floor(v * 100 + 0.5) .. "%")
+          UI.ApplyLook()
+        end
+        minus:SetScript("OnClick", function() change(-1) end)
+        plus:SetScript("OnClick", function() change(1) end)
+        pane.steps[o[1]] = val
+        y = y - 25
+      elseif o.kind == "button" then
+        local b = Button(box, o[2], 120, 22); b:SetPoint("TOPLEFT", 14, y - 1)
+        b:SetScript("OnClick", function() UI.ResetLayout() end)
+        local tip = Label(box, "small", { 0.66, 0.6, 0.49 }); tip:SetPoint("LEFT", b, "RIGHT", 8, 0)
+        tip:SetText("視窗拖到畫面外找不回來時用")
+        y = y - 28
+      else
       local c = CreateFrame("CheckButton", nil, box, "UICheckButtonTemplate")
       c:SetSize(24, 24)
       c:SetPoint("TOPLEFT", 10, y)
@@ -1355,6 +1387,7 @@ local function buildSettings(pane)
         pane.checks[o[1]] = c
       end
       y = y - 25
+      end
     end
     y = y - 8
   end
@@ -1380,6 +1413,7 @@ end
 local function refreshSettings(pane)
   for k, c in pairs(pane.checks) do c:SetChecked(ns.db.settings[k] and true or false) end
   pane.mm:SetChecked(not ns.db.settings.minimap.hide)
+  for k, v in pairs(pane.steps) do v:SetText(math.floor((ns.db.settings[k] or 1) * 100 + 0.5) .. "%") end
   local n = 0
   for _ in pairs(ns.db.recipes) do n = n + 1 end
   pane.info:SetText(("已知 %d 位成員的專業 · 幹部：公會階級第 %d 階以上"):format(n, (ns.db.settings.officerRank or 1) + 1))
@@ -1400,7 +1434,7 @@ local function build()
   main:SetFrameStrata("HIGH")
   main:SetMovable(true); main:EnableMouse(true); main:SetClampedToScreen(true)
   main:RegisterForDrag("LeftButton")
-  main:SetScript("OnDragStart", main.StartMoving)
+  main:SetScript("OnDragStart", function(self) if not ns.db.settings.lockMain then self:StartMoving() end end)
   main:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); UI.SaveLayout() end)
   main:Hide()
   tinsert(UISpecialFrames, "TianBengFrame") -- Esc 可關閉
@@ -1426,7 +1460,7 @@ local function build()
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
   grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
   grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-  grip:SetScript("OnMouseDown", function() main:StartSizing("BOTTOMRIGHT") end)
+  grip:SetScript("OnMouseDown", function() if not ns.db.settings.lockMain then main:StartSizing("BOTTOMRIGHT") end end)
   grip:SetScript("OnMouseUp", function() main:StopMovingOrSizing(); UI.SaveLayout(); UI.Refresh() end)
   local pending = false
   main:SetScript("OnSizeChanged", function()
@@ -1448,6 +1482,7 @@ local function build()
   end
   Divider(main, -55, 12, -12)
   UI.LoadLayout()
+  UI.ApplyLook()
   main:SetScript("OnShow", function() ns.RequestRoster(); UI.Refresh() end)
 end
 
@@ -1457,6 +1492,35 @@ function UI.SaveLayout()
   local point, _, rel, x, y = main:GetPoint(1)
   ns.db.settings.win = { w = math.floor(main:GetWidth() + 0.5), h = math.floor(main:GetHeight() + 0.5),
     point = point, rel = rel, x = x, y = y }
+end
+
+-- 外觀：大小（整個視窗等比例縮放）、背景不透明度
+local function texOf(t) return type(t) == "table" and t.SetAlpha and t or nil end
+function UI.SetBgAlpha(f, a)
+  if not f then return end
+  local list = { f.Bg, f.tbBg, type(f.Inset) == "table" and f.Inset.Bg or false }
+  for i = 1, 3 do
+    local t = texOf(list[i])
+    if t then t:SetAlpha(a) end
+  end
+end
+function UI.ApplyLook()
+  if not ns.db then return end
+  local s = ns.db.settings
+  if main then
+    if main.SetScale then main:SetScale(s.uiScale or 1) end
+    UI.SetBgAlpha(main, s.uiAlpha or 1)
+  end
+  if ns.Guide and ns.Guide.ApplyLook then ns.Guide.ApplyLook() end
+end
+function UI.ResetLayout()
+  ns.db.settings.win = nil
+  if main then
+    main:ClearAllPoints(); main:SetPoint("CENTER"); main:SetSize(680, 500)
+  end
+  if ns.Guide and ns.Guide.ResetLayout then ns.Guide.ResetLayout() end
+  ns.Print("視窗位置已重設到畫面中間。")
+  UI.Refresh()
 end
 
 function UI.LoadLayout()
