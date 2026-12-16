@@ -80,7 +80,8 @@
 
 ### 測試版（還沒發布）
 
-- 新功能先給 Louis 測試，確認 OK 才發布。測試版**不推 `main`**，放在測試分支（例如 `guide-test`）。
+- 新功能先給 Louis 測試，確認 OK 才發布。測試版的**程式碼不推 `main`**，放在測試分支（例如 `guide-test`）。
+- 想讓成員試用時，把測試版 zip 放在 `downloads/test/`，並在 `downloads/version.json` 加上 `test`（`version`、`file`、`notes`）。一鍵安裝程式會讓成員選正式版或測試版，選測試版會先顯示警語、要輸入 Y 才裝。網站頁面不放測試版連結。
 - 測試版也要有版本號：正式版號後面加 `.test` 和序號，例如 `0.2.4.test1`、`0.2.4.test2`（`Core.lua` 的 `ns.VERSION` 和兩個 `.toc` 一起改），zip 也用這個名字。發布時再換成正式版號。
 - 插件之間比對版本只用前面的數字（`ns.BASE_VERSION`），所以測試版不會讓用正式版的成員跳出「有新版」提示。
 
@@ -90,7 +91,7 @@
 2. `addon/README.md` 補上版本紀錄。
 3. 打包：`rm -f downloads/TianBeng-*.zip && (cd addon && zip -qr ../downloads/TianBeng-X.Y.Z.zip TianBeng)`
 4. `index.html` 裡的下載連結和「TianBeng · X.Y.Z · 由 liuvr 製作」一起改。
-   同時改 `downloads/version.json`（`version`、`file`），一鍵安裝程式靠它找最新版。
+   同時改 `downloads/version.json`（`version`、`file`），一鍵安裝程式靠它找最新版；測試版已經併進正式版的話，刪掉 `test` 欄位和 `downloads/test/` 裡的舊檔。
 5. 推到 `main`，再把 zip 傳給 Louis 測試。插件卡片目前標示「測試中」。
 
 ### 更新木箱資料

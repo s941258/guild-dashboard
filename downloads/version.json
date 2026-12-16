@@ -1,4 +1,9 @@
 {
   "version": "0.2.4",
-  "file": "TianBeng-0.2.4.zip"
+  "file": "TianBeng-0.2.4.zip",
+  "test": {
+    "version": "0.2.4test3",
+    "file": "test/TianBeng-0.2.4test3.zip",
+    "notes": "帶人模式（組隊後大哥可以看被帶的人任務進度）；修正視窗透明、篩選列文字重疊、方框字"
+  }
 }
