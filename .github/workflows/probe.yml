@@ -1,6 +1,10 @@
 name: 實測暴雪 API
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      script:
+        description: 要跑的腳本
+        default: probe.cjs
 permissions:
   contents: write
 jobs:
@@ -14,7 +18,7 @@ jobs:
         env:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
-        run: node scripts/probe.cjs
+        run: node scripts/${{ inputs.script || 'probe.cjs' }}
       - name: 存到 probe 分支（每次覆蓋）
         run: |
           cd pb && git init -q -b probe
