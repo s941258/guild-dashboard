@@ -129,5 +129,14 @@
       "className": "法師"
     },
     "player": "紫璃玫瑰"
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/Rng-Mage",
+    "note": "",
+    "fallback": {
+      "level": 34,
+      "classId": 8,
+      "className": "法師"
+    }
   }
 ]
