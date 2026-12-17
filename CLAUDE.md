@@ -39,6 +39,7 @@
 - `scripts/` + `.github/workflows/`（GitHub Actions 自動執行）
   - `snapshot.cjs`（每天）：成員快照 → `data/history.json`、`data/roster.json`。
   - `ah-fetch.cjs`（每小時）：部落拍賣場價格、黑水灣套利、配方中文對照、公會進出紀錄 → 存在 **`ah-data` 分支**（`ah.json`、`history.json`、`names.json`、`recipes.json`、`guildlog.json`、`sales.json`、`vendor.json`、`prev.json`、`equip.json`（拍賣場裝備的部位與屬性，升級推薦用）、`funhist.json`（成員每日 PvP／統計，趣味排行用）），保留 30 天。GitHub 的 cron 一天只跑一兩次，所以 `ah.yml` 一次執行連抓 5 小時，結束前自己叫醒下一輪。熱銷榜是估計值：比對上一小時的掛單（`prev.json`，只有掛單編號／物品／數量／單價，沒有賣家），還剩很久卻消失＝賣掉；「做了賣最賺」用 `recipes.json` 裡的配方材料算成本。
+  - `data/camping.json`：營地藍圖（營火、三階營地物品、藍圖掉落），顯示在「永恆新系統」分頁（原「商人貢獻點」）。
   - `favor-enrich.cjs`、`writs-enrich.cjs`（每週）：商人貢獻點與工匠令狀資料 → `data/favor.json`、`data/writs.json`。
   - `lookup.cjs`（手動）：查任何角色。把「名字-姓氏」寫進根目錄的 `lookup.txt`（一行一個）推上去，結果存在 **`lookup` 分支**的 `lookup.json`（每次覆蓋）。
   - `probe.cjs`（手動，`probe.yml`）：實測永恆版暴雪 API 開了哪些端點，結果存 `probe` 分支。2026/12 實測：角色圖片、天賦、統計、PvP 摘要（只有榮譽擊殺和軍階，沒有戰場勝敗）、坐騎、獵人寵物都有；伺服器列表／人口、PvP 賽季、時光代幣沒有。

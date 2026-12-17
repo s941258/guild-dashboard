@@ -197,7 +197,7 @@ details.rec{border-top:1px solid var(--line);padding:2px 0}details.rec summary{d
 <main>
   <section class="kpis" id="kpis"></section>
   <nav class="tabs">
-    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="guides">專業攻略</button><button data-tab="favor">商人貢獻點</button><button data-tab="ah">拍賣場／物品查詢</button><button data-tab="feed">公會動態</button><button data-tab="ranks">排行榜</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
+    <button data-tab="members" class="on">成員</button><button data-tab="profs">專業名冊</button><button data-tab="guides">專業攻略</button><button data-tab="favor">永恆新系統</button><button data-tab="ah">拍賣場／物品查詢</button><button data-tab="feed">公會動態</button><button data-tab="ranks">排行榜</button><button data-tab="orders">委託單</button><button data-tab="addons">推薦插件</button>
   </nav>
   <div data-pane="members">
   <section style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">
@@ -231,8 +231,9 @@ details.rec{border-top:1px solid var(--line);padding:2px 0}details.rec summary{d
     </div>
   </div>
   <div data-pane="favor" hidden>
-    <div class="panel"><h2>商人貢獻點 <span class="meta">遭攔截的木箱・配方</span></h2>
-      <div class="guide-pick"><div class="gp-row" id="favorPick"><button data-fv="crates" class="on">📦 木箱</button><button data-fv="turnin">🤝 交件與聲望</button><button data-fv="recipes">📜 配方</button><button data-fv="writs">📋 工匠令狀</button></div></div>
+    <div class="panel"><h2>永恆新系統 <span class="meta">永恆版新增的玩法</span></h2>
+      <div class="guide-pick" id="favorPick"><div class="gp-row"><span class="gp-label">貢獻點</span><button data-fv="crates" class="on">📦 木箱</button><button data-fv="turnin">🤝 交件與聲望</button><button data-fv="recipes">📜 配方</button><button data-fv="writs">📋 工匠令狀</button></div>
+        <div class="gp-row"><span class="gp-label">露營</span><button data-fv="camp">⛺ 營地藍圖</button></div></div>
       <div id="favorBody"><div class="empty">載入中…</div></div>
     </div>
   </div>

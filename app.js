@@ -406,7 +406,7 @@ function matsPageHtml(){
       <div class="sk"><span class="it-link"${itemAttr(it.name)}>${esc(it.name)}</span></div>
       <div class="rc">${esc(it.levels)}${pr!=null?`<span class="mat-p">≈ ${money(pr)}／個</span>`:""}</div>
       <div class="mt">📍 ${esc(it.where)}</div></div>`; }).join("")}</section>`).join("")
-    + `<p class="help" style="margin-top:10px">資料來源：${materials.sources.map((x)=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join("・")}${ah?"・"+esc(ahNote()):""}</p>`;
+    + `<p class="help" style="margin-top:10px">資料來源：${materials.sources.map((x)=>x.url?`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`:esc(x.name)).join("・")}${ah?"・"+esc(ahNote()):""}</p>`;
 }
 
 // ===== 專業攻略（資料：data/guides.json）=====
@@ -535,6 +535,28 @@ function repsDetailHtml(m){
 // ===== 商人貢獻點（資料：data/favor.json）=====
 let favor = null, favorView = "crates", favorQ = "", favorProf = "附魔", favorRep = "全部";
 let writs = null, writProf = "全部", writRep = 0, writSort = "prof";
+// ===== 營地藍圖（data/camping.json）＋公會誰會做（暴雪已學配方）=====
+let camping = null;
+function campWho(){
+  const who = new Map();
+  for (const m of members) for (const list of Object.values(m.recipes||{})) for (const k of list) { const r = recInfo(k); if (!r.zh) continue;
+    const key = r.zh.replace(/組$/, ""); if (!who.has(key)) who.set(key, []); if (!who.get(key).includes(m)) who.get(key).push(m); }
+  return who;
+}
+function campHtml(){
+  const c = camping; if (!c) return '<div class="empty">營地資料讀取中…</div>';
+  const who = campWho();
+  const whoH = (name)=>{ const ws = who.get(name) || []; return ws.length ? `<span class="sub">🙋 會做：${ws.slice(0,6).map((m)=>`<span data-open="${esc(m.key)}" style="cursor:pointer;text-decoration:underline">${esc(m.name)}</span>`).join("、")}${ws.length>6?" 等":""}</span>` : ""; };
+  const price = (n)=>{ const p = ahPrice(n); return p!=null ? `<span class="pr">${money(p)}</span>` : `<span class="pr"><small>沒人在賣</small></span>`; };
+  const sec = (title, sub, rows)=>`<div class="fv-cat">${title} <span class="meta">${sub}</span></div><div class="fv-box">${rows}</div>`;
+  return `<p class="help" style="margin:0 0 10px">${esc(c.intro)}</p>`
+    + sec("🔥 營火", "烹飪", c.fires.map((x)=>`<div class="ah-r"><span class="nm"><b>${esc(x.name)}</b><span class="sub">${esc(x.need)}・${esc(x.fx)}</span><span class="sub">📍 ${esc(x.src)}</span>${whoH(x.name)}</span>${x.bp?`<span${itemAttr(x.bp)} class="it-link" style="text-align:right">${price(x.bp)}<small style="display:block">藍圖</small></span>`:""}</div>`).join(""))
+    + sec("第 1 階", "專業 20 點・訓練師學；成品拍賣場也買得到", c.t1.map(([p,n,fx])=>`<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(n)}>${esc(n)}</span> <span class="meta">${esc(p)}</span><span class="sub">${esc(fx)}</span>${whoH(n)}</span>${ahPrice(n)!=null?`<span class="pr">${money(ahPrice(n))}<small>成品</small></span>`:""}</div>`).join(""))
+    + [["第 2 階藍圖","專業 140 點",c.t2],["第 3 階藍圖","專業 300 點",c.t3]].map(([t,sub,rows])=>sec(t, sub, rows.map(([p,n,src,fx])=>{ const bp = "藍圖：" + n;
+        return `<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(bp)}>${esc(n)}</span> <span class="meta">${esc(p)}</span><span class="sub">${esc(fx)}</span><span class="sub">📍 ${esc(src)}</span>${whoH(n)}</span><span${itemAttr(bp)} class="it-link" style="text-align:right">${price(bp)}<small style="display:block">藍圖</small></span></div>`; }).join(""))).join("")
+    + `<p class="help" style="margin-top:10px">${c.notes.map(esc).join("<br>")}<br>「會做」來自暴雪的已學配方（成員頁有資料的才算）。</p>`
+    + `<p class="help">資料來源：${c.sources.map((x)=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join("・")}${ah?"・"+esc(ahNote()):""}</p>`;
+}
 async function renderFavor(){
   if (!favor) {
     try { favor = await fetch("data/favor.json", {cache:"no-cache"}).then((r)=>r.json()); }
@@ -555,6 +577,10 @@ async function renderFavor(){
     }
     if (!n) html += '<div class="empty">沒有木箱收這個材料</div>';
     html += `<p class="help" style="margin-top:10px">每個木箱只要從清單裡選<b>一組</b>裝滿就好。標好類型的木箱可以在拍賣場買，挑最便宜的裝。${ah?"<br>💰 是現在拍賣場最便宜的裝法。":""}</p>${ah?`<p class="help">${esc(ahNote())}</p>`:""}`;
+  } else if (favorView === "camp") {
+    if (!camping) { try { camping = await fetch("data/camping.json", {cache:"no-cache"}).then((r)=>r.json()); } catch(e) {} }
+    if (!recTried) loadRec().then(()=>{ if (currentTab === "favor" && favorView === "camp") renderFavor(); });
+    html = campHtml();
   } else if (favorView === "turnin") {
     const kv = (rows)=>rows.map(([k,v])=>`<div class="fv-kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
     html = favorRepRankHtml() + `<div class="fv-box"><h4>📍 交件地點</h4><div class="fv-loc"><b style="color:#e0584f">部落</b>${esc(f.turnin.horde)}</div><div class="fv-loc"><b style="color:#5b9bff">聯盟</b>${esc(f.turnin.alliance)}</div></div>
