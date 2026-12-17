@@ -315,6 +315,17 @@ function watchNames() {
   const cutoff = new Date(Date.now() - (KEEP_DAYS - 1) * 864e5).toISOString().slice(0, 10);
   for (const k of Object.keys(hist)) if (k < cutoff) delete hist[k];
   fs.writeFileSync(histFile, JSON.stringify(hist));
+  // 6b) 全部物品的每日走勢（市價＋掛單數，用物品 ID）：{ dates:[...], m:{id:[...]}, q:{id:[...]} }，最多 30 天
+  const haFile = path.join(OUT, "histall.json");
+  const ha = readJson(haFile, { dates: [], m: {}, q: {} });
+  if (ha.dates[ha.dates.length - 1] !== d) { ha.dates.push(d); for (const k of Object.keys(ha.m)) ha.m[k].push(null); for (const k of Object.keys(ha.q)) ha.q[k].push(null); }
+  const L = ha.dates.length;
+  for (const [, v] of Object.entries(p)) { const id = v[3]; if (!id) continue;
+    if (!ha.m[id]) { ha.m[id] = new Array(L).fill(null); ha.q[id] = new Array(L).fill(null); }
+    ha.m[id][L - 1] = v[1]; ha.q[id][L - 1] = v[2]; }
+  while (ha.dates.length && ha.dates[0] < cutoff) { ha.dates.shift(); for (const k of Object.keys(ha.m)) { ha.m[k].shift(); ha.q[k].shift(); } }
+  for (const k of Object.keys(ha.m)) if (ha.m[k].every((x) => x == null)) { delete ha.m[k]; delete ha.q[k]; }
+  fs.writeFileSync(haFile, JSON.stringify(ha));
 
   // 7) 配方中文對照：暴雪「已學配方」只有英文名，用配方 → 成品物品對照出中文名稱與分類
   //    配方 id 來自名單成員的專業資料；結果快取 25 天（暴雪資料最多保留 30 天）

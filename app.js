@@ -869,8 +869,20 @@ async function upgradeRender(){
 // ===== 物品頁：點物品名稱，一次看拍賣場價格、走勢、公會裡誰會做、哪裡用得到 =====
 const HIST_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/history.json";
 let ahHist = null, histTried = false;
+const HALL_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/histall.json";
+let ahHistAll = null;
 async function loadHist(){ if (histTried) return ahHist; histTried = true;
-  try { const r = await fetch(HIST_URL, {cache:"no-cache"}); if (r.ok) ahHist = await r.json(); } catch(e) {} return ahHist; }
+  await Promise.all([
+    fetch(HIST_URL, {cache:"no-cache"}).then((r)=>r.ok?r.json():null).then((j)=>{ ahHist = j; }).catch(()=>{}),
+    fetch(HALL_URL, {cache:"no-cache"}).then((r)=>r.ok?r.json():null).then((j)=>{ ahHistAll = j; }).catch(()=>{})]);
+  return ahHist; }
+// 某物品的每日市價：新的全物品走勢（用 ID）優先，沒有再用舊的（用名稱，從 12/13 起只記公會用得到的物品）
+function itemHist(name, id){
+  const byDay = new Map();
+  if (ahHist) for (const [d, v] of Object.entries(ahHist)) if (v[name] != null) byDay.set(d, v[name]);
+  if (ahHistAll && id && ahHistAll.m[id]) ahHistAll.dates.forEach((d, i)=>{ const v = ahHistAll.m[id][i]; if (v != null) byDay.set(d, v); });
+  return [...byDay.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([d, p])=>({d, p}));
+}
 const itemAttr = (name, id)=>` data-item="${esc(name)}"${id?` data-iid2="${esc(id)}"`:""}`;
 function itemUses(name){
   const out = [];
@@ -993,7 +1005,7 @@ async function showItem(name, id){
     if ((id && r.item === +id) || r.zh === name) { if (!who.some((x)=>x.m.key===m.key)) who.push({m, prof}); break; }
   }
   const q = (()=>{ for (const v of Object.values(recMap||{})) if (v && (v[1] === +id || v[0] === name)) return v[2]; return 1; })();
-  const hist = ahHist ? Object.entries(ahHist).sort((a,b)=>a[0].localeCompare(b[0])).filter(([,d])=>d[name]!=null).map(([d,v])=>({d, p: v[name]})) : [];
+  const hist = itemHist(name, id);
   const uses = itemUses(name);
   box.innerHTML = `<div class="dlg-head"><div><div class="name q${q}" style="font-size:18px">${esc(name)}</div>
       <div class="meta">${id?`物品 ID ${esc(id)}・<a href="https://www.wowhead.com/forever/tw/item=${encodeURIComponent(id)}" target="_blank" rel="noopener">在 Wowhead 看完整資料 ↗</a>`:"拍賣場上沒有掛單"}</div></div>
