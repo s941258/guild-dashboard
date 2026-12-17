@@ -174,6 +174,33 @@ function watchNames() {
   const arbToBW = byBW.size ? arb(by, byBW, FEE_BW) : [];
   const arbFromBW = byBW.size ? arb(byBW, by, FEE) : [];
 
+  // 5b2) 傳承挑戰目錄（永恆版的成就；暴雪靜態資料，每 7 天重抓一次）
+  const legFile = path.join(OUT, "legacy.json");
+  let legacy = readJson(legFile, null);
+  if (!legacy || now - (legacy.ts || 0) > 7 * 864e5) {
+    try {
+      const idx = await api("/data/wow/achievement/index", NS_STATIC, 3);
+      const cats = await api("/data/wow/achievement-category/index", NS_STATIC, 3);
+      const items = new Map();
+      const ids = (idx.j && idx.j.achievements || []).map((a) => a.id);
+      for (let i = 0; i < ids.length; i += 6) {
+        await Promise.all(ids.slice(i, i + 6).map(async (id) => {
+          const r = await api(`/data/wow/achievement/${id}`, NS_STATIC, 3); if (r.status !== 200 || !r.j) return;
+          const a = r.j, pm = /(\d+)\s*點傳承點數/.exec(a.reward_description || ""), cat = a.category && a.category.name || "其他";
+          const kids = ((a.criteria && a.criteria.child_criteria) || []).map((c) => [c.id, c.description || "", c.amount || 0, c.show_progress_bar ? 1 : 0]);
+          const key = cat + "|" + a.name;
+          const it = items.get(key) || { key, name: a.name, desc: a.description || "", cat, catId: a.category && a.category.id, pts: pm ? +pm[1] : 0, acct: !!a.is_account_wide, order: a.display_order || 0, kids: kids.map((k) => [k[1], k[2], k[3]]), v: {} };
+          it.v[id] = kids.map((k) => k[0]);
+          if (pm) it.pts = Math.max(it.pts, +pm[1]);
+          items.set(key, it);
+        }));
+        await sleep(100);
+      }
+      if (items.size) legacy = { ts: now, updatedAt: new Date().toISOString(), cats: (cats.j && cats.j.categories || []).map((c) => [c.id, c.name]), items: [...items.values()].sort((a, b) => (a.catId - b.catId) || (a.order - b.order) || (a.name < b.name ? -1 : 1)) };
+    } catch (e) { console.log("傳承挑戰目錄失敗", e.message); }
+    if (legacy) fs.writeFileSync(legFile, JSON.stringify(legacy));
+  }
+
   // 5c) 熱銷榜（估計）：比對上一小時的掛單。掛單還剩很久卻消失＝多半被買走；
   //     剩餘時間到了才消失＝過期，不算。同物品同數量、價格差不多的新掛單視為「取消重掛」，也不算。
   //     只存掛單編號、物品、數量、單價（沒有賣家），1 小時後覆蓋；彙整後的成交量保留 30 天。

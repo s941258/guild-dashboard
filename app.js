@@ -219,6 +219,11 @@ function funHtml(m){
   const boss = f && f.bosses && f.bosses.length ? `<details class="rec"><summary>打過的首領（${f.bosses.length}）</summary><div class="who-c">${f.bosses.map(([n,q])=>`<span>${esc(n)}<small>×${q}</small></span>`).join("")}</div></details>` : "";
   return `<h3>戰績 <span class="meta">暴雪官方統計</span></h3><div class="grid2">${kv.map(([a,b])=>`<div><span>${a}</span><span>${b}</span></div>`).join("")}</div>${boss}`;
 }
+function legDetailHtml(m){
+  if (!m.legacy || !legacyCat) { if (m.legacy && !legacyTried) loadLegacy().then(()=>{ const b = $("#legBox"); if (b) b.outerHTML = legDetailHtml(m); }); return m.legacy ? '<div id="legBox"></div>' : ""; }
+  const st = playerLegacy(m._player), near = legNearHtml(st, 3);
+  return `<div id="legBox"><h3>傳承 <span class="meta">帳號共用・${st.pts} / ${legTotal()} 點</span></h3>${near?`<div class="fv-box">${near}</div>`:""}<p style="margin:6px 0 0"><span class="it-link" data-legp="${esc(m._player)}" style="cursor:pointer">看全部傳承挑戰 →</span></p></div>`;
+}
 function extrasHtml(m){
   let h = "";
   if (m.mounts) h += `<h3>坐騎</h3>${m.mounts.length && (m.level||0)>=40 ? `<div class="who-c">${m.mounts.map((x)=>`<span>🐎 ${esc(x)}</span>`).join("")}</div>` : `<p class="help">還沒有坐騎${(m.level||0)>=40?"（已經 40 級，可以去學騎術了）":`（40 級可以學騎術，還差 ${40-(m.level||0)} 級）`}</p>`}`;
@@ -354,7 +359,7 @@ function showDetail(k){
     <div class="meta">${m.level} 級 ${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")} · ${m.faction==="horde"?"部落":m.faction==="alliance"?"聯盟":esc(m.faction||"")} · ${esc(m.ruleset||"")}</div></div>
     <button class="x" data-close>✕</button></div>
   <div class="dlg-body">
-    ${kv([["最後上線",fmtDate(m.lastLogin)],["資料更新",fmtDate(m.updatedAt)],["公會",m.guild||"—"],["裝備等級",m.itemLevel],["擊殺總數",t.kills],["死亡",t.deaths],["完成任務",t.quests],["成就數",m.achievements&&m.achievements.total]])}
+    ${kv([["最後上線",fmtDate(m.lastLogin)],["資料更新",fmtDate(m.updatedAt)],["公會",m.guild||"—"],["裝備等級",m.itemLevel],["擊殺總數",t.kills],["死亡",t.deaths],["完成任務",t.quests],["傳承挑戰數",m.achievements&&m.achievements.total]])}
     <h3>裝備 ${dollOk(m)?`<span class="fv-filter" style="display:inline-flex;margin:0 0 0 8px;vertical-align:middle"><button data-gv="doll" class="${gearView==="doll"?"on":""}">人物圖</button><button data-gv="list" class="${gearView==="list"?"on":""}">清單</button></span>`:""}</h3>
     ${dollOk(m) ? `<div id="gearDoll"${gearView==="doll"?"":" hidden"}>${dollHtml(m, color)}</div>` : ""}
     <div id="gearList"${dollOk(m)&&gearView==="doll"?" hidden":""}>${gear}</div>
@@ -364,12 +369,12 @@ function showDetail(k){
     ${m.panel ? (()=>{ const P = m.panel, pc = (v)=>v==null?null:(Math.round(v*100)/100)+"%"; const res = Object.entries(P.res||{}).filter(([,v])=>v).map(([k,v])=>`${k} ${v}`).join("、");
       return `<h3>屬性 <span class="meta">暴雪官方</span></h3>${kv([["生命",P.health],[P.powerType||"能量",P.power],["力量",P.str],["敏捷",P.agi],["耐力",P.sta],["智力",P.int],["精神",P.spi],["護甲",P.armor],["攻擊強度",P.ap||null],["遠程攻擊強度",P.rap||null],["法術能量",P.sp||null],["治療加成",P.heal||null],["近戰爆擊",pc(P.crit)],["遠程爆擊",[3].includes(m.classId)?pc(P.rcrit):null],["法術爆擊",[2,5,7,8,9,11].includes(m.classId)?pc(P.scrit):null],["閃躲",pc(P.dodge)],["招架",P.parry?pc(P.parry):null],["格擋",P.block?pc(P.block):null]])}${res?`<p class="meta" style="margin:4px 0 0">抗性：${esc(res)}</p>`:""}`; })() :
     `<h3>屬性</h3>${kv([["生命",st.health],[m.powerType==="Mana"?"法力":"能量",st.power],["力量",st.strength],["敏捷",st.agility],["耐力",st.stamina],["智力",st.intellect],["精神",st.spirit],["護甲",st.armor],["法術能量",st.spellPower],["法術爆擊 %",st.spellCrit],["近戰爆擊 %",st.meleeCrit],["攻擊強度",st.attackPower]])}`}
-    ${funHtml(m)}${extrasHtml(m)}
+    ${funHtml(m)}${legDetailHtml(m)}${extrasHtml(m)}
     <h3>專業技能</h3><table>${prof||'<tr><td class="help">無資料</td></tr>'}</table>
     <div id="recBox">${recipesHtml(m)}</div>
     ${m.reps && m.reps.length ? repsDetailHtml(m) : `<h3>聲望</h3><table>${rep||'<tr><td class="help">無資料</td></tr>'}</table>`}
     ${m.bpvp ? "" : `<h3>PvP</h3>${pvp||'<span class="help">無資料</span>'}`}
-    <h3>近期成就</h3><table>${ach||'<tr><td class="help">無資料</td></tr>'}</table>${m._alts?'<p class="help" style="margin:4px 0 0">成就是帳號共用的，這裡可能包含同帳號其他角色拿到的成就。</p>':""}
+    <h3>近期傳承挑戰</h3><table>${ach||'<tr><td class="help">無資料</td></tr>'}</table>${m._alts?'<p class="help" style="margin:4px 0 0">傳承挑戰是帳號共用的，這裡可能包含同帳號其他角色完成的。</p>':""}
     <div class="row" style="margin-top:18px"><a class="btn" href="${esc(m.pageUrl||"")}" target="_blank" rel="noopener">在 MetaForge 開啟</a></div>
   </div>`;
   $("#detail").dataset.key = m.key;
@@ -535,6 +540,67 @@ function repsDetailHtml(m){
 // ===== 商人貢獻點（資料：data/favor.json）=====
 let favor = null, favorView = "crates", favorQ = "", favorProf = "附魔", favorRep = "全部";
 let writs = null, writProf = "全部", writRep = 0, writSort = "prof";
+// ===== 傳承挑戰（永恆版的成就，帳號共用）：目錄 ah-data/legacy.json（暴雪官方，每週更新）＋成員的完成與進度 =====
+const LEG_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/legacy.json";
+let legacyCat = null, legacyTried = false, legPlayer = "", legById = null;
+async function loadLegacy(){ if (legacyTried) return legacyCat; legacyTried = true;
+  try { const r = await fetch(LEG_URL, {cache:"no-cache"}); if (r.ok) legacyCat = await r.json(); } catch(e) {}
+  if (legacyCat) { legById = new Map(); for (const it of legacyCat.items) for (const id of Object.keys(it.v)) legById.set(+id, it); }
+  return legacyCat; }
+const playerMains = ()=>{ const mp = new Map(); for (const m of members) if (m._isMain) mp.set(m._player, m); return [...mp.values()]; };
+// 一個玩家（大小號合併）的傳承狀態：done = 完成的挑戰 key；prog = 未完成挑戰的進度
+function playerLegacy(pk){
+  const done = new Map(), prog = new Map(); let has = false;
+  for (const m of members) { if (m._player !== pk || !m.legacy || !legById) continue; has = true;
+    for (const [id, ts, crit] of m.legacy) { const it = legById.get(id); if (!it) continue;
+      if (ts) { if (!done.has(it.key) || done.get(it.key) > ts) done.set(it.key, ts); continue; }
+      const ids = it.v[id] || [], cm = new Map((crit||[]).map((c)=>[c[0], c])); let frac = 0, label = "";
+      if (it.kids.length === 1 && it.kids[0][1] > 0) { const c = cm.get(ids[0]); const a = c ? c[1] : 0; frac = Math.min(1, a / it.kids[0][1]); label = `${a} / ${it.kids[0][1]}`; }
+      else if (it.kids.length) { const n = ids.filter((cid)=>{ const c = cm.get(cid); return c && c[2]; }).length; frac = n / it.kids.length; label = `${n} / ${it.kids.length}`; }
+      const left = it.kids.map((k,i)=>{ const c = cm.get(ids[i]); return c && c[2] ? null : k[0]; }).filter(Boolean);
+      const old = prog.get(it.key); if (!old || old.frac < frac) prog.set(it.key, { frac, label, left }); } }
+  for (const k of done.keys()) prog.delete(k);
+  const pts = legacyCat ? legacyCat.items.filter((it)=>done.has(it.key)).reduce((a,it)=>a+it.pts, 0) : 0;
+  return { has, done, prog, pts };
+}
+const legTotal = ()=> legacyCat ? legacyCat.items.reduce((a,it)=>a+it.pts, 0) : 0;
+function legNearHtml(st, n){
+  const near = legacyCat.items.filter((it)=>it.pts && st.prog.has(it.key) && st.prog.get(it.key).frac > 0).sort((a,b)=>st.prog.get(b.key).frac - st.prog.get(a.key).frac).slice(0, n);
+  return near.map((it)=>{ const p = st.prog.get(it.key); return `<div class="ah-r"><span class="nm"><b>${esc(it.name)}</b><span class="lg-pt">+${it.pts}</span><span class="sub">${esc(it.desc)}${p.left.length && p.left.length <= 6 && it.kids.length > 1 ? `　還差：${p.left.map(esc).join("、")}` : ""}</span><div class="lg-bar"><i style="width:${Math.round(p.frac*100)}%"></i></div></span><span class="pr">${esc(p.label)}</span></div>`; }).join("");
+}
+function legacyHtml(){
+  if (!legacyCat) return '<div class="empty">傳承挑戰資料下次整點更新後就會出現</div>';
+  const mains = playerMains(), total = legTotal();
+  const stats = new Map(mains.map((m)=>[m._player, playerLegacy(m._player)]));
+  const sel = `<label class="cmp-sel">👤 看誰 <select id="legSel"><option value="">公會總覽</option>${mains.map((m)=>`<option value="${esc(m._player)}"${m._player===legPlayer?" selected":""}>${esc(m.name)}</option>`).join("")}</select></label>`;
+  const intro = `<p class="help" style="margin:0 0 8px">傳承是永恆版的成就系統：完成「傳承挑戰」拿<b>傳承點數</b>，點數拿去點三棵傳承天賦樹（冒險、專業、資源）。點數<b>整個帳號共用</b>，所以這裡以「玩家」計算，大小號合併。目前目錄共 ${legacyCat.items.length} 個挑戰、${total} 點。</p>`;
+  let body = "";
+  const cats = []; for (const it of legacyCat.items) { let c = cats.find((x)=>x[0]===it.cat); if (!c) cats.push(c = [it.cat, []]); c[1].push(it); }
+  cats.sort((a,b)=>(b[1].some((x)=>x.pts)?1:0)-(a[1].some((x)=>x.pts)?1:0));   // 有給點數的分類排前面，探索地圖（沒點數）放最後
+  for (const c of cats) if (!c[1].some((x)=>x.pts)) c[0] = c[0] + "（不給點數）";
+  if (!legPlayer) {
+    const rank = mains.map((m)=>({ m, st: stats.get(m._player) })).filter((x)=>x.st.has).sort((a,b)=>b.st.pts-a.st.pts);
+    body = `<div class="fv-cat">🏅 公會傳承點數</div><div class="fv-box">${rank.map(({m,st},i)=>`<div class="ah-r" data-legp="${esc(m._player)}" style="cursor:pointer"><span class="nm">${i+1}. ${nameCell(m)}<div class="lg-bar"><i style="width:${total?Math.round(st.pts/total*100):0}%"></i></div></span><span class="pr">${st.pts}<small>點</small></span></div>`).join("") || '<div class="empty">成員資料讀取中…</div>'}</div>
+      <p class="help">點名字看他還差哪些挑戰。</p>`
+      + cats.map(([cat, list])=>{ const rows = list.map((it)=>{ const who = mains.filter((m)=>stats.get(m._player).done.has(it.key));
+          return `<div class="ah-r"><span class="nm"><b>${esc(it.name)}</b>${it.pts?`<span class="lg-pt">+${it.pts}</span>`:""}<span class="sub">${esc(it.desc)}${it.kids.length>1&&it.kids.length<=12?`（${it.kids.map((k)=>esc(k[0])).join("、")}）`:""}</span>${who.length?`<span class="sub">✅ ${who.map((m)=>esc(m.name)).join("、")}</span>`:""}</span><span class="pr">${who.length}<small>人完成</small></span></div>`; }).join("");
+          const n = list.filter((it)=>mains.some((m)=>stats.get(m._player).done.has(it.key))).length;
+          return `<details class="rec"><summary>${esc(cat)} <span class="meta">${list.length} 個・公會完成 ${n} 個</span></summary><div class="fv-box">${rows}</div></details>`; }).join("");
+  } else {
+    const m = mains.find((x)=>x._player===legPlayer), st = stats.get(legPlayer);
+    if (!m || !st || !st.has) body = '<div class="empty">這位成員的傳承資料讀取中…</div>';
+    else body = `<div class="fv-box"><div class="ah-r"><span class="nm">${nameCell(m)}<span class="sub">完成 ${st.done.size} 個挑戰</span><div class="lg-bar"><i style="width:${total?Math.round(st.pts/total*100):0}%"></i></div></span><span class="pr">${st.pts}<small>/ ${total} 點</small></span></div></div>
+      <div class="fv-cat">⏩ 最接近完成</div><div class="fv-box">${legNearHtml(st, 8) || '<div class="empty">還沒有進行中的挑戰</div>'}</div>`
+      + cats.map(([cat, list])=>{ const n = list.filter((it)=>st.done.has(it.key)).length;
+          const rows = list.map((it)=>{ const ok = st.done.has(it.key), p = st.prog.get(it.key);
+            return `<div class="ah-r"><span class="nm"><b class="${ok?"lg-ok":""}">${ok?"✅ ":""}${esc(it.name)}</b>${it.pts?`<span class="lg-pt">+${it.pts}</span>`:""}<span class="sub">${esc(it.desc)}${!ok&&p&&p.left.length&&p.left.length<=8&&it.kids.length>1?`　還差：${p.left.map(esc).join("、")}`:""}</span>${!ok&&p?`<div class="lg-bar"><i style="width:${Math.round(p.frac*100)}%"></i></div>`:""}</span><span class="pr">${ok?`<small>${esc(fmtDate(st.done.get(it.key)).slice(0,10))}</small>`:p?esc(p.label):""}</span></div>`; }).join("");
+          return `<details class="rec"${n<list.length&&list.some((it)=>it.pts&&st.prog.has(it.key))?" open":""}><summary>${esc(cat)} <span class="meta">${n} / ${list.length}</span></summary><div class="fv-box">${rows}</div></details>`; }).join("");
+  }
+  return sel + intro + body + `<p class="help" style="margin-top:10px">資料來源：Blizzard 官方 API（挑戰目錄每週更新；成員進度跟著成員資料更新，約 30 分鐘）。三棵傳承天賦樹的點法暴雪沒有提供。</p>`;
+}
+document.addEventListener("change", (e)=>{ if (e.target && e.target.id === "legSel") { legPlayer = e.target.value; renderFavor(); } });
+document.addEventListener("click", (e)=>{ const lp = e.target.closest("[data-legp]"); if (!lp || e.target.closest("[data-open]")) return;
+  legPlayer = lp.dataset.legp; favorView = "legacy"; const dlg = $("#dlgDetail"); if (dlg && dlg.open) dlg.close(); setTab("favor"); });
 // ===== 營地藍圖（data/camping.json）＋公會誰會做（暴雪已學配方）=====
 let camping = null;
 function campWho(){
@@ -581,6 +647,9 @@ async function renderFavor(){
     if (!camping) { try { camping = await fetch("data/camping.json", {cache:"no-cache"}).then((r)=>r.json()); } catch(e) {} }
     if (!recTried) loadRec().then(()=>{ if (currentTab === "favor" && favorView === "camp") renderFavor(); });
     html = campHtml();
+  } else if (favorView === "legacy") {
+    if (!legacyTried) { await loadLegacy(); }
+    html = legacyHtml();
   } else if (favorView === "turnin") {
     const kv = (rows)=>rows.map(([k,v])=>`<div class="fv-kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("");
     html = favorRepRankHtml() + `<div class="fv-box"><h4>📍 交件地點</h4><div class="fv-loc"><b style="color:#e0584f">部落</b>${esc(f.turnin.horde)}</div><div class="fv-loc"><b style="color:#5b9bff">聯盟</b>${esc(f.turnin.alliance)}</div></div>
@@ -1150,8 +1219,8 @@ function renderFeed(){
   }
   items.sort((x,y)=>y.a.at - x.a.at);
   if (!glogTried) loadGlog().then(()=>{ if (currentTab === "feed") renderFeed(); });
-  $("#feedBody").innerHTML = glogHtml() + (items.length ? `<div class="panel"><h2>成就動態</h2><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 達成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
-    <p class="help">成就是<b>帳號共用</b>的，大小號會拿到同一份清單，所以同一個玩家只列一次：職業成就掛在該職業的角色、專業成就掛在有那個專業的角色，其他（例如探索）掛在大號。資料：MetaForge，角色登出遊戲後才會更新。</p></div>` : '<div class="empty">還沒有成就紀錄</div>');
+  $("#feedBody").innerHTML = glogHtml() + (items.length ? `<div class="panel"><h2>傳承挑戰動態</h2><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 完成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
+    <p class="help">傳承挑戰（永恆版的成就）是<b>帳號共用</b>的，大小號會拿到同一份清單，所以同一個玩家只列一次：職業挑戰掛在該職業的角色、專業挑戰掛在有那個專業的角色，其他（例如探索）掛在大號。完整清單和進度看「永恆新系統」→「🏅 傳承挑戰」。資料：MetaForge，角色登出遊戲後才會更新。</p></div>` : '<div class="empty">還沒有傳承挑戰紀錄</div>');
 }
 
 // ===== 歷史：升級排行榜 =====
@@ -1210,7 +1279,10 @@ function funBoardsHtml(days){
     list.sort((a,b)=>b.v-a.v); list = list.slice(0,10);
     return `<div class="panel"><h2>${title}${period?"":' <span class="meta">累計</span>'}</h2>${list.length ? `<table>${list.map((r,i)=>`<tr><td class="n" style="width:28px;text-align:left;color:${i<3?"var(--gold)":"var(--muted)"}">${i+1}</td><td>${nameCell(r.m)}</td><td class="n" style="color:${i===0&&title.includes("被聯盟")?"var(--red,#e66)":"var(--green)"};width:90px">${period?"+":""}${r.v.toLocaleString()} ${unit}</td></tr>`).join("")}</table>` : '<p class="help">這段期間還沒有紀錄。</p>'}</div>`;
   }).join("");
-  return `<h2 style="margin:22px 0 6px">趣味排行 <span class="meta">暴雪官方統計</span></h2><p class="help" style="margin:0 0 10px">${period?`${esc(base)} 到 ${esc(last)} 之間的增加量（每天記一筆，最多保留 30 天）。`:"目前顯示的是<b>累計總數</b>；每日紀錄從今天開始累積，明天起就能看「這段期間」的排行。"}「被聯盟殺死」是死於敵對陣營玩家的次數。</p>` + out;
+  const legB = (()=>{ if (!legacyCat) return ""; const rows = playerMains().map((m)=>({m, v: playerLegacy(m._player).pts})).filter((x)=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,10);
+    return `<div class="panel"><h2>🏅 傳承點數 <span class="meta">帳號共用，以玩家計</span></h2>${rows.length?`<table>${rows.map((r,i)=>`<tr data-legp="${esc(r.m._player)}" style="cursor:pointer"><td class="n" style="width:28px;text-align:left;color:${i<3?"var(--gold)":"var(--muted)"}">${i+1}</td><td>${nameCell(r.m)}</td><td class="n" style="color:var(--green);width:90px">${r.v} 點</td></tr>`).join("")}</table>`:'<p class="help">讀取中…</p>'}</div>`; })();
+  if (!legacyTried) loadLegacy().then(()=>{ if (document.querySelector('[data-pane="ranks"]:not([hidden])')) renderRanks(); });
+  return legB + `<h2 style="margin:22px 0 6px">趣味排行 <span class="meta">暴雪官方統計</span></h2><p class="help" style="margin:0 0 10px">${period?`${esc(base)} 到 ${esc(last)} 之間的增加量（每天記一筆，最多保留 30 天）。`:"目前顯示的是<b>累計總數</b>；每日紀錄從今天開始累積，明天起就能看「這段期間」的排行。"}「被聯盟殺死」是死於敵對陣營玩家的次數。</p>` + out;
 }
 
 // ===== 買馬進度：40 級學騎術（100 金，附第一隻坐騎）=====

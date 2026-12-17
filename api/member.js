@@ -131,6 +131,9 @@ async function fromBlizzard(slug) {
     gear, itemLevel: ilv.length ? Math.round((ilv.reduce((a, g) => a + g.itemLevel, 0) / ilv.length) * 10) / 10 : undefined,
     professions: pr ? profs : null, recipes: pr ? recipes : null, reps, achievements,
     media, fun, bpvp: pvp, panel, mounts, pets,
+    // 傳承挑戰（永恆版成就，帳號共用）：[成就 id, 完成時間或 0, 未完成時各條件 [id, 目前數量, 是否完成]]
+    legacy: ac && Array.isArray(ac.achievements) ? ac.achievements.map((x) => [x.id, x.completed_timestamp || 0,
+      x.completed_timestamp ? null : ((x.criteria && x.criteria.child_criteria) || []).map((c) => [c.id, c.amount || 0, c.is_completed ? 1 : 0])]) : null,
   };
 }
 
@@ -155,7 +158,7 @@ module.exports = async (req, res) => {
     if (off.professions) m.professions = off.professions;
     if (off.recipes) m.recipes = off.recipes;
     if (off.reps) m.reps = off.reps;
-    for (const k of ["media", "fun", "bpvp", "panel", "mounts", "pets"]) if (off[k]) m[k] = off[k];
+    for (const k of ["media", "fun", "bpvp", "panel", "mounts", "pets", "legacy"]) if (off[k]) m[k] = off[k];
     // 成就：暴雪 API 目前只回英文名稱、總數也跟 MetaForge 一樣少，所以只在 MetaForge 沒有資料時才用
     if (off.achievements && !m.achievements) m.achievements = off.achievements;
     // 裝備：同一件物品保留 MetaForge 的屬性說明；換了裝備就用官方的（屬性由網站另外讀取）
