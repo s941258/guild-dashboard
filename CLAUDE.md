@@ -49,7 +49,7 @@
   - `addon-favor.cjs`：把 `data/favor.json` 的木箱資料轉成插件用的 `addon/TianBeng/FavorData.lua`（見下方）。
 - `downloads/TianBeng-Install.bat`：Windows 一鍵安裝／更新天崩助手（批次檔外殼＋PowerShell）。讀 `downloads/version.json` 下載最新 zip，自動找永恆版的 AddOns 資料夾（找不到請使用者選一次，記在 `%APPDATA%\TianBeng\addons-path.txt`）。批次檔那幾行要保持純英文、檔案用 CRLF、不能有 BOM。
 - 一鍵安裝程式也能裝公會其他自製插件：`downloads/version.json` 的 `extras` 陣列（`name`、`folder`、`desc`、`version`、`file`、`test`、`notes`），執行後先出現選單（1 是天崩助手，其他依序排）。`test: true` 會標示「測試中」並要求輸入 Y，裝過的可以選「移除」。
-- **爆你個頭（CritOnYou）**：Louis 另做的獨立插件，想讓爆擊數字更醒目。2026/12 實測後**暫停**，已從一鍵安裝程式拿掉，程式碼留在 `critonyou-test` 分支（0.1.0.test9，有設定視窗）。實測結論：新版不准讀戰鬥紀錄（做不出自訂特效）；`DAMAGE_TEXT_FONT` 設了也不影響傷害數字（字型檔本身能載入）；永恆版設定名稱多了 `_v2`，`WorldTextScale_v2` 能放大全部數字，`WorldTextRampPowCrit_v2` 看不出能單獨放大爆擊。
+- **爆你個頭（CritOnYou）**：Louis 另做的獨立插件，想讓爆擊數字更醒目。2026/12 實測後**作罷**（Louis 也決定不推薦 Comix），已從一鍵安裝程式拿掉，程式碼留在 `critonyou-test` 分支（0.1.0.test9，有設定視窗）。實測結論：新版不准讀戰鬥紀錄（做不出自訂特效）；`DAMAGE_TEXT_FONT` 設了也不影響傷害數字（字型檔本身能載入）；永恆版設定名稱多了 `_v2`，`WorldTextScale_v2` 能放大全部數字，`WorldTextRampPowCrit_v2` 看不出能單獨放大爆擊。
 - 推到 `main` 後，Vercel 會自動部署，大約一分鐘生效。
 
 ## 天崩助手（插件）
