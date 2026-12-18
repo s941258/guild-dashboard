@@ -3,7 +3,7 @@
 -- test5：插件一載入就立刻換字型（不等存檔載入），並同時改 CombatTextFont
 
 local ADDON = ...
-local VERSION = "0.1.0.test5"
+local VERSION = "0.1.0.test6"
 local PATH = "Interface\\AddOns\\CritOnYou\\Fonts\\"
 
 local FONTS = {
@@ -36,8 +36,14 @@ local function ApplyFont()
     SetDamageFont(f and f.file)
 end
 
+-- 檢查用：記下各時間點 DAMAGE_TEXT_FONT 的值，找出是被擋還是被蓋掉
+local trace = {}
+local function Trace(tag) trace[#trace + 1] = tag .. " = " .. tostring(DAMAGE_TEXT_FONT) end
+
 -- 插件檔案一載入就先換成預設字型（越早越好，存檔載入後再依設定調整）
+Trace("1 載入前")
 SetDamageFont(FONTS[1].file)
+Trace("2 剛設定完")
 
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
@@ -47,8 +53,13 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         CritOnYouDB = CritOnYouDB or {}
         db = CritOnYouDB
         if not FONTS[db.font or 0] then db.font = 1 end
+        Trace("3 讀存檔前")
         ApplyFont()
+        Trace("4 讀存檔後")
     elseif event == "PLAYER_LOGIN" then
+        Trace("5 登入時")
+        ApplyFont()
+        Trace("6 登入後再設一次")
         Print(VERSION .. " 已載入，目前字型：" .. FONTS[db.font].name .. "（/coy 看指令）")
     end
 end)
@@ -100,6 +111,33 @@ SlashCmdList.CRITONYOU = function(msg)
             Print("暴雪傷害數字：" .. OnOff(new == "1"))
         end
 
+    elseif cmd == "check" then
+        Print("字型設定紀錄：")
+        for _, line in ipairs(trace) do Print("  " .. line) end
+        Print("  現在 = " .. tostring(DAMAGE_TEXT_FONT))
+        -- 找出和戰鬥文字有關的設定名稱
+        local names = {}
+        local ok, list = pcall(function()
+            if C_Console and C_Console.GetAllCommands then return C_Console.GetAllCommands() end
+            if ConsoleGetAllCommands then return ConsoleGetAllCommands() end
+        end)
+        if ok and type(list) == "table" then
+            for _, c in ipairs(list) do
+                local n = type(c) == "table" and c.command or c
+                if type(n) == "string" then
+                    local l = n:lower()
+                    if l:find("worldtext") or l:find("floatingcombat") or l:find("combattext") or l:find("damagetext") then
+                        names[#names + 1] = n .. "=" .. tostring(GetCVar(n))
+                    end
+                end
+            end
+            table.sort(names)
+            Print("相關設定（" .. #names .. " 個）：")
+            for _, n in ipairs(names) do Print("  " .. n) end
+        else
+            Print("讀不到遊戲設定清單")
+        end
+
     elseif cmd == "reset" then
         db.font = 1
         ApplyFont()
@@ -114,6 +152,7 @@ SlashCmdList.CRITONYOU = function(msg)
         Print("/coy size 1.5  — 調整數字大小（馬上生效）")
         Print("/coy blizz  — 開關暴雪傷害數字")
         Print("/coy reset  — 恢復預設")
+        Print("/coy check  — 檢查用（截圖給會長）")
         Print("想看效果：去打訓練假人")
     end
 end
