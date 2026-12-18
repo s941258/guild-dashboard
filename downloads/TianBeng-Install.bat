@@ -11,7 +11,6 @@ exit /b
 # 1. 找永恆版的 AddOns 資料夾（第一次找不到會請你選，之後記住）
 # 2. 讓你選正式版或測試版（測試版會先顯示警語），從公會網站下載
 # 3. 刪掉舊的 TianBeng 資料夾，換成新的（你的設定存在 WTF 資料夾，不會被刪）
-# 4. 也可以安裝公會其他自製插件（version.json 的 extras，例如爆你個頭）
 
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch {}
@@ -85,8 +84,8 @@ function Pick-Folder {
 Say ''
 Say '==== 天崩助手 一鍵安裝／更新 ====' Cyan
 Say ''
+function Install-TianBeng {
 
-function Find-AddOns {
   # ---------- 1. 找 AddOns 資料夾 ----------
   $addons = $null
   if (Test-Path $CfgFile) {
@@ -113,15 +112,10 @@ function Find-AddOns {
 
   if (-not $addons -or -not (Test-Path (Split-Path $addons -Parent))) {
     Say '找不到遊戲資料夾，安裝取消。' Red
-    return $null
+    return
   }
   if (-not (Test-Path $addons)) { New-Item -ItemType Directory -Path $addons -Force | Out-Null }
   Say ("插件資料夾：{0}" -f $addons)
-  return $addons
-
-}
-
-function Install-TianBeng($addons, $info, $preset) {
 
   # ---------- 2. 選擇版本 ----------
   $dest = Join-Path $addons 'TianBeng'
@@ -132,12 +126,13 @@ function Install-TianBeng($addons, $info, $preset) {
     if ($line) { $old = $line.Matches[0].Groups[1].Value.Trim() }
   }
 
+  Say '正在查詢最新版本...'
+  $info = Invoke-RestMethod -Uri "$Site/downloads/version.json" -UseBasicParsing
   $choices = @(@{ kind = '正式版'; version = [string]$info.version; file = [string]$info.file; notes = '' })
   if ($info.test -and $info.test.file) {
     $choices += @{ kind = '測試版'; version = [string]$info.test.version; file = [string]$info.test.file; notes = [string]$info.test.notes }
   }
 
-  if ($preset) { $n = [string]$preset } else {
   Say ''
   if ($old) {
     $tag = ''
@@ -151,7 +146,6 @@ function Install-TianBeng($addons, $info, $preset) {
   }
   Say '  0. 取消'
   $n = Read-Host '輸入數字後按 Enter'
-  }
   if ($n -notmatch '^\d+$' -or [int]$n -lt 1 -or [int]$n -gt $choices.Count) { Say '已取消，沒有變更。'; return }
   $pick = $choices[[int]$n - 1]
 
@@ -197,141 +191,8 @@ function Install-TianBeng($addons, $info, $preset) {
   Say '之後要更新，再執行一次這個檔案就好。'
 }
 
-
-# 讀插件資料夾裡 .toc 的版本號
-function Get-TocVersion($dir, $names) {
-  foreach ($nm in $names) {
-    $toc = Join-Path $dir $nm
-    if (Test-Path $toc) {
-      $line = Select-String -Path $toc -Pattern '^## Version:\s*(.+)$' -Encoding UTF8 | Select-Object -First 1
-      if ($line) { return $line.Matches[0].Groups[1].Value.Trim() }
-    }
-  }
-  return $null
-}
-
-# ---------- 其他公會自製插件（version.json 的 extras）----------
-function Install-Extra($addons, $x) {
-  $folder = [string]$x.folder
-  if ($folder -notmatch '^[A-Za-z0-9]+$') { throw "版本資料不正確：$folder" }
-  $dest = Join-Path $addons $folder
-  $old = Get-TocVersion $dest @(($folder + '_Forever.toc'), ($folder + '.toc'))
-
-  Say ''
-  Say ("==== {0}（{1}）====" -f $x.name, $folder) Cyan
-  if ($x.desc) { Say ([string]$x.desc) }
-  if ($old) { Say ("目前安裝：{0}" -f $old) } else { Say '目前安裝：還沒安裝' }
-  $tag = ''
-  if ($x.test) { $tag = '  ⚠ 還在測試中' }
-  Say ("  1. 安裝／更新到 {0}{1}" -f $x.version, $tag) Yellow
-  if ($x.notes) { Say ("       內容：{0}" -f $x.notes) }
-  if ($old) { Say '  2. 移除這個插件' }
-  Say '  0. 取消'
-  $n = Read-Host '輸入數字後按 Enter'
-
-  if ($n -eq '2' -and $old) {
-    $ok = Read-Host ("確定要移除 {0} 嗎？輸入 Y 後按 Enter" -f $x.name)
-    if ($ok -notmatch '^[Yy]') { Say '已取消，沒有變更。'; return }
-    Remove-Item $dest -Recurse -Force
-    Say ("已移除 {0}。" -f $x.name) Green
-    return
-  }
-  if ($n -ne '1') { Say '已取消，沒有變更。'; return }
-
-  if ($x.test) {
-    Say ''
-    Say ("⚠ 注意：{0} 還在測試中" -f $x.name) Red
-    Say '  ・可能有錯誤、畫面異常，或功能還沒完成' Red
-    Say '  ・遇到問題請截圖給會長；不想用了，再執行一次選「移除」就好' Red
-    $ok = Read-Host '確定要安裝嗎？輸入 Y 後按 Enter'
-    if ($ok -notmatch '^[Yy]') { Say '已取消，沒有變更。'; return }
-  }
-  if ($old -and $old -eq [string]$x.version) {
-    $again = Read-Host ("你已經裝了 {0}，要重新安裝嗎？輸入 Y 後按 Enter" -f $old)
-    if ($again -notmatch '^[Yy]') { Say '沒有變更。'; return }
-  }
-
-  $file = [string]$x.file
-  if ($file -notmatch ('^(test/)?' + $folder + '-[\w\.]+\.zip$')) { throw "版本資料不正確：$file" }
-  $tmp = Join-Path $env:TEMP ($folder + '-install-' + [guid]::NewGuid().ToString('N'))
-  New-Item -ItemType Directory -Path $tmp -Force | Out-Null
-  $zip = Join-Path $tmp 'addon.zip'
-  Say ("正在下載 {0} {1} ..." -f $x.name, $x.version)
-  Invoke-WebRequest -Uri "$Site/downloads/$file" -OutFile $zip -UseBasicParsing
-  Expand-Archive -Path $zip -DestinationPath (Join-Path $tmp 'x') -Force
-  $src = Join-Path $tmp ('x\' + $folder)
-  if (-not (Test-Path (Join-Path $src ($folder + '.toc')))) { throw '下載的檔案不完整，請稍後再試。' }
-
-  if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
-  Copy-Item $src $dest -Recurse -Force
-  Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
-
-  Say ''
-  if ($old) { Say ("完成！{0} {1} → {2}" -f $x.name, $old, $x.version) Green }
-  else { Say ("完成！已安裝 {0} {1}" -f $x.name, $x.version) Green }
-  if (Get-Process -Name 'Wow*' -ErrorAction SilentlyContinue) {
-    Say '遊戲正在執行中：請完全關閉遊戲再重新開啟，才會生效。' Yellow
-  }
-}
-
-# ---------- 主選單 ----------
-function Main {
-  $addons = Find-AddOns
-  if (-not $addons) { return }
-  Say '正在查詢最新版本...'
-  $info = Invoke-RestMethod -Uri "$Site/downloads/version.json" -UseBasicParsing
-  $extras = @()
-  if ($info.extras) { $extras = @($info.extras) }
-
-  # 沒有其他插件時，照舊直接進天崩助手
-  if ($extras.Count -eq 0) { Install-TianBeng $addons $info 0; return }
-
-  while ($true) {
-    Say ''
-    Say '要安裝或更新哪一個插件？' Cyan
-    $tbOld = Get-TocVersion (Join-Path $addons 'TianBeng') @('TianBeng_Forever.toc')
-    if ($tbOld) { Say ("  （天崩助手目前安裝：{0}）" -f $tbOld) } else { Say '  （天崩助手還沒安裝）' }
-    $items = @(@{ type = 'tb'; preset = 1 })
-    Say ("  1. 天崩助手 正式版 {0}（建議）" -f $info.version) Green
-    if ($info.test -and $info.test.file) {
-      $items += @{ type = 'tb'; preset = 2 }
-      Say ("  2. 天崩助手 測試版 {0}  ⚠ 測試中" -f $info.test.version) Yellow
-      if ($info.test.notes) { Say ("       新功能：{0}" -f $info.test.notes) }
-    }
-    foreach ($x in $extras) {
-      $f = [string]$x.folder
-      $xo = $null
-      if ($f -match '^[A-Za-z0-9]+$') { $xo = Get-TocVersion (Join-Path $addons $f) @(($f + '_Forever.toc'), ($f + '.toc')) }
-      $now = '還沒安裝'
-      if ($xo) { $now = '目前 ' + $xo }
-      $tag = ''
-      if ($x.test) { $tag = '  ⚠ 測試中' }
-      $items += @{ type = 'extra'; x = $x }
-      Say ("  {0}. {1} {2}（{3}）{4}" -f $items.Count, $x.name, $x.version, $now, $tag) Yellow
-    }
-    Say '  0. 結束'
-    $n = Read-Host '輸入數字後按 Enter'
-    if ($n -notmatch '^\d+$' -or [int]$n -eq 0) { break }
-    $k = [int]$n
-    try {
-      if ($k -ge 1 -and $k -le $items.Count) {
-        $it = $items[$k - 1]
-        if ($it.type -eq 'tb') { Install-TianBeng $addons $info $it.preset }
-        else { Install-Extra $addons $it.x }
-      } else { Say '沒有這個選項。' }
-    } catch {
-      Say ''
-      Say ('安裝失敗：' + $_.Exception.Message) Red
-      Say '請截圖這個視窗給會長。' Yellow
-    }
-  }
-  if (-not (Test-Path $CfgDir)) { New-Item -ItemType Directory -Path $CfgDir -Force | Out-Null }
-  Set-Content -Path $CfgFile -Value $addons -Encoding UTF8
-  Say '之後要更新，再執行一次這個檔案就好。'
-}
-
 try {
-  Main
+  Install-TianBeng
 } catch {
   Say ''
   Say ('安裝失敗：' + $_.Exception.Message) Red
