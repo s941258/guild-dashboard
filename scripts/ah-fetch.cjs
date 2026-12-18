@@ -201,6 +201,30 @@ function watchNames() {
     if (legacy) fs.writeFileSync(legFile, JSON.stringify(legacy));
   }
 
+  // 5b3) 官方公告：魔獸世界台灣官網新聞（robots.txt 允許），只留《永恆》相關。熱修正文章會持續更新，用日期判斷有沒有更新
+  try {
+    const nf = path.join(OUT, "news.json"), news = readJson(nf, { items: [] });
+    const r = await fetch("https://worldofwarcraft.blizzard.com/zh-tw/news", { headers: { "User-Agent": "TianBengGuildBot/1.0 (guild dashboard)" } });
+    if (r.ok) {
+      const html = await r.text(), dec = (x) => x.replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+      const re = /<article class="NewsBlog">([\s\S]*?)<\/article>/g; let m, n = 0;
+      while ((m = re.exec(html))) {
+        const a = m[1], title = dec(((/NewsBlog-title">([^<]*)</.exec(a)) || [])[1] || "").trim(), desc = dec(((/NewsBlog-desc[^>]*>([^<]*)</.exec(a)) || [])[1] || "").trim();
+        const iso = ((/iso8601&quot;:&quot;([^&]+)&quot;/.exec(a)) || [])[1] || null, href = ((/href="(\/news\/(\d+)[^"]*)"/.exec(a)) || []);
+        if (!title || !href[2] || !/永恆/.test(title + desc)) continue;
+        const id = href[2], old = news.items.find((x) => x.id === id), url = "https://worldofwarcraft.blizzard.com/zh-tw" + href[1];
+        if (old) { if (iso && iso !== old.date) { old.updated = iso; } Object.assign(old, { title, desc, url, date: iso || old.date }); }
+        else news.items.push({ id, title, desc, url, date: iso, seen: new Date().toISOString() });
+        n++;
+      }
+      news.items.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+      const cut = Date.now() - KEEP_DAYS * 864e5; news.items = news.items.filter((x) => Date.parse(x.date || x.seen) > cut).slice(0, 40);
+      news.updatedAt = new Date().toISOString();
+      fs.writeFileSync(nf, JSON.stringify(news));
+      console.log("官方公告", n, "篇永恆相關");
+    }
+  } catch (e) { console.log("官方公告讀取失敗", e.message); }
+
   // 5c) 熱銷榜（估計）：比對上一小時的掛單。掛單還剩很久卻消失＝多半被買走；
   //     剩餘時間到了才消失＝過期，不算。同物品同數量、價格差不多的新掛單視為「取消重掛」，也不算。
   //     只存掛單編號、物品、數量、單價（沒有賣家），1 小時後覆蓋；彙整後的成交量保留 30 天。

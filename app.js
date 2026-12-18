@@ -1187,6 +1187,18 @@ function renderProfs(){
   bindSearch("#whoQ", (v)=>{ whoQ = v; }, renderProfs);
 }
 
+// ===== 📢 官方公告（魔獸世界台灣官網新聞，只列《永恆》相關；ah-data/news.json 每小時更新）=====
+const NEWS_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/news.json";
+let newsData = null, newsTried = false;
+async function loadNews(){ if (newsTried) return newsData; newsTried = true;
+  try { const r = await fetch(NEWS_URL, {cache:"no-cache"}); if (r.ok) newsData = await r.json(); } catch(e) {} return newsData; }
+function newsHtml(){
+  if (!newsTried) { loadNews().then(()=>{ if (newsData && currentTab === "feed") renderFeed(); }); return ""; }
+  const list = (newsData && newsData.items || []).slice(0, 6); if (!list.length) return "";
+  const fresh = (iso)=> iso && Date.now() - Date.parse(iso) < 48 * 3600e3;
+  return `<div class="panel"><h2>📢 官方公告 <span class="meta">《魔獸世界：永恆》・暴雪台灣官網</span></h2><table>${list.map((x)=>`<tr><td class="n" style="white-space:nowrap;text-align:left;vertical-align:top">${esc(ago(Date.parse(x.updated||x.date)))}</td><td><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b></a>${fresh(x.updated||x.date)?` <span class="lg-pt" style="color:#e55;border-color:#e55">${x.updated?"更新":"新"}</span>`:""}${x.desc?`<div class="meta">${esc(x.desc)}</div>`:""}</td></tr>`).join("")}</table>
+    <p class="help">熱修正（Hotfixes）的文章暴雪會持續追加內容，標「更新」就是又有新的修正。點標題看原文。</p></div>`;
+}
 // ===== 最新成就動態 =====
 // ===== 公會進出紀錄（ah-data 分支的 guildlog.json，每小時比對，保留 30 天）=====
 const GLOG_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/guildlog.json";
@@ -1231,7 +1243,7 @@ function renderFeed(){
   }
   items.sort((x,y)=>y.a.at - x.a.at);
   if (!glogTried) loadGlog().then(()=>{ if (currentTab === "feed") renderFeed(); });
-  $("#feedBody").innerHTML = glogHtml() + (items.length ? `<div class="panel"><h2>傳承挑戰動態</h2><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 完成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
+  $("#feedBody").innerHTML = newsHtml() + glogHtml() + (items.length ? `<div class="panel"><h2>傳承挑戰動態</h2><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 完成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
     <p class="help">傳承挑戰（永恆版的成就）是<b>帳號共用</b>的，大小號會拿到同一份清單，所以同一個玩家只列一次：職業挑戰掛在該職業的角色、專業挑戰掛在有那個專業的角色，其他（例如探索）掛在大號。完整清單和進度看「永恆新系統」→「🏅 傳承挑戰」。資料：MetaForge，角色登出遊戲後才會更新。</p></div>` : '<div class="empty">還沒有傳承挑戰紀錄</div>');
 }
 

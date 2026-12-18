@@ -36,7 +36,7 @@ jobs:
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
           PUSH_URL: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
         run: |
-          FILES="ah.json names.json history.json recipes.json guildlog.json prev.json sales.json vendor.json equip.json funhist.json legacy.json histall.json"
+          FILES="ah.json names.json history.json recipes.json guildlog.json prev.json sales.json vendor.json equip.json funhist.json legacy.json histall.json news.json"
           once() {
             git pull -q --ff-only origin main || true
             rm -rf ahd && mkdir -p ahd
