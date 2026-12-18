@@ -3,7 +3,7 @@
 -- test5：插件一載入就立刻換字型（不等存檔載入），並同時改 CombatTextFont
 
 local ADDON = ...
-local VERSION = "0.1.0.test7"
+local VERSION = "0.1.0.test8"
 local PATH = "Interface\\AddOns\\CritOnYou\\Fonts\\"
 
 local FONTS = {
@@ -162,6 +162,40 @@ SlashCmdList.CRITONYOU = function(msg)
             Print("暴雪傷害數字：" .. OnOff(new == "1"))
         end
 
+    elseif cmd == "fonttest" then
+        -- 在畫面中間用兩款字型寫數字，確認字型檔有沒有載入成功
+        local f = _G.CritOnYouFontTest
+        if not f then
+            f = CreateFrame("Frame", "CritOnYouFontTest", UIParent)
+            f:SetSize(460, 220)
+            f:SetPoint("CENTER", 0, 120)
+            f:SetFrameStrata("DIALOG")
+            local bg = f:CreateTexture(nil, "BACKGROUND")
+            bg:SetAllPoints()
+            bg:SetColorTexture(0, 0, 0, 0.7)
+            f.lines = {}
+            for i = 1, 3 do
+                local fs = f:CreateFontString(nil, "OVERLAY")
+                fs:SetPoint("TOP", 0, -15 - (i - 1) * 65)
+                f.lines[i] = fs
+            end
+            f:EnableMouse(true)
+            f:SetScript("OnMouseDown", function(self) self:Hide() end)
+        end
+        local tests = {
+            { FONTS[1].file, "Luckiest 12345" },
+            { FONTS[2].file, "Bangers 12345" },
+            { ORIGINAL_FONT, "原本 12345" },
+        }
+        for i, t in ipairs(tests) do
+            local ok, res = pcall(f.lines[i].SetFont, f.lines[i], t[1], 40, "OUTLINE")
+            f.lines[i]:SetTextColor(1, 0.82, 0)
+            f.lines[i]:SetText(t[2])
+            Print(i .. ". " .. t[2] .. "：" .. ((ok and res ~= false) and "|cff00ff00載入成功|r" or "|cffff4040載入失敗|r") .. "  " .. tostring(t[1]))
+        end
+        f:Show()
+        Print("畫面中間會出現三行數字，點一下就關掉。截圖給會長。")
+
     elseif cmd == "check" then
         Print("字型設定紀錄：")
         for _, line in ipairs(trace) do Print("  " .. line) end
@@ -209,6 +243,7 @@ SlashCmdList.CRITONYOU = function(msg)
         Print("/coy blizz  — 開關暴雪傷害數字")
         Print("/coy reset  — 恢復預設")
         Print("/coy check  — 檢查用（截圖給會長）")
+        Print("/coy fonttest  — 測試字型檔有沒有載入")
         Print("想看效果：去打訓練假人")
     end
 end

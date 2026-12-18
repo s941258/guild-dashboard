@@ -2,7 +2,7 @@
 ## Title: 爆你個頭 |cffff8800(CritOnYou)|r
 ## Notes: 把暴雪原本的戰鬥數字換成粗大醒目的字型，爆擊更明顯。指令 /coy
 ## Author: liuvr
-## Version: 0.1.0.test7
+## Version: 0.1.0.test8
 ## SavedVariables: CritOnYouDB
 
 CritOnYou.lua
