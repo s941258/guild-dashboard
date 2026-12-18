@@ -22,15 +22,98 @@ local function rawSend(msg, channel, target)
   end
 end
 
+-- ---------- 密語對象下線時的處理 ----------
+-- 插件密語給不在線的人，遊戲會跳「未找到名為「XXX」的線上玩家」。
+-- 1. 送每一段之前先看公會名單，對方不在線就把還沒送的全部丟掉
+-- 2. 收到「找不到玩家」或「XXX 下線了」也立刻丟掉，並把那行提示藏起來（只藏插件剛密語過的人）
+local whispered = {}       -- [名字] = 最後一次插件密語的時間
+local gone = {}            -- [名字] = 確認下線的時間（名單還沒更新前先記著）
+
+local function dropTarget(name)
+  if not name then return 0 end
+  local n = 0
+  for i = #queue, 1, -1 do
+    local item = queue[i]
+    if item[2] == "WHISPER" and ns.SamePlayer(item[3], name) then table.remove(queue, i); n = n + 1 end
+  end
+  return n
+end
+Comm.DropTarget = dropTarget
+
+local function offline(target)
+  for name, t in pairs(gone) do
+    if ns.Now() - t > 600 then gone[name] = nil
+    elseif ns.SamePlayer(name, target) then return true end
+  end
+  local r = ns.roster and ns.roster[ns.Canon(target) or ""]
+  return r ~= nil and r.online == false
+end
+
+-- 有人上線就從「已下線」移除
+function Comm.MarkOnline(name)
+  for k in pairs(gone) do if ns.SamePlayer(k, name) then gone[k] = nil end end
+end
+
 -- 每 0.5 秒補 1 個額度，最多一次送 6 則，避免被伺服器限流
 local function pump()
   tokens = math.min(MAX_TOKENS, tokens + 0.5)
   while tokens >= 1 and #queue > 0 do
     local item = table.remove(queue, 1)
+    if item[2] == "WHISPER" and offline(item[3]) then
+      local n = dropTarget(item[3]) + 1
+      ns.Debug(("%s 不在線，取消 %d 段密語"):format(tostring(item[3]), n))
+      if ns.stats then ns.stats.dropped = (ns.stats.dropped or 0) + n end
+    else
+    if item[2] == "WHISPER" then whispered[item[3]] = ns.Now() end
     rawSend(item[1], item[2], item[3])
     if ns.stats then ns.stats.sent = ns.stats.sent + 1 end
     tokens = tokens - 1
+    end
   end
+end
+
+-- 把遊戲的格式字串（例如「未找到名為「%s」的線上玩家。」）轉成比對用的樣式
+local function toPattern(fmt)
+  if type(fmt) ~= "string" or not fmt:find("%s", 1, true) then return nil end
+  local p = fmt:gsub("[%(%)%.%%%+%-%*%?%[%]%^%$]", "%%%0")
+  return "^" .. p:gsub("%%%%s", "(.+)", 1) .. "$"
+end
+local NOT_FOUND = toPattern(ERR_CHAT_PLAYER_NOT_FOUND_S)
+local WENT_OFFLINE = toPattern(ERR_FRIEND_OFFLINE_S)
+
+local function recentlyWhispered(name)
+  for k, t in pairs(whispered) do
+    if ns.Now() - t > 60 then whispered[k] = nil
+    elseif ns.SamePlayer(k, name) then return true end
+  end
+  return false
+end
+
+-- 系統訊息：找不到玩家／下線 → 停止送；只藏插件剛密語過的人的「找不到」
+local function systemFilter(_, _, msg, ...)
+  if type(msg) ~= "string" then return false end
+  local who = NOT_FOUND and msg:match(NOT_FOUND)
+  if who then
+    if recentlyWhispered(who) then
+      gone[who] = ns.Now()
+      dropTarget(who)
+      return true
+    end
+    return false
+  end
+  who = WENT_OFFLINE and msg:match(WENT_OFFLINE)
+  if who then
+    who = who:gsub("|H.-|h%[?(.-)%]?|h", "%1")
+    gone[who] = ns.Now()
+    dropTarget(who)
+  end
+  return false
+end
+Comm._systemFilter = systemFilter
+if ChatFrame_AddMessageEventFilter then
+  pcall(ChatFrame_AddMessageEventFilter, "CHAT_MSG_SYSTEM", systemFilter)
+elseif ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter then
+  pcall(ChatFrameUtil.AddMessageEventFilter, "CHAT_MSG_SYSTEM", systemFilter)
 end
 if C_Timer and C_Timer.NewTicker then C_Timer.NewTicker(0.5, pump) end
 Comm._pump = pump
@@ -84,6 +167,7 @@ function Comm.OnMessage(prefix, msg, channel, sender)
   end
   ns.stats.recv = ns.stats.recv + 1
   ns.stats.lastFrom = sender
+  if next(gone) then Comm.MarkOnline(sender) end
   local head, rest = msg:match("^([^\t]*)\t(.*)$")
   if not head then return end
   if head == "1" then
