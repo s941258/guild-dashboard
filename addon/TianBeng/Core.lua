@@ -1,6 +1,9 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.2.4"
+ns.VERSION = "0.2.5"
+-- 測試版在版本號後面加 .test 和序號（例如 0.2.4.test4）；插件之間比對版本只用前面三段數字，
+-- 這樣用正式版的成員不會被提示「有新版」
+ns.BASE_VERSION = ns.VERSION:match("^(%d+%.%d+%.%d+)") or ns.VERSION
 ns.PREFIX = "TianBeng"
 ns.IsForever = (WOW_PROJECT_ID ~= nil and WOW_PROJECT_CAMELOT ~= nil and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT)
 
@@ -23,6 +26,13 @@ local DEFAULTS = {
     shareQuests = true,     -- 把自己的任務分享給公會（同任務）
     eliteAlert = true,      -- 公會成員也有我的菁英任務時，在聊天框提醒
     minimap = { angle = 200, hide = false },
+    -- 外觀
+    uiScale = 1,            -- 主視窗大小（0.8～1.5）
+    uiAlpha = 1,            -- 主視窗背景不透明度（0.3～1）
+    lockMain = false,       -- 鎖定主視窗位置與大小
+    guideScale = 1,         -- 帶人小視窗大小（0.7～1.5）
+    guideAlpha = 0.96,      -- 帶人小視窗背景不透明度（0.2～1）
+    lockGuide = false,      -- 鎖定帶人小視窗位置與大小
   },
 }
 
@@ -338,6 +348,8 @@ SlashCmdList.TIANBENG = function(msg)
   elseif msg == "scan" then
     if ns.Recipes then ns.Recipes.ScanSkills(true); ns.Recipes.Scan() end
     ns.Print("已重新讀取專業")
+  elseif msg == "guide" or msg == "帶人" then
+    if ns.Guide then ns.Guide.TogglePicker() end
   elseif msg == "questinfo" then
     if ns.Quests then ns.Quests.Diagnose() end
   elseif msg == "recipeinfo" then

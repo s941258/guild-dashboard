@@ -43,6 +43,10 @@ local function Flat(parent, text, w, h, style)
   local hl = b:CreateTexture(nil, "HIGHLIGHT"); hl:SetAllPoints(); hl:SetColorTexture(1, 0.82, 0, 0.08)
   function b:SetLabel(t, n)
     self.label:SetText(t)
+    if self.auto then
+      local w = self.label.GetStringWidth and self.label:GetStringWidth()
+      if type(w) == "number" and w > 0 then self:SetWidth(math.max(self.auto, math.ceil(w) + 24)) end
+    end
     if self.style == "item" then self.count:SetText(n and tostring(n) or "") end
   end
   function b:SetSelected(on)
@@ -118,6 +122,9 @@ end
 
 -- 虛擬捲動清單：只建立看得到的那幾列，捲動時重複使用，上千筆也不卡。
 -- 用法跟 List 一樣：SetData(items)；build(row) 建立一列、update(row, item) 填資料。
+-- 給其他模組（例如帶人小視窗）共用的小工具
+UI.Button, UI.Flat, UI.Label = Button, Flat, Label
+
 function UI.VList(parent, rowH, build, update)
   local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
   local content = CreateFrame("Frame", nil, scroll)
@@ -715,8 +722,8 @@ local function countText(e)
   if n == 0 then return "" end
   local on = 0
   for _, c in ipairs(e.crafters) do if ns.IsOnline(c.owner) then on = on + 1 end end
-  if on > 0 then return GREEN .. "● " .. on .. "|r" .. GRAY .. "／" .. n .. "|r" end
-  return GRAY .. "0／" .. n .. "|r"
+  if on > 0 then return GREEN .. "●" .. on .. "|r" .. GRAY .. "/" .. n .. "|r" end
+  return GRAY .. "0/" .. n .. "|r"
 end
 
 local function buildSideItem(side, i)
@@ -736,7 +743,7 @@ end
 
 local function buildRosterRow(row)
   row.icon = row:CreateTexture(nil, "ARTWORK"); row.icon:SetSize(18, 18); row.icon:SetPoint("LEFT", 6, 0)
-  row.count = Label(row, "small"); row.count:SetPoint("RIGHT", -6, 0); row.count:SetWidth(70)
+  row.count = Label(row, "small"); row.count:SetPoint("RIGHT", -6, 0); row.count:SetWidth(96); row.count:SetWordWrap(false)
   row.count:SetJustifyH("RIGHT")
   row.skill = Label(row, "small", { 0.5, 0.46, 0.38 }); row.skill:SetPoint("RIGHT", row.count, "LEFT", -6, 0)
   row.skill:SetWidth(36); row.skill:SetJustifyH("RIGHT")
@@ -890,18 +897,19 @@ local function buildRecipes(pane)
   pane.right = right
   -- 三段式篩選
   pane.modes = {}
-  local x = 0
+  local x, prev = 0, nil
   for _, m in ipairs({ { nil, "全部" }, { "known", "已有人會" }, { "unknown", "還沒人會" } }) do
-    local b = Flat(right, m[2], 104, 24, "tab")
-    b:SetPoint("TOPLEFT", x, -2); x = x + 106
+    local b = Flat(right, m[2], 112, 24, "tab")
+    b.auto = 70
+    if prev then b:SetPoint("LEFT", prev, "RIGHT", 2, 0) else b:SetPoint("TOPLEFT", 0, -2) end
+    prev = b; x = x + 114
     b:SetScript("OnClick", function() R.mode = m[1]; R.sel = nil; UI.Refresh(); pane.list:Top() end)
     pane.modes[#pane.modes + 1] = { b, m[1], m[2] }
   end
-  local search = EditBox(right, 140, 30); search:SetPoint("TOPLEFT", x + 14, -2)
-  search:SetPoint("RIGHT", right, "RIGHT", -8, 0)
+  local search = EditBox(right, 140, 30)
   search:SetScript("OnTextChanged", function() UI.Refresh() end)
-  local sl = Label(right, "small", { 0.5, 0.46, 0.38 }); sl:SetPoint("RIGHT", search, "LEFT", -4, 0); sl:SetText("搜尋")
-  pane.search = search
+  local sl = Label(right, "small", { 0.5, 0.46, 0.38 }); sl:SetText("搜尋")
+  pane.search, pane.searchLabel, pane.modesW = search, sl, x
 
   pane.listHost = CreateFrame("Frame", nil, right)
   pane.listHost:SetPoint("TOPLEFT", 0, -32)
@@ -1006,6 +1014,26 @@ local function refreshRecipes(pane)
   end
   pane.empty:SetText(msg ~= "" and (GRAY .. msg .. "|r") or "")
 
+  -- 篩選列：夠寬就跟搜尋框同一行，太窄時搜尋框換到下一行，避免文字疊在一起
+  local rw = pane.right:GetWidth() or 0
+  local top = -32
+  -- 篩選按鈕實際總寬（字大時會變寬）
+  local mw = 0
+  for _, m in ipairs(pane.modes) do
+    local w = m[1].GetWidth and m[1]:GetWidth()
+    mw = mw + ((type(w) == "number" and w > 0) and w or 112) + 2
+  end
+  pane.modesW = mw
+  pane.search:ClearAllPoints(); pane.searchLabel:ClearAllPoints()
+  if rw >= pane.modesW + 170 then
+    pane.searchLabel:SetPoint("TOPLEFT", pane.modesW + 8, -9)
+    pane.search:SetPoint("TOPLEFT", pane.modesW + 44, -2)
+  else
+    pane.searchLabel:SetPoint("TOPLEFT", 4, -37)
+    pane.search:SetPoint("TOPLEFT", 40, -30)
+    top = -62
+  end
+  pane.search:SetPoint("RIGHT", pane.right, "RIGHT", -8, 0)
   -- 詳細資料：寬的時候放右邊，窄的時候蓋在清單上
   local d = pane.detail
   if R.sel then
@@ -1014,14 +1042,14 @@ local function refreshRecipes(pane)
     local w = pane.right:GetWidth() or 0
     d:ClearAllPoints()
     pane.listHost:ClearAllPoints()
-    pane.listHost:SetPoint("TOPLEFT", 0, -32)
+    pane.listHost:SetPoint("TOPLEFT", 0, top)
     if w >= 560 then
-      d:SetPoint("TOPRIGHT", 0, -32); d:SetPoint("BOTTOMRIGHT", 0, 0); d:SetWidth(DETAIL_W)
+      d:SetPoint("TOPRIGHT", 0, top); d:SetPoint("BOTTOMRIGHT", 0, 0); d:SetWidth(DETAIL_W)
       pane.listHost:SetPoint("BOTTOMRIGHT", -DETAIL_W - 4, 0)
       pane.listHost:Show()
       d.back:SetText("關閉")
     else
-      d:SetPoint("TOPLEFT", 0, -32); d:SetPoint("BOTTOMRIGHT", 0, 0)
+      d:SetPoint("TOPLEFT", 0, top); d:SetPoint("BOTTOMRIGHT", 0, 0)
       pane.listHost:SetPoint("BOTTOMRIGHT", 0, 0)
       pane.listHost:Hide()
       d.back:SetText("返回")
@@ -1031,7 +1059,7 @@ local function refreshRecipes(pane)
   else
     d:Hide()
     pane.listHost:ClearAllPoints()
-    pane.listHost:SetPoint("TOPLEFT", 0, -32); pane.listHost:SetPoint("BOTTOMRIGHT", 0, 0)
+    pane.listHost:SetPoint("TOPLEFT", 0, top); pane.listHost:SetPoint("BOTTOMRIGHT", 0, 0)
     pane.listHost:Show()
   end
   pane.list:Redraw()
@@ -1061,14 +1089,15 @@ local function qCount(q)
   if n == 0 then return "" end
   local on = 0
   for _, m in ipairs(q.members) do if m.online and not m.done then on = on + 1 end end
-  if on > 0 then return GREEN .. "● " .. on .. "|r" .. GRAY .. "／" .. n .. "|r" end
-  return GRAY .. "0／" .. n .. "|r"
+  if on > 0 then return GREEN .. "●" .. on .. "|r" .. GRAY .. "/" .. n .. "|r" end
+  return GRAY .. "0/" .. n .. "|r"
 end
 
 local function buildQuestRow(row)
-  row.lvl = Label(row, "small", { 0.5, 0.46, 0.38 }); row.lvl:SetPoint("RIGHT", -82, 0); row.lvl:SetWidth(30)
+  row.lvl = Label(row, "small", { 0.5, 0.46, 0.38 }); row.lvl:SetPoint("RIGHT", -106, 0); row.lvl:SetWidth(34)
   row.lvl:SetJustifyH("RIGHT")
-  row.count = Label(row, "small"); row.count:SetPoint("RIGHT", -6, 0); row.count:SetWidth(70); row.count:SetJustifyH("RIGHT")
+  row.count = Label(row, "small"); row.count:SetPoint("RIGHT", -6, 0); row.count:SetWidth(96); row.count:SetJustifyH("RIGHT")
+  row.count:SetWordWrap(false)
   row.name = Label(row, "small"); row.name:SetPoint("LEFT", 8, 0); row.name:SetPoint("RIGHT", row.lvl, "LEFT", -6, 0)
   row.name:SetWordWrap(false)
   row.head = Label(row, "small", { 0.91, 0.72, 0.29 }); row.head:SetPoint("LEFT", 4, -2); row.head:SetPoint("RIGHT", -4, 0)
@@ -1110,18 +1139,18 @@ local function buildQuestDetail(parent)
   d.back:SetScript("OnClick", function() S.sel = nil; UI.Refresh() end)
   d.title = Label(d); d.title:SetPoint("TOPLEFT", 10, -10); d.title:SetPoint("RIGHT", d.back, "LEFT", -6, 0)
   d.title:SetWordWrap(false)
-  d.sub = Label(d, "small", { 0.66, 0.6, 0.49 }); d.sub:SetPoint("TOPLEFT", 10, -32); d.sub:SetPoint("RIGHT", d, "RIGHT", -8, 0)
+  d.sub = Label(d, "small", { 0.66, 0.6, 0.49 }); d.sub:SetPoint("TOPLEFT", 10, -34); d.sub:SetPoint("RIGHT", d, "RIGHT", -8, 0)
   d.sub:SetWordWrap(false)
   d.objs = {}
   for i = 1, 6 do
-    local l = Label(d, "small"); l:SetPoint("TOPLEFT", 14, -52 - (i - 1) * 17); l:SetPoint("RIGHT", d, "RIGHT", -8, 0)
+    local l = Label(d, "small"); l:SetPoint("TOPLEFT", 14, -56 - (i - 1) * 21); l:SetPoint("RIGHT", d, "RIGHT", -8, 0)
     l:SetWordWrap(false); d.objs[i] = l
   end
-  d.mHead = Label(d, "small", { 0.91, 0.72, 0.29 })
-  d.members = UI.VList(d, 38, function(row)
-    row.n = Label(row, "small"); row.n:SetPoint("TOPLEFT", 6, -3); row.n:SetPoint("RIGHT", row, "RIGHT", -112, 0)
+  d.mHead = Label(d, "small", { 0.91, 0.72, 0.29 }); d.mHead:SetWordWrap(false)
+  d.members = UI.VList(d, 46, function(row)
+    row.n = Label(row, "small"); row.n:SetPoint("TOPLEFT", 6, -4); row.n:SetPoint("RIGHT", row, "RIGHT", -112, 0)
     row.n:SetWordWrap(false)
-    row.info = Label(row, "small", { 0.66, 0.6, 0.49 }); row.info:SetPoint("TOPLEFT", 6, -20)
+    row.info = Label(row, "small", { 0.66, 0.6, 0.49 }); row.info:SetPoint("TOPLEFT", 6, -25)
     row.info:SetPoint("RIGHT", row, "RIGHT", -112, 0); row.info:SetWordWrap(false)
     row.ask = Button(row, "詢問", 50, 18); row.ask:SetPoint("TOPRIGHT", -58, -3)
     row.inv = Button(row, "邀請", 50, 18); row.inv:SetPoint("TOPRIGHT", -4, -3)
@@ -1160,19 +1189,19 @@ local function refreshQuestDetail(d, q)
   for i, o in ipairs(objs) do
     if i > #d.objs then break end
     n = i
-    d.objs[i]:SetText((o[2] and GREEN or "|cffffffff") .. "・" .. o[1] .. "|r")
+    d.objs[i]:SetText((o[2] and (GREEN .. "· " .. o[1] .. "（完成）") or ("|cffffffff· " .. o[1])) .. "|r")
     d.objs[i]:Show()
   end
   for i = n + 1, #d.objs do d.objs[i]:Hide() end
-  local top = -52 - n * 17 - 8
+  local top = -56 - n * 21 - 10
   local on, open = 0, 0
   for _, m in ipairs(q.members) do
     if not m.done then open = open + 1; if m.online then on = on + 1 end end
   end
-  d.mHead:ClearAllPoints(); d.mHead:SetPoint("TOPLEFT", 10, top)
-  d.mHead:SetText(("也有這個任務　%s● %d 在線|r%s／%d 人還沒做完|r"):format(GREEN, on, GRAY, open))
+  d.mHead:ClearAllPoints(); d.mHead:SetPoint("TOPLEFT", 10, top); d.mHead:SetPoint("RIGHT", d, "RIGHT", -8, 0)
+  d.mHead:SetText(("也有這個任務：%d 人%s"):format(#q.members, on > 0 and ("，" .. GREEN .. on .. " 人在線|r") or ""))
   d.members.scroll:ClearAllPoints()
-  d.members.scroll:SetPoint("TOPLEFT", 4, top - 20)
+  d.members.scroll:SetPoint("TOPLEFT", 4, top - 24)
   d.members.scroll:SetPoint("BOTTOMRIGHT", -26, 8)
   d.members:SetData(q.members)
   local has = #q.members > 0
@@ -1181,17 +1210,23 @@ end
 
 local function buildQuests(pane)
   pane.modes = {}
-  local x = 0
+  local prev
   for _, m in ipairs({ { "shared", "有人同任務" }, { "all", "我全部的任務" } }) do
     local b = Flat(pane, m[2], 120, 24, "tab")
-    b:SetPoint("TOPLEFT", x, -2); x = x + 122
+    b.auto = 100
+    if prev then b:SetPoint("LEFT", prev, "RIGHT", 2, 0) else b:SetPoint("TOPLEFT", 0, -2) end
+    prev = b
     b:SetScript("OnClick", function() S.mode = m[1]; UI.Refresh(); pane.list:Top() end)
     pane.modes[#pane.modes + 1] = { b, m[1], m[2] }
   end
   pane.eliteBtn = Flat(pane, "只看菁英", 90, 24, "tab")
-  pane.eliteBtn:SetPoint("TOPLEFT", x + 10, -2)
+  pane.eliteBtn.auto = 80
+  pane.eliteBtn:SetLabel("只看菁英")
+  pane.eliteBtn:SetPoint("LEFT", prev, "RIGHT", 10, 0)
   pane.eliteBtn:SetScript("OnClick", function() S.elite = not S.elite; UI.Refresh(); pane.list:Top() end)
-  pane.info = Label(pane, "small", { 0.5, 0.46, 0.38 }); pane.info:SetPoint("TOPRIGHT", -6, -8)
+  pane.guideBtn = Button(pane, "帶人模式", 84, 22); pane.guideBtn:SetPoint("TOPRIGHT", -4, -3)
+  pane.guideBtn:SetScript("OnClick", function() if ns.Guide then ns.Guide.TogglePicker() end end)
+  pane.info = Label(pane, "small", { 0.5, 0.46, 0.38 }); pane.info:SetPoint("RIGHT", pane.guideBtn, "LEFT", -8, 0)
   pane.info:SetJustifyH("RIGHT")
 
   pane.listHost = CreateFrame("Frame", nil, pane)
@@ -1228,7 +1263,7 @@ local function refreshQuests(pane)
   end)
   local rows, last = {}, nil
   for _, q in ipairs(list) do
-    local group = q.elite > 0 and "菁英・副本任務" or q.cat
+    local group = q.elite > 0 and "菁英與副本任務" or q.cat
     if group ~= last then last = group; rows[#rows + 1] = { header = group } end
     rows[#rows + 1] = q
   end
@@ -1290,6 +1325,13 @@ local SETTING_GROUPS = {
   } },
   { "介面", {
     { "minimap", "顯示小地圖按鈕" },
+    { "uiScale", "主視窗大小", kind = "step", min = 0.8, max = 1.5, step = 0.1 },
+    { "uiAlpha", "主視窗背景不透明度", kind = "step", min = 0.3, max = 1, step = 0.1 },
+    { "lockMain", "鎖定主視窗位置與大小（避免誤拖）" },
+    { "guideScale", "帶人小視窗大小", kind = "step", min = 0.7, max = 1.5, step = 0.1 },
+    { "guideAlpha", "帶人小視窗背景不透明度", kind = "step", min = 0.2, max = 1, step = 0.1 },
+    { "lockGuide", "鎖定帶人小視窗位置與大小" },
+    { "reset", "重設視窗位置", kind = "button" },
   } },
 }
 
@@ -1304,11 +1346,12 @@ local HELP = {
   "/tb export　匯出公會名單",
   "/tb recipeinfo　打開專業視窗後輸入，印出配方資料欄位（測試用）",
   "/tb questinfo　印出任務日誌讀到的資料（測試同任務用）",
+  "/tb 帶人　帶人模式（要先組隊；雙方都同意後，大哥可以看到被帶的人任務進度）",
   "/tb status　診斷",
 }
 
 local function buildSettings(pane)
-  pane.checks = {}
+  pane.checks, pane.steps = {}, {}
   -- 勾選區可以捲動（項目多、視窗小的時候不會壓到底部按鈕）
   local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 0, 0); scroll:SetPoint("BOTTOMRIGHT", -24, 62)
@@ -1322,6 +1365,31 @@ local function buildSettings(pane)
     Divider(box, y - 15, 8, -8)
     y = y - 20
     for _, o in ipairs(g[2]) do
+      if o.kind == "step" then
+        -- 「－  100%  ＋」調整列
+        local l = Label(box); l:SetPoint("TOPLEFT", 14, y - 4); l:SetText(o[2])
+        local minus = Button(box, "-", 26, 20); minus:SetPoint("TOPLEFT", 200, y - 1)
+        local val = Label(box); val:SetPoint("LEFT", minus, "RIGHT", 4, 0); val:SetWidth(50); val:SetJustifyH("CENTER")
+        local plus = Button(box, "+", 26, 20); plus:SetPoint("LEFT", val, "RIGHT", 4, 0)
+        local function change(d)
+          local v = (ns.db.settings[o[1]] or 1) + d * o.step
+          v = math.floor(v * 10 + 0.5) / 10
+          v = math.max(o.min, math.min(o.max, v))
+          ns.db.settings[o[1]] = v
+          val:SetText(math.floor(v * 100 + 0.5) .. "%")
+          UI.ApplyLook()
+        end
+        minus:SetScript("OnClick", function() change(-1) end)
+        plus:SetScript("OnClick", function() change(1) end)
+        pane.steps[o[1]] = val
+        y = y - 25
+      elseif o.kind == "button" then
+        local b = Button(box, o[2], 120, 22); b:SetPoint("TOPLEFT", 14, y - 1)
+        b:SetScript("OnClick", function() UI.ResetLayout() end)
+        local tip = Label(box, "small", { 0.66, 0.6, 0.49 }); tip:SetPoint("LEFT", b, "RIGHT", 8, 0)
+        tip:SetText("視窗拖到畫面外找不回來時用")
+        y = y - 28
+      else
       local c = CreateFrame("CheckButton", nil, box, "UICheckButtonTemplate")
       c:SetSize(24, 24)
       c:SetPoint("TOPLEFT", 10, y)
@@ -1337,6 +1405,7 @@ local function buildSettings(pane)
         pane.checks[o[1]] = c
       end
       y = y - 25
+      end
     end
     y = y - 8
   end
@@ -1362,6 +1431,7 @@ end
 local function refreshSettings(pane)
   for k, c in pairs(pane.checks) do c:SetChecked(ns.db.settings[k] and true or false) end
   pane.mm:SetChecked(not ns.db.settings.minimap.hide)
+  for k, v in pairs(pane.steps) do v:SetText(math.floor((ns.db.settings[k] or 1) * 100 + 0.5) .. "%") end
   local n = 0
   for _ in pairs(ns.db.recipes) do n = n + 1 end
   pane.info:SetText(("已知 %d 位成員的專業 · 幹部：公會階級第 %d 階以上"):format(n, (ns.db.settings.officerRank or 1) + 1))
@@ -1382,7 +1452,7 @@ local function build()
   main:SetFrameStrata("HIGH")
   main:SetMovable(true); main:EnableMouse(true); main:SetClampedToScreen(true)
   main:RegisterForDrag("LeftButton")
-  main:SetScript("OnDragStart", main.StartMoving)
+  main:SetScript("OnDragStart", function(self) if not ns.db.settings.lockMain then self:StartMoving() end end)
   main:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); UI.SaveLayout() end)
   main:Hide()
   tinsert(UISpecialFrames, "TianBengFrame") -- Esc 可關閉
@@ -1408,7 +1478,7 @@ local function build()
   grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
   grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
   grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
-  grip:SetScript("OnMouseDown", function() main:StartSizing("BOTTOMRIGHT") end)
+  grip:SetScript("OnMouseDown", function() if not ns.db.settings.lockMain then main:StartSizing("BOTTOMRIGHT") end end)
   grip:SetScript("OnMouseUp", function() main:StopMovingOrSizing(); UI.SaveLayout(); UI.Refresh() end)
   local pending = false
   main:SetScript("OnSizeChanged", function()
@@ -1430,6 +1500,7 @@ local function build()
   end
   Divider(main, -55, 12, -12)
   UI.LoadLayout()
+  UI.ApplyLook()
   main:SetScript("OnShow", function() ns.RequestRoster(); UI.Refresh() end)
 end
 
@@ -1439,6 +1510,35 @@ function UI.SaveLayout()
   local point, _, rel, x, y = main:GetPoint(1)
   ns.db.settings.win = { w = math.floor(main:GetWidth() + 0.5), h = math.floor(main:GetHeight() + 0.5),
     point = point, rel = rel, x = x, y = y }
+end
+
+-- 外觀：大小（整個視窗等比例縮放）、背景不透明度
+local function texOf(t) return type(t) == "table" and t.SetAlpha and t or nil end
+function UI.SetBgAlpha(f, a)
+  if not f then return end
+  local list = { f.Bg, f.tbBg, type(f.Inset) == "table" and f.Inset.Bg or false }
+  for i = 1, 3 do
+    local t = texOf(list[i])
+    if t then t:SetAlpha(a) end
+  end
+end
+function UI.ApplyLook()
+  if not ns.db then return end
+  local s = ns.db.settings
+  if main then
+    if main.SetScale then main:SetScale(s.uiScale or 1) end
+    UI.SetBgAlpha(main, s.uiAlpha or 1)
+  end
+  if ns.Guide and ns.Guide.ApplyLook then ns.Guide.ApplyLook() end
+end
+function UI.ResetLayout()
+  ns.db.settings.win = nil
+  if main then
+    main:ClearAllPoints(); main:SetPoint("CENTER"); main:SetSize(680, 500)
+  end
+  if ns.Guide and ns.Guide.ResetLayout then ns.Guide.ResetLayout() end
+  ns.Print("視窗位置已重設到畫面中間。")
+  UI.Refresh()
 end
 
 function UI.LoadLayout()
