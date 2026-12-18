@@ -1194,10 +1194,12 @@ async function loadNews(){ if (newsTried) return newsData; newsTried = true;
   try { const r = await fetch(NEWS_URL, {cache:"no-cache"}); if (r.ok) newsData = await r.json(); } catch(e) {} return newsData; }
 function newsHtml(){
   if (!newsTried) { loadNews().then(()=>{ if (newsData && currentTab === "feed") renderFeed(); }); return ""; }
-  const list = (newsData && newsData.items || []).slice(0, 6); if (!list.length) return "";
+  const list = (newsData && newsData.items || []).slice(0, 8); if (!list.length) return "";
   const fresh = (iso)=> iso && Date.now() - Date.parse(iso) < 48 * 3600e3;
-  return `<div class="panel"><h2>📢 官方公告 <span class="meta">《魔獸世界：永恆》・暴雪台灣官網</span></h2><table>${list.map((x)=>`<tr><td class="n" style="white-space:nowrap;text-align:left;vertical-align:top">${esc(ago(Date.parse(x.updated||x.date)))}</td><td><a href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.title)}</b></a>${fresh(x.updated||x.date)?` <span class="lg-pt" style="color:#e55;border-color:#e55">${x.updated?"更新":"新"}</span>`:""}${x.desc?`<div class="meta">${esc(x.desc)}</div>`:""}</td></tr>`).join("")}</table>
-    <p class="help">熱修正（Hotfixes）的文章暴雪會持續追加內容，標「更新」就是又有新的修正。點標題看原文。</p></div>`;
+  const row = (x)=>`<div class="nw-r"><span class="nw-t">${esc(ago(Date.parse(x.updated||x.date)))}</span><div class="nw-b"><a class="nw-a" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>${fresh(x.updated||x.date)?` <span class="lg-pt" style="color:#e55;border-color:#e55">${x.updated?"更新":"新"}</span>`:""}${x.desc?`<div class="nw-d">${esc(x.desc)}</div>`:""}</div></div>`;
+  return `<div class="panel"><h2>📢 官方公告 <span class="meta">《魔獸世界：永恆》・暴雪台灣官網</span></h2>${list.slice(0,3).map(row).join("")}
+    ${list.length > 3 ? `<details class="rec"><summary>更早的公告（${list.length-3}）</summary>${list.slice(3).map(row).join("")}</details>` : ""}
+    <p class="help" style="margin-top:6px">熱修正（Hotfixes）那篇暴雪會持續追加內容，標「更新」就是又有新的修正。點標題看原文。</p></div>`;
 }
 // ===== 最新成就動態 =====
 // ===== 公會進出紀錄（ah-data 分支的 guildlog.json，每小時比對，保留 30 天）=====
