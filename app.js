@@ -463,6 +463,10 @@ async function renderGuides(){
     ${(()=>{ if (!ah || g.kind==="gather" || !tierSum.length) return ""; const tot = tierSum.reduce((a,x)=>a+(x?x.total:0),0); const miss = new Set(); tierSum.forEach((x)=>x&&x.miss.forEach((n)=>miss.add(n)));
       return tot ? `<div class="ah-delay">💰 照這份路線，現在材料在拍賣場大約要 <b>${money(tot)}</b>（每段的花費標在右邊）。${miss.size?`沒算到：${[...miss].slice(0,8).map(esc).join("、")}${miss.size>8?"等":""}（拍賣場沒有價格，多半是商人有賣）。`:""}商人有賣的材料（線、染料、空瓶等）通常比拍賣場便宜；前面做的成品拿來當後面的材料時，會重複計算。價格約每小時更新，以遊戲內為準。</div>` : ""; })()}
     ${tiers}
+    ${g.buffs ? (()=>{ const B = g.buffs; return `<h3 style="margin:16px 0 8px">${esc(B.title)}</h3><p class="help" style="margin:0 0 8px">${esc(B.intro)}</p>
+      ${B.rows.map((r)=>`<div class="g-promo"><h4>${esc(r.attr)} <span class="meta" style="font-weight:400">${esc(r.ladder)}</span></h4>${r.note?`<div class="need">${esc(r.note)}</div>`:""}
+        ${r.dishes.map((x)=>{ const c = ah ? stepCost(x.mats) : null; return `<div class="ah-r" style="padding:4px 0"><span class="nm"><span class="it-link"${itemAttr(x.name)}>${esc(x.name)}</span> <span class="meta">${esc(x.need)}</span><span class="sub">${esc(x.mats)}</span></span>${c&&c.total?`<span class="pr">${money(c.total)}${c.miss.length?"＋":""}<small>材料</small></span>`:""}</div>`; }).join("")}</div>`).join("")}
+      <p class="help">${esc(B.source)}</p>`; })() : ""}
     <h3 style="margin:16px 0 8px">${g.kind==="gather"?"導師與小提醒":"轉階與配方"}</h3>${promos}
     <p class="help" style="margin-top:10px">${esc(guides.source||"")}・更新 ${esc(guides.updated||"")}・改版後可能有變動，以遊戲內為準。</p>`;
 }
