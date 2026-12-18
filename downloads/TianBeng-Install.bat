@@ -121,7 +121,7 @@ function Find-AddOns {
 
 }
 
-function Install-TianBeng($addons, $info) {
+function Install-TianBeng($addons, $info, $preset) {
 
   # ---------- 2. 選擇版本 ----------
   $dest = Join-Path $addons 'TianBeng'
@@ -137,6 +137,7 @@ function Install-TianBeng($addons, $info) {
     $choices += @{ kind = '測試版'; version = [string]$info.test.version; file = [string]$info.test.file; notes = [string]$info.test.notes }
   }
 
+  if ($preset) { $n = [string]$preset } else {
   Say ''
   if ($old) {
     $tag = ''
@@ -150,6 +151,7 @@ function Install-TianBeng($addons, $info) {
   }
   Say '  0. 取消'
   $n = Read-Host '輸入數字後按 Enter'
+  }
   if ($n -notmatch '^\d+$' -or [int]$n -lt 1 -or [int]$n -gt $choices.Count) { Say '已取消，沒有變更。'; return }
   $pick = $choices[[int]$n - 1]
 
@@ -282,17 +284,21 @@ function Main {
   if ($info.extras) { $extras = @($info.extras) }
 
   # 沒有其他插件時，照舊直接進天崩助手
-  if ($extras.Count -eq 0) { Install-TianBeng $addons $info; return }
+  if ($extras.Count -eq 0) { Install-TianBeng $addons $info 0; return }
 
   while ($true) {
     Say ''
     Say '要安裝或更新哪一個插件？' Cyan
     $tbOld = Get-TocVersion (Join-Path $addons 'TianBeng') @('TianBeng_Forever.toc')
-    $tbNow = '還沒安裝'
-    if ($tbOld) { $tbNow = '目前 ' + $tbOld }
-    Say ("  1. 天崩助手（公會工具，{0}）" -f $tbNow) Green
-    for ($i = 0; $i -lt $extras.Count; $i++) {
-      $x = $extras[$i]
+    if ($tbOld) { Say ("  （天崩助手目前安裝：{0}）" -f $tbOld) } else { Say '  （天崩助手還沒安裝）' }
+    $items = @(@{ type = 'tb'; preset = 1 })
+    Say ("  1. 天崩助手 正式版 {0}（建議）" -f $info.version) Green
+    if ($info.test -and $info.test.file) {
+      $items += @{ type = 'tb'; preset = 2 }
+      Say ("  2. 天崩助手 測試版 {0}  ⚠ 測試中" -f $info.test.version) Yellow
+      if ($info.test.notes) { Say ("       新功能：{0}" -f $info.test.notes) }
+    }
+    foreach ($x in $extras) {
       $f = [string]$x.folder
       $xo = $null
       if ($f -match '^[A-Za-z0-9]+$') { $xo = Get-TocVersion (Join-Path $addons $f) @(($f + '_Forever.toc'), ($f + '.toc')) }
@@ -300,16 +306,19 @@ function Main {
       if ($xo) { $now = '目前 ' + $xo }
       $tag = ''
       if ($x.test) { $tag = '  ⚠ 測試中' }
-      Say ("  {0}. {1}（{2}）{3}" -f ($i + 2), $x.name, $now, $tag) Yellow
+      $items += @{ type = 'extra'; x = $x }
+      Say ("  {0}. {1} {2}（{3}）{4}" -f $items.Count, $x.name, $x.version, $now, $tag) Yellow
     }
     Say '  0. 結束'
     $n = Read-Host '輸入數字後按 Enter'
     if ($n -notmatch '^\d+$' -or [int]$n -eq 0) { break }
     $k = [int]$n
     try {
-      if ($k -eq 1) { Install-TianBeng $addons $info }
-      elseif ($k -ge 2 -and $k -le $extras.Count + 1) { Install-Extra $addons $extras[$k - 2] }
-      else { Say '沒有這個選項。' }
+      if ($k -ge 1 -and $k -le $items.Count) {
+        $it = $items[$k - 1]
+        if ($it.type -eq 'tb') { Install-TianBeng $addons $info $it.preset }
+        else { Install-Extra $addons $it.x }
+      } else { Say '沒有這個選項。' }
     } catch {
       Say ''
       Say ('安裝失敗：' + $_.Exception.Message) Red
