@@ -48,6 +48,8 @@
   - `check.cjs`（手動）：用暴雪官方名稱校對資料，結果存 `lookup` 分支的 `check.json`。比對名稱時，`ah-data` 的 `names.json`＋`recipes.json` 當字典比 Blizzard 搜尋準。
   - `addon-favor.cjs`：把 `data/favor.json` 的木箱資料轉成插件用的 `addon/TianBeng/FavorData.lua`（見下方）。
 - `downloads/TianBeng-Install.bat`：Windows 一鍵安裝／更新天崩助手（批次檔外殼＋PowerShell）。讀 `downloads/version.json` 下載最新 zip，自動找永恆版的 AddOns 資料夾（找不到請使用者選一次，記在 `%APPDATA%\TianBeng\addons-path.txt`）。批次檔那幾行要保持純英文、檔案用 CRLF、不能有 BOM。
+- 一鍵安裝程式也能裝公會其他自製插件：`downloads/version.json` 的 `extras` 陣列（`name`、`folder`、`desc`、`version`、`file`、`test`、`notes`），執行後先出現選單（1 是天崩助手，其他依序排）。`test: true` 會標示「測試中」並要求輸入 Y，裝過的可以選「移除」。
+- **爆你個頭（CritOnYou）**：Louis 另做的獨立插件（不掛「天崩」名稱），把暴雪原本的戰鬥數字換成粗字型（內附 Luckiest Guy、Bangers，授權檔在 `Fonts/`），`/coy` 指令。因為新版不准讀戰鬥紀錄，只能改 `DAMAGE_TEXT_FONT` 和 `WorldTextScale`，做不出自訂爆擊特效。測試中：程式碼在 `critonyou-test` 分支的 `addon/CritOnYou/`，zip 在 `downloads/test/`，版本號規則跟天崩助手一樣（`0.1.0.testN`）。
 - 推到 `main` 後，Vercel 會自動部署，大約一分鐘生效。
 
 ## 天崩助手（插件）

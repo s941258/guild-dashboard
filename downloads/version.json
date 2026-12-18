@@ -5,5 +5,16 @@
     "version": "0.2.4.test7",
     "file": "test/TianBeng-0.2.4.test7.zip",
     "notes": "帶人模式（組隊後大哥可以看被帶的人任務進度，依區域分組）；外觀設定（視窗大小、背景透明度、鎖定位置）"
-  }
+  },
+  "extras": [
+    {
+      "name": "爆你個頭",
+      "folder": "CritOnYou",
+      "desc": "把戰鬥數字換成粗大醒目的字型，爆擊更明顯（指令 /coy）",
+      "version": "0.1.0.test4",
+      "file": "test/CritOnYou-0.1.0.test4.zip",
+      "test": true,
+      "notes": "兩款粗字型可選（/coy font），數字大小可調（/coy size 1.5）"
+    }
+  ]
 }
