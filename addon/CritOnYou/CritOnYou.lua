@@ -3,7 +3,7 @@
 -- test5：插件一載入就立刻換字型（不等存檔載入），並同時改 CombatTextFont
 
 local ADDON = ...
-local VERSION = "0.1.0.test6"
+local VERSION = "0.1.0.test7"
 local PATH = "Interface\\AddOns\\CritOnYou\\Fonts\\"
 
 local FONTS = {
@@ -48,6 +48,7 @@ Trace("2 剛設定完")
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
+ev:RegisterEvent("PLAYER_ENTERING_WORLD")
 ev:SetScript("OnEvent", function(_, event, arg1)
     if event == "ADDON_LOADED" and arg1 == ADDON then
         CritOnYouDB = CritOnYouDB or {}
@@ -60,6 +61,12 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         Trace("5 登入時")
         ApplyFont()
         Trace("6 登入後再設一次")
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        -- 遊戲在登入時會把字型改回預設，進入世界時再設一次
+        if DAMAGE_TEXT_FONT ~= ((FONTS[db.font] and FONTS[db.font].file) or ORIGINAL_FONT) then
+            Trace("7 進入世界時被改回")
+        end
+        ApplyFont()
         Print(VERSION .. " 已載入，目前字型：" .. FONTS[db.font].name .. "（/coy 看指令）")
     end
 end)
@@ -72,6 +79,28 @@ local function SafeSetCVar(name, value)
     local ok = pcall(SetCVar, name, value)
     if not ok then Print("這個設定在永恆版改不了：" .. name) end
     return ok
+end
+
+-- 永恆版的設定名稱多了 _v2，舊名稱當備用
+local function CVarName(base)
+    local v2 = base .. "_v2"
+    if GetCVar(v2) ~= nil then return v2 end
+    if GetCVar(base) ~= nil then return base end
+    return nil
+end
+
+local function GetCV(base)
+    local n = CVarName(base)
+    return n and GetCVar(n), n
+end
+
+local function SetCV(base, value)
+    local n = CVarName(base)
+    if not n then Print("永恆版沒有這個設定：" .. base); return false end
+    -- 第一次改之前先記下原本的值，/coy reset 用
+    db.orig = db.orig or {}
+    if db.orig[n] == nil then db.orig[n] = GetCVar(n) end
+    return SafeSetCVar(n, tostring(value))
 end
 
 local function OnOff(v) return v and "|cff00ff00開|r" or "|cffff4040關|r" end
@@ -98,16 +127,38 @@ SlashCmdList.CRITONYOU = function(msg)
     elseif cmd == "size" then
         local n = tonumber(arg)
         if n and n >= 0.5 and n <= 2.5 then
-            if SafeSetCVar("WorldTextScale", tostring(n)) then
+            if SetCV("WorldTextScale", n) then
                 Print("數字大小：" .. n .. "（暴雪預設是 1）")
             end
         else
-            Print("用法：/coy size 1.5（範圍 0.5 ~ 2.5，目前 " .. tostring(GetCVar("WorldTextScale")) .. "）")
+            Print("用法：/coy size 1.5（範圍 0.5 ~ 2.5，目前 " .. tostring(GetCV("WorldTextScale")) .. "）")
+        end
+
+    elseif cmd == "pop" then
+        -- 爆擊彈出的力道（暴雪預設 8）
+        local n = tonumber(arg)
+        if n and n >= 1 and n <= 30 then
+            if SetCV("WorldTextRampPowCrit", n) then
+                Print("爆擊彈出力道：" .. n .. "（暴雪預設是 8，數字越大彈越明顯）")
+            end
+        else
+            Print("用法：/coy pop 14（範圍 1 ~ 30，目前 " .. tostring(GetCV("WorldTextRampPowCrit")) .. "）")
+        end
+
+    elseif cmd == "time" then
+        -- 數字停留／彈出的時間（暴雪預設 1）
+        local n = tonumber(arg)
+        if n and n >= 0.3 and n <= 3 then
+            if SetCV("WorldTextRampDuration", n) then
+                Print("數字彈出時間：" .. n .. " 秒（暴雪預設是 1）")
+            end
+        else
+            Print("用法：/coy time 1.5（範圍 0.3 ~ 3，目前 " .. tostring(GetCV("WorldTextRampDuration")) .. "）")
         end
 
     elseif cmd == "blizz" then
-        local new = (GetCVar("floatingCombatTextCombatDamage") == "1") and "0" or "1"
-        if SafeSetCVar("floatingCombatTextCombatDamage", new) then
+        local new = (GetCV("floatingCombatTextCombatDamage") == "1") and "0" or "1"
+        if SetCV("floatingCombatTextCombatDamage", new) then
             Print("暴雪傷害數字：" .. OnOff(new == "1"))
         end
 
@@ -141,15 +192,20 @@ SlashCmdList.CRITONYOU = function(msg)
     elseif cmd == "reset" then
         db.font = 1
         ApplyFont()
-        SafeSetCVar("WorldTextScale", "1")
-        Print("已恢復預設（字型要完全重開遊戲才會換回來）")
+        if db.orig then
+            for n, v in pairs(db.orig) do SafeSetCVar(n, v) end
+            db.orig = nil
+        end
+        Print("已恢復預設（大小、力道、時間改回原本的值）")
 
     else
         Print("版本 " .. VERSION .. "  由 liuvr 製作")
-        Print("目前字型：" .. FONTS[db.font].name .. "，大小：" .. tostring(GetCVar("WorldTextScale")))
+        Print("目前字型：" .. FONTS[db.font].name .. "，大小：" .. tostring(GetCV("WorldTextScale")) .. "，爆擊力道：" .. tostring(GetCV("WorldTextRampPowCrit")))
         Print("|cff888888（檢查用）DAMAGE_TEXT_FONT = " .. tostring(DAMAGE_TEXT_FONT) .. "|r")
         Print("/coy font  — 換字型（完全重開遊戲生效）")
         Print("/coy size 1.5  — 調整數字大小（馬上生效）")
+        Print("/coy pop 14  — 爆擊彈出力道（預設 8，越大越明顯）")
+        Print("/coy time 1.5  — 數字彈出時間（預設 1 秒）")
         Print("/coy blizz  — 開關暴雪傷害數字")
         Print("/coy reset  — 恢復預設")
         Print("/coy check  — 檢查用（截圖給會長）")
