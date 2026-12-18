@@ -900,8 +900,8 @@ function itemUses(name){
 function priceChart(points){
   if (points.length < 2) return '<p class="help" style="margin:4px 0 0">走勢要累積兩天以上的價格才會出現。</p>';
   const big = Math.max(...points.map((x)=>x.p)) >= 10000, div = big ? 10000 : 100, unit = big ? "金" : "銀";
-  const pts = points.map((x)=>({d: x.d, p: Math.round(x.p/div*100)/100}));
-  return lineChart(pts, "p", `近 30 天每日市價（${unit}）`, "#e8b84a");
+  const pts = points.map((x)=>({d: x.d, p: Math.round(x.p/div*100)/100, raw: x.p}));
+  return lineChart(pts, "p", `近 30 天每日市價（${unit}）`, "#e8b84a", (p)=>money(p.raw));
 }
 // ===== 裝備比較：選一個公會角色，點開裝備時跟他身上同部位比 =====
 let cmpKey = (()=>{ try { return localStorage.getItem("tb_cmp") || ""; } catch(e) { return ""; } })();
@@ -1358,7 +1358,8 @@ function talentCompare(m, pick){
 }
 
 // ===== 角色詳情：成長曲線（等級、裝等各一張，不用雙軸） =====
-function lineChart(points, key, label, color){
+// 折線圖：滑鼠移到圖上（手機用點的）會跳出那一天的數值，加一條垂直參考線
+function lineChart(points, key, label, color, fmt){
   const pts = points.filter((p)=>p[key] != null);
   if (pts.length < 2) return "";
   const W = Math.max(260, Math.min(680, (($("#dlgDetail")||{}).clientWidth || 360) - 40)), H = 120, L = 34, R = 10, T = 12, B = 22;
@@ -1366,21 +1367,42 @@ function lineChart(points, key, label, color){
   const t0 = Date.parse(pts[0].d), t1 = Date.parse(pts[pts.length-1].d), span = Math.max(1, t1 - t0);
   const x = (p)=> L + (Date.parse(p.d)-t0)/span*(W-L-R), y = (v)=> T + (1-(v-lo)/(hi-lo))*(H-T-B);
   const path = pts.map((p,i)=>`${i?"L":"M"}${x(p).toFixed(1)},${y(+p[key]).toFixed(1)}`).join("");
-  const dots = pts.length <= 40 ? pts.map((p)=>`<circle cx="${x(p).toFixed(1)}" cy="${y(+p[key]).toFixed(1)}" r="4" fill="${color}" stroke="var(--panel)" stroke-width="2"><title>${esc(p.d)}：${label} ${esc(p[key])}</title></circle>`).join("") : "";
+  const dots = pts.length <= 40 ? pts.map((p)=>`<circle cx="${x(p).toFixed(1)}" cy="${y(+p[key]).toFixed(1)}" r="4" fill="${color}" stroke="var(--panel)" stroke-width="2"/>`).join("") : "";
+  const data = pts.map((p)=>[+x(p).toFixed(1), +y(+p[key]).toFixed(1), `${p.d.slice(5).replace("-","/")}　${fmt ? fmt(p) : p[key]}`]);
   return `<div class="meta" style="margin-top:8px">${label}</div>
-  <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}變化">
+  <div class="lc" data-pts="${esc(JSON.stringify(data))}" style="position:relative;width:${W}px;max-width:100%">
+  <svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}變化" style="display:block;touch-action:pan-y">
     <line x1="${L}" x2="${W-R}" y1="${y(lo)}" y2="${y(lo)}" stroke="#3d3324"/><line x1="${L}" x2="${W-R}" y1="${y(hi)}" y2="${y(hi)}" stroke="#2c2419" stroke-dasharray="3 3"/>
     <text x="${L-6}" y="${y(hi)+4}" text-anchor="end" fill="#a8997e" font-size="11">${esc(+hi.toFixed(1))}</text>
     <text x="${L-6}" y="${y(lo)+4}" text-anchor="end" fill="#a8997e" font-size="11">${esc(+lo.toFixed(1))}</text>
     <text x="${L}" y="${H-6}" fill="#a8997e" font-size="11">${esc(pts[0].d.slice(5))}</text>
     <text x="${W-R}" y="${H-6}" text-anchor="end" fill="#a8997e" font-size="11">${esc(pts[pts.length-1].d.slice(5))}</text>
+    <line class="lc-x" x1="0" x2="0" y1="${T}" y2="${H-B}" stroke="#a8997e" stroke-dasharray="2 3" visibility="hidden"/>
     <path d="${path}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>${dots}
-  </svg>`;
+    <circle class="lc-dot" r="6" fill="${color}" stroke="#fff" stroke-width="2" visibility="hidden"/>
+  </svg><div class="lc-tip" hidden></div></div>`;
 }
+function lcMove(e){
+  const box = e.target.closest && e.target.closest(".lc"); if (!box) return;
+  const svg = box.querySelector("svg"), r = svg.getBoundingClientRect(), pts = JSON.parse(box.dataset.pts);
+  const cx = ((e.touches ? e.touches[0].clientX : e.clientX) - r.left) * (svg.viewBox.baseVal.width / r.width);
+  let best = pts[0]; for (const p of pts) if (Math.abs(p[0]-cx) < Math.abs(best[0]-cx)) best = p;
+  const ln = box.querySelector(".lc-x"), dot = box.querySelector(".lc-dot"), tip = box.querySelector(".lc-tip");
+  ln.setAttribute("x1", best[0]); ln.setAttribute("x2", best[0]); ln.setAttribute("visibility", "visible");
+  dot.setAttribute("cx", best[0]); dot.setAttribute("cy", best[1]); dot.setAttribute("visibility", "visible");
+  tip.textContent = best[2]; tip.hidden = false;
+  const k = r.width / svg.viewBox.baseVal.width, tw = tip.offsetWidth;
+  tip.style.left = Math.max(0, Math.min(best[0]*k - tw/2, r.width - tw)) + "px"; tip.style.top = Math.max(0, best[1]*k - 34) + "px";
+}
+function lcHide(box){ if (!box) return; for (const c of box.querySelectorAll(".lc-x,.lc-dot")) c.setAttribute("visibility","hidden"); const t = box.querySelector(".lc-tip"); if (t) t.hidden = true; }
+document.addEventListener("mousemove", lcMove);
+document.addEventListener("touchstart", lcMove, { passive: true });
+document.addEventListener("touchmove", lcMove, { passive: true });
+document.addEventListener("mouseout", (e)=>{ const b = e.target.closest && e.target.closest(".lc"); if (b && !(e.relatedTarget && b.contains(e.relatedTarget))) lcHide(b); });
 function growthHtml(m){
   const s = seriesOf(m);
   if (s.length < 2) return '<p class="help">每日快照累積兩天以上就會出現曲線。</p>';
-  return lineChart(s, "lv", "等級", "#e8b84a") + lineChart(s, "il", "裝備等級", "#8788ee");
+  return lineChart(s, "lv", "等級", "#e8b84a", (p)=>`${p.lv} 級`) + lineChart(s, "il", "裝備等級", "#8788ee", (p)=>`裝等 ${p.il}`);
 }
 
 function readCache(){ try{ const v = JSON.parse(localStorage.getItem(CACHE_KEY)); if (v && Array.isArray(v.members)) return v; }catch(e){} return null; }
