@@ -465,7 +465,7 @@ async function renderGuides(){
     ${tiers}
     ${g.buffs ? (()=>{ const B = g.buffs; return `<h3 style="margin:16px 0 8px">${esc(B.title)}</h3><p class="help" style="margin:0 0 8px">${esc(B.intro)}</p>
       ${B.rows.map((r)=>`<div class="g-promo"><h4>${esc(r.attr)} <span class="meta" style="font-weight:400">${esc(r.ladder)}</span></h4>${r.note?`<div class="need">${esc(r.note)}</div>`:""}
-        ${r.dishes.map((x)=>{ const c = ah ? stepCost(x.mats) : null; return `<div class="ah-r" style="padding:4px 0"><span class="nm"><span class="it-link"${itemAttr(x.name)}>${esc(x.name)}</span> <span class="meta">${esc(x.need)}</span><span class="sub">${esc(x.mats)}</span></span>${c&&c.total?`<span class="pr">${money(c.total)}${c.miss.length?"＋":""}<small>材料</small></span>`:""}</div>`; }).join("")}</div>`).join("")}
+        ${r.dishes.map((x)=>{ const c = ah ? stepCost(x.mats.split("、").map((p)=>p.trim().replace(/\s*×\s*(\d+)$/, " $1")).map((p)=>/\s\d+$/.test(p) ? p : p + " 1").join("、")) : null; return `<div class="ah-r" style="padding:4px 0"><span class="nm"><span class="it-link"${itemAttr(x.name)}>${esc(x.name)}</span> <span class="meta">${esc(x.need)}</span><span class="sub">${esc(x.mats)}</span></span>${c&&c.total?`<span class="pr">${money(c.total)}${c.miss.length?"＋":""}<small>材料</small></span>`:""}</div>`; }).join("")}</div>`).join("")}
       <p class="help">${esc(B.source)}</p>`; })() : ""}
     <h3 style="margin:16px 0 8px">${g.kind==="gather"?"導師與小提醒":"轉階與配方"}</h3>${promos}
     <p class="help" style="margin-top:10px">${esc(guides.source||"")}・更新 ${esc(guides.updated||"")}・改版後可能有變動，以遊戲內為準。</p>`;
