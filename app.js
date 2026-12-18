@@ -1191,13 +1191,16 @@ function renderProfs(){
 const NEWS_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/news.json";
 let newsData = null, newsTried = false;
 async function loadNews(){ if (newsTried) return newsData; newsTried = true;
-  try { const r = await fetch(NEWS_URL, {cache:"no-cache"}); if (r.ok) newsData = await r.json(); } catch(e) {} return newsData; }
+  // 自動抓的官網公告＋會長手動貼的公告（data/news-manual.json，例如官網還沒翻譯的熱修正）
+  const [auto, man] = await Promise.all([fetch(NEWS_URL, {cache:"no-cache"}).then((r)=>r.ok?r.json():null).catch(()=>null), fetch("data/news-manual.json", {cache:"no-cache"}).then((r)=>r.ok?r.json():null).catch(()=>null)]);
+  const items = [...((auto&&auto.items)||[]), ...((man&&man.items)||[])].sort((a,b)=>(b.updated||b.date||"").localeCompare(a.updated||a.date||""));
+  newsData = items.length ? { items } : null; return newsData; }
 const md = (d)=> d ? `${+d.slice(5,7)}/${+d.slice(8,10)}` : "—";
 function newsHtml(){
   if (!newsTried) { loadNews().then(()=>{ if (newsData && currentTab === "feed") renderFeed(); }); return ""; }
   const list = (newsData && newsData.items || []).slice(0, 8); if (!list.length) return "";
   const fresh = (iso)=> iso && Date.now() - Date.parse(iso) < 48 * 3600e3;
-  const row = (x)=>`<div class="nw-r"><span class="nw-t">${esc(ago(Date.parse(x.updated||x.date)))}</span><div class="nw-b"><a class="nw-a" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>${fresh(x.updated||x.date)?` <span class="lg-pt" style="color:#e55;border-color:#e55">${x.updated?"更新":"新"}</span>`:""}${x.desc?`<div class="nw-d">${esc(x.desc)}</div>`:""}${x.enLatest && (!x.zhLatest || x.enLatest > x.zhLatest) ? `<div class="nw-d" style="color:var(--gold);-webkit-line-clamp:3">⚠️ 中文版只翻到 ${esc(md(x.zhLatest))}，最新的修正（${esc(md(x.enLatest))}）還沒翻譯：<a href="${esc(x.enUrl)}" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline">看英文版 →</a></div>` : ""}</div></div>`;
+  const row = (x)=>`<div class="nw-r"><span class="nw-t">${esc(ago(Date.parse(x.updated||x.date)))}</span><div class="nw-b">${x.url?`<a class="nw-a" href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title)}</a>`:`<b class="nw-a">${esc(x.title)}</b>`}${fresh(x.updated||x.date)?` <span class="lg-pt" style="color:#e55;border-color:#e55">${x.updated?"更新":"新"}</span>`:""}${x.desc?`<div class="nw-d"${x.body?' style="-webkit-line-clamp:3"':""}>${esc(x.desc)}</div>`:""}${x.body?`<details class="rec" style="margin-top:4px"><summary>看完整內容</summary><div class="nw-body">${esc(x.body)}</div>${x.src?`<p class="help" style="margin:4px 0 0">來源：${esc(x.src)}</p>`:""}</details>`:""}${x.enLatest && (!x.zhLatest || x.enLatest > x.zhLatest) ? `<div class="nw-d" style="color:var(--gold);-webkit-line-clamp:3">⚠️ 中文版只翻到 ${esc(md(x.zhLatest))}，最新的修正（${esc(md(x.enLatest))}）還沒翻譯：<a href="${esc(x.enUrl)}" target="_blank" rel="noopener" style="color:var(--gold);text-decoration:underline">看英文版 →</a></div>` : ""}</div></div>`;
   return `<div class="panel"><h2>📢 官方公告 <span class="meta">《魔獸世界：永恆》・暴雪台灣官網</span></h2>${list.slice(0,3).map(row).join("")}
     ${list.length > 3 ? `<details class="rec"><summary>更早的公告（${list.length-3}）</summary>${list.slice(3).map(row).join("")}</details>` : ""}
     <p class="help" style="margin-top:6px">熱修正（Hotfixes）那篇暴雪會持續追加內容，標「更新」就是又有新的修正。點標題看原文。</p></div>`;
