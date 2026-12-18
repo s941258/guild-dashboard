@@ -11,10 +11,10 @@
       "name": "爆你個頭",
       "folder": "CritOnYou",
       "desc": "把戰鬥數字換成粗大醒目的字型，爆擊更明顯（指令 /coy）",
-      "version": "0.1.0.test6",
-      "file": "test/CritOnYou-0.1.0.test6.zip",
+      "version": "0.1.0.test7",
+      "file": "test/CritOnYou-0.1.0.test7.zip",
       "test": true,
-      "notes": "兩款粗字型可選（/coy font，完全重開遊戲生效），數字大小可調（/coy size 1.5）"
+      "notes": "數字大小（/coy size 1.5）、爆擊彈出力道（/coy pop 14）、彈出時間（/coy time 1.5）；粗字型測試中"
     }
   ]
 }
