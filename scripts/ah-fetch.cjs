@@ -217,6 +217,21 @@ function watchNames() {
         else news.items.push({ id, title, desc, url, date: iso, seen: new Date().toISOString() });
         n++;
       }
+      // 熱修正文章：中文版常常翻譯落後（標題日期會更新、內容卻還停在舊的），比對中英文版最新的修正日期
+      const MON = { January: 1, February: 2, March: 3, April: 4, May: 5, June: 6, July: 7, August: 8, September: 9, October: 10, November: 11, December: 12 };
+      const latest = (txt, en) => { let best = null;
+        const reZh = /(\d{4})\s*年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日/g, reEn = /(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s*(\d{4})/g; let x;
+        if (!en) while ((x = reZh.exec(txt))) { const d = `${x[1]}-${String(x[2]).padStart(2, "0")}-${String(x[3]).padStart(2, "0")}`; if (!best || d > best) best = d; }
+        else while ((x = reEn.exec(txt))) { const d = `${x[3]}-${String(MON[x[1]]).padStart(2, "0")}-${String(x[2]).padStart(2, "0")}`; if (!best || d > best) best = d; }
+        return best; };
+      for (const it of news.items.filter((x) => /hotfix|修正項目|熱修正/i.test(x.title)).slice(0, 2)) {
+        try {
+          const [zh, en] = await Promise.all([it.url, `https://worldofwarcraft.blizzard.com/en-us/news/${it.id}`].map((u) => fetch(u, { headers: { "User-Agent": "TianBengGuildBot/1.0 (guild dashboard)" } }).then((r) => (r.ok ? r.text() : ""))));
+          const body = (h) => { const i = h.indexOf("detail"); return h.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<[^>]+>/g, " "); };
+          it.zhLatest = latest(body(zh), false); it.enLatest = latest(body(en), true);
+          it.enUrl = `https://worldofwarcraft.blizzard.com/en-us/news/${it.id}`;
+        } catch {}
+      }
       news.items.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
       const cut = Date.now() - KEEP_DAYS * 864e5; news.items = news.items.filter((x) => Date.parse(x.date || x.seen) > cut).slice(0, 40);
       news.updatedAt = new Date().toISOString();
