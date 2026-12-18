@@ -3,7 +3,7 @@
 -- test5：插件一載入就立刻換字型（不等存檔載入），並同時改 CombatTextFont
 
 local ADDON = ...
-local VERSION = "0.1.0.test8"
+local VERSION = "0.1.0.test9"
 local PATH = "Interface\\AddOns\\CritOnYou\\Fonts\\"
 
 local FONTS = {
@@ -61,13 +61,13 @@ ev:SetScript("OnEvent", function(_, event, arg1)
         Trace("5 登入時")
         ApplyFont()
         Trace("6 登入後再設一次")
+        Print(VERSION .. " 已載入，輸入 /coy 打開設定視窗")
     elseif event == "PLAYER_ENTERING_WORLD" then
         -- 遊戲在登入時會把字型改回預設，進入世界時再設一次
         if DAMAGE_TEXT_FONT ~= ((FONTS[db.font] and FONTS[db.font].file) or ORIGINAL_FONT) then
             Trace("7 進入世界時被改回")
         end
         ApplyFont()
-        Print(VERSION .. " 已載入，目前字型：" .. FONTS[db.font].name .. "（/coy 看指令）")
     end
 end)
 
@@ -104,6 +104,194 @@ local function SetCV(base, value)
 end
 
 local function OnOff(v) return v and "|cff00ff00開|r" or "|cffff4040關|r" end
+
+
+------------------------------------------------------------
+-- 設定視窗（/coy 打開）
+------------------------------------------------------------
+local win
+
+local function MakeButton(parent, text, w)
+    local ok, b = pcall(CreateFrame, "Button", nil, parent, "UIPanelButtonTemplate")
+    if not ok or not b then
+        b = CreateFrame("Button", nil, parent)
+        local t = b:CreateTexture(nil, "BACKGROUND")
+        t:SetAllPoints()
+        t:SetColorTexture(0.35, 0.15, 0.05, 0.9)
+        local fs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        fs:SetPoint("CENTER")
+        b:SetFontString(fs)
+    end
+    b:SetSize(w or 90, 24)
+    b:SetText(text)
+    return b
+end
+
+local function Round(v, step)
+    return math.floor(v / step + 0.5) * step
+end
+
+-- 一條滑桿：label、設定名稱（不含 _v2）、範圍、間隔、暴雪預設、說明
+local function MakeSlider(parent, y, label, base, minV, maxV, step, default, hint)
+    local row = {}
+    local l = parent:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    l:SetPoint("TOPLEFT", 20, y)
+    l:SetText(label)
+
+    local h = parent:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    h:SetPoint("TOPLEFT", 20, y - 18)
+    h:SetText(hint .. "（預設 " .. default .. "）")
+
+    local s = CreateFrame("Slider", nil, parent)
+    s:SetOrientation("HORIZONTAL")
+    s:SetSize(200, 18)
+    s:SetPoint("TOPLEFT", 170, y - 2)
+    s:SetMinMaxValues(minV, maxV)
+    s:SetValueStep(step)
+    pcall(s.SetObeyStepOnDrag, s, true)
+    s:EnableMouse(true)
+    local track = s:CreateTexture(nil, "BACKGROUND")
+    track:SetPoint("LEFT")
+    track:SetPoint("RIGHT")
+    track:SetHeight(4)
+    track:SetColorTexture(0.5, 0.5, 0.5, 0.8)
+    local thumb = s:CreateTexture(nil, "OVERLAY")
+    thumb:SetSize(12, 18)
+    thumb:SetColorTexture(1, 0.6, 0.1, 1)
+    s:SetThumbTexture(thumb)
+
+    local val = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    val:SetPoint("LEFT", s, "RIGHT", 10, 0)
+
+    s:SetScript("OnValueChanged", function(self, v)
+        v = Round(v, step)
+        val:SetText(tostring(v))
+        if not self.loading then self.pending = v end
+    end)
+    -- 放開滑鼠才真的套用，避免拖動時一直改設定
+    s:SetScript("OnMouseUp", function(self)
+        if self.pending then
+            local v = self.pending
+            self.pending = nil
+            SetCV(base, v)
+        end
+    end)
+
+    row.slider = s
+    row.Refresh = function()
+        local cur = tonumber((GetCV(base))) or default
+        s.loading = true
+        s:SetValue(cur)
+        s.loading = false
+        val:SetText(tostring(Round(cur, step)))
+        if not CVarName(base) then
+            val:SetText("|cffff4040無此設定|r")
+        end
+    end
+    return row
+end
+
+local function BuildWindow()
+    local f = CreateFrame("Frame", "CritOnYouWindow", UIParent)
+    f:SetSize(440, 380)
+    f:SetPoint("CENTER")
+    f:SetFrameStrata("DIALOG")
+    f:SetMovable(true)
+    f:EnableMouse(true)
+    f:SetClampedToScreen(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    tinsert(UISpecialFrames, "CritOnYouWindow") -- 按 Esc 可關閉
+
+    local bg = f:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(0.05, 0.05, 0.08, 0.92)
+    local top = f:CreateTexture(nil, "BORDER")
+    top:SetPoint("TOPLEFT")
+    top:SetPoint("TOPRIGHT")
+    top:SetHeight(32)
+    top:SetColorTexture(0.45, 0.15, 0.02, 0.95)
+
+    local title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    title:SetPoint("TOPLEFT", 14, -8)
+    title:SetText("爆你個頭  |cffaaaaaa戰鬥數字設定|r")
+
+    local close = MakeButton(f, "X", 26)
+    close:SetPoint("TOPRIGHT", -4, -4)
+    close:SetScript("OnClick", function() f:Hide() end)
+
+    f.rows = {
+        MakeSlider(f, -50,  "爆擊彈出力道", "WorldTextRampPowCrit", 1, 30, 1, 8, "只影響爆擊，越大越明顯"),
+        MakeSlider(f, -100, "彈出時間（秒）", "WorldTextRampDuration", 0.3, 3, 0.1, 1, "數字放大彈出的時間"),
+        MakeSlider(f, -150, "全部數字大小", "WorldTextScale", 0.5, 2.5, 0.1, 1, "一般傷害和爆擊一起放大"),
+    }
+
+    -- 暴雪傷害數字開關
+    local blizz = MakeButton(f, "", 200)
+    blizz:SetPoint("TOPLEFT", 20, -205)
+    local function RefreshBlizz()
+        blizz:SetText("傷害數字：" .. ((GetCV("floatingCombatTextCombatDamage") == "1") and "開" or "關"))
+    end
+    blizz:SetScript("OnClick", function()
+        local new = (GetCV("floatingCombatTextCombatDamage") == "1") and "0" or "1"
+        SetCV("floatingCombatTextCombatDamage", new)
+        RefreshBlizz()
+    end)
+
+    -- 字型（測試中）
+    local fl = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    fl:SetPoint("TOPLEFT", 20, -245)
+    fl:SetText("字型 |cffaaaaaa(測試中，完全重開遊戲生效)|r")
+    f.fontBtns = {}
+    local labels = { "粗胖", "漫畫", "原本" }
+    for i = 1, #FONTS do
+        local b = MakeButton(f, labels[i], 80)
+        b:SetPoint("TOPLEFT", 20 + (i - 1) * 88, -268)
+        b:SetScript("OnClick", function()
+            db.font = i
+            ApplyFont()
+            Print("字型改成：" .. FONTS[i].name .. "（完全重開遊戲生效）")
+            f:Refresh()
+        end)
+        f.fontBtns[i] = b
+    end
+    local ft = MakeButton(f, "字型測試", 90)
+    ft:SetPoint("TOPLEFT", 284, -268)
+    ft:SetScript("OnClick", function() SlashCmdList.CRITONYOU("fonttest") end)
+
+    -- 底部
+    local reset = MakeButton(f, "全部恢復預設", 130)
+    reset:SetPoint("BOTTOMLEFT", 20, 16)
+    reset:SetScript("OnClick", function()
+        SlashCmdList.CRITONYOU("reset")
+        f:Refresh()
+    end)
+    local foot = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    foot:SetPoint("BOTTOMRIGHT", -14, 22)
+    foot:SetText(VERSION .. "  由 liuvr 製作")
+
+    local note = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    note:SetPoint("BOTTOMLEFT", 20, 48)
+    note:SetText("拖動滑桿、放開滑鼠就套用；戰鬥中不能改")
+
+    function f:Refresh()
+        for _, r in ipairs(self.rows) do r.Refresh() end
+        RefreshBlizz()
+        for i, b in ipairs(self.fontBtns) do
+            b:SetText((i == db.font) and ("> " .. labels[i] .. " <") or labels[i])
+        end
+    end
+    f:SetScript("OnShow", function(self) self:Refresh() end)
+    f:Hide()
+    return f
+end
+
+local function ToggleWindow()
+    if InCombatLockdown() then Print("戰鬥中不能開設定視窗"); return end
+    win = win or BuildWindow()
+    if win:IsShown() then win:Hide() else win:Show() end
+end
 
 SLASH_CRITONYOU1 = "/coy"
 SLASH_CRITONYOU2 = "/critonyou"
@@ -232,10 +420,14 @@ SlashCmdList.CRITONYOU = function(msg)
         end
         Print("已恢復預設（大小、力道、時間改回原本的值）")
 
+    elseif cmd == "" then
+        ToggleWindow()
+
     else
         Print("版本 " .. VERSION .. "  由 liuvr 製作")
         Print("目前字型：" .. FONTS[db.font].name .. "，大小：" .. tostring(GetCV("WorldTextScale")) .. "，爆擊力道：" .. tostring(GetCV("WorldTextRampPowCrit")))
         Print("|cff888888（檢查用）DAMAGE_TEXT_FONT = " .. tostring(DAMAGE_TEXT_FONT) .. "|r")
+        Print("/coy  — 打開設定視窗")
         Print("/coy font  — 換字型（完全重開遊戲生效）")
         Print("/coy size 1.5  — 調整數字大小（馬上生效）")
         Print("/coy pop 14  — 爆擊彈出力道（預設 8，越大越明顯）")
