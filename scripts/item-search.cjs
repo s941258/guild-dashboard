@@ -4,6 +4,12 @@ const { bnet } = require("../lib/bnet.js");
 const S = "static-forever-tw";
 (async () => {
   const q = process.env.Q || "", out = { q, at: new Date().toISOString(), hits: [] };
+  if (/^\d+$/.test(q)) {   // 直接用物品編號查
+    out.item = await bnet(`/data/wow/item/${q}`, S).catch((e) => ({ err: String(e) }));
+    out.media = await bnet(`/data/wow/media/item/${q}`, S).catch((e) => ({ err: String(e) }));
+    out.searchByName = out.item && out.item.name ? await bnet(`/data/wow/search/item?name.zh_TW=${encodeURIComponent(out.item.name)}&_pageSize=20`, S).catch((e) => ({ err: String(e) })) : null;
+    fs.mkdirSync("pb", { recursive: true }); fs.writeFileSync("pb/probe.json", JSON.stringify(out, null, 1)); return;
+  }
   const keys = [q, ...q.length > 2 ? [q.slice(0, 2), q.slice(-2)] : []];
   const seen = new Set();
   for (const k of keys) {
