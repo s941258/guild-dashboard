@@ -1,0 +1,22 @@
+{
+ "q": "3414",
+ "at": "2026-12-19T04:11:19.697Z",
+ "hits": [],
+ "item": null,
+ "media": {
+  "_links": {
+   "self": {
+    "href": "https://tw.api.blizzard.com/data/wow/media/item/3414?namespace=static-1.60.1_70399-forever-tw"
+   }
+  },
+  "assets": [
+   {
+    "key": "icon",
+    "value": "https://render.worldofwarcraft.com/forever-tw/icons/56/133483.jpg",
+    "file_data_id": 133483
+   }
+  ],
+  "id": 3414
+ },
+ "searchByName": null
+}
