@@ -5,6 +5,9 @@ on:
       script:
         description: 要跑的腳本
         default: probe.cjs
+      q:
+        description: 查詢字串
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -18,6 +21,7 @@ jobs:
         env:
           BLIZZARD_CLIENT_ID: ${{ secrets.BLIZZARD_CLIENT_ID }}
           BLIZZARD_CLIENT_SECRET: ${{ secrets.BLIZZARD_CLIENT_SECRET }}
+          Q: ${{ inputs.q }}
         run: node scripts/${{ inputs.script || 'probe.cjs' }}
       - name: 存到 probe 分支（每次覆蓋）
         run: |
