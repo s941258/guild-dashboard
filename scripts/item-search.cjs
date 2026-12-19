@@ -11,6 +11,12 @@ const S = "static-forever-tw";
     for (const x of (r && r.results) || []) { const d = x.data || {}; if (seen.has(d.id)) continue; seen.add(d.id);
       const nm = d.name && (d.name.zh_TW || d.name.en_US); out.hits.push({ id: d.id, name: nm, en: d.name && d.name.en_US, q: d.quality && d.quality.type, lvl: d.level, req: d.required_level, inv: d.inventory_type && d.inventory_type.type, sub: d.item_subclass && (d.item_subclass.name && (d.item_subclass.name.zh_TW || d.item_subclass.name.en_US)) }); }
   }
+  // 永恆新物品常常沒有中文名：再用英文「Scepter／Crest／Heraldic」從最新的物品往回找
+  for (const k of ["Scepter", "Crest", "Herald", "Heraldic", "Sigil", "Emblem"]) {
+    const r = await bnet(`/data/wow/search/item?name.en_US=${k}&_pageSize=100&orderby=id:desc`, S).catch(() => null);
+    for (const x of (r && r.results) || []) { const d = x.data || {}; if (seen.has(d.id)) continue; seen.add(d.id);
+      out.hits.push({ id: d.id, name: d.name && (d.name.zh_TW || d.name.en_US), en: d.name && d.name.en_US, q: d.quality && d.quality.type, lvl: d.level, req: d.required_level, inv: d.inventory_type && d.inventory_type.type, en2: k }); }
+  }
   out.exact = out.hits.filter((h) => h.name === q);
   for (const h of out.exact.slice(0, 3)) h.detail = await bnet(`/data/wow/item/${h.id}`, S).catch(() => null);
   fs.mkdirSync("pb", { recursive: true });
