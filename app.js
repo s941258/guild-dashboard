@@ -719,6 +719,14 @@ function searchItems(q){
   if (!q || itemSearchCache.has(q)) return;
   itemSearchTimer = setTimeout(async ()=>{
     itemSearchCache.set(q, null);   // 搜尋中
+    const qid = idFromQuery(q);
+    if (qid) {   // 貼的是編號或連結：先問暴雪，沒有再問 wowf.io
+      let r = null;
+      try { const j = await fetch("/api/bitem?id=" + qid).then((x)=>x.ok?x.json():null); if (j && j.ok && j.item) r = { id: qid, name: j.item.name, q: j.item.q, level: j.item.level, req: j.item.req }; } catch(e) {}
+      if (!r) { const w = await wowfItem(qid); if (w) r = { id: qid, name: w.name, q: w.q, level: w.level }; }
+      itemSearchCache.set(q, r ? [r] : []);
+      const el = $("#ahResults"); if (el && ahQ.trim() === q) el.innerHTML = ahResultsHtml(); return;
+    }
     try { const j = await fetch("/api/bitem?q=" + encodeURIComponent(q)).then((r)=>r.json()); itemSearchCache.set(q, j.ok ? j.results : []); }
     catch(e) { itemSearchCache.set(q, []); }
     const r = $("#ahResults"); if (r && ahQ.trim() === q) r.innerHTML = ahResultsHtml();
@@ -734,11 +742,11 @@ function ahResultsHtml(){
   }
   const remote = itemSearchCache.get(q);
   const map = new Map();
-  for (const [n,v] of all) if (n.includes(q)) map.set(n, {n, id: v[3], v, r: null});
+  if (!idFromQuery(q)) for (const [n,v] of all) if (n.includes(q)) map.set(n, {n, id: v[3], v, r: null});
   for (const r of remote || []) { const e = map.get(r.name); if (e) { e.r = r; e.id = e.id || r.id; } else map.set(r.name, {n: r.name, id: r.id, v: null, r}); }
   const rows = [...map.values()].sort((a,b)=>(b.n===q)-(a.n===q) || (!!b.v)-(!!a.v) || ((b.v&&b.v[2])||0)-((a.v&&a.v[2])||0) || ((a.r&&a.r.level)||0)-((b.r&&b.r.level)||0)).slice(0, 50);
   return `<p class="help" style="margin:0 0 8px">找到 ${map.size} 樣${map.size>50?"，只列前 50 樣":""}${remote===undefined||remote===null?"・🔎 搜尋全部物品中…":""}・有價格的排前面</p>
-    <div class="fv-box">${rows.map((e)=>itemRow(e.n, e.id, e.v, e.r)).join("") || (remote===undefined||remote===null ? '<div class="empty">搜尋中…</div>' : '<div class="empty">找不到這樣東西。永恆版新增的物品，暴雪資料庫可能還沒有</div>')}</div>`;
+    <div class="fv-box">${rows.map((e)=>itemRow(e.n, e.id, e.v, e.r)).join("") || (remote===undefined||remote===null ? '<div class="empty">搜尋中…</div>' : '<div class="empty">找不到這樣東西。暴雪資料庫缺了不少永恆版的物品：到 Wowhead 找到它，把網址（或物品編號）貼進搜尋框就查得到。</div>')}</div>`;
 }
 function itemRow(n, id, v, r){
   const q = r ? r.q : null;
@@ -757,7 +765,7 @@ async function renderAh(){
   let html = "";
   if (ahView === "search") {
     html = `<div class="ah-delay">⏱️ 價格<b>不是即時的</b>：暴雪約每小時更新一次，網站看到的可能是 10 分鐘到 1 個多小時前的價格。進遊戲買賣請以拍賣場實際價格為準，想看最新的請重新整理網頁。</div>
-      <input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，例如：符文布、長靴、奧金錠" value="${esc(ahQ)}">
+      <input class="fv-search" id="ahQ" placeholder="🔍 輸入物品名稱，或貼 Wowhead 網址／物品編號" value="${esc(ahQ)}">
       ${cmpSelectHtml()}
       <div id="ahResults">${ahResultsHtml()}</div>`;
   } else if (ahView === "hot") {
@@ -994,6 +1002,19 @@ function tooltipHtml(it){
     ${it.sell?`<div class="it-tl">賣給商人：${money(it.sell)}</div>`:""}
   </div></div>`;
 }
+// 暴雪物品資料庫沒有的物品（永恆版改過或新增的常見），改讀 wowf.io 的物品頁（api/item.js，CDN 快取 7 天）
+const wowfCache = new Map();
+async function wowfItem(id){
+  if (wowfCache.has(id)) return wowfCache.get(id);
+  let out = null;
+  try { const j = await fetch("/api/item?id=" + encodeURIComponent(id)).then((r)=>r.ok?r.json():null);
+    if (j && j.ok && (j.lines||[]).length) { const lines = j.lines.filter((l)=>!/^物品等級/.test(l));
+      const lv = (j.lines.find((l)=>/^物品等級/.test(l))||"").replace(/\D+/g, "");
+      out = { id: +id, name: j.name || ("物品 " + id), q: 2, level: lv ? +lv : null, lines: lines.map((t)=>({ t, tone: /^裝備：|^使用：|^擊中時/.test(t) ? "green" : null })).concat([{ t: "資料來源：wowf.io（暴雪資料庫沒有這樣東西）", tone: "gray" }]), fromWowf: true }; } } catch(e) {}
+  wowfCache.set(id, out); return out;
+}
+// 搜尋框貼上物品編號或 Wowhead／wowf.io 連結：直接用編號查
+const idFromQuery = (q)=>{ const m = String(q).match(/(?:item[=\/]|items\/)(\d{2,7})/) || String(q).match(/^\s*(\d{2,7})\s*$/); return m ? +m[1] : null; };
 async function showItem(name, id){
   const dlg = $("#dlgItem"), box = $("#itemBody");
   const infoP = fetchItemInfo(name, id);
@@ -1032,6 +1053,7 @@ async function showItem(name, id){
   if (!dlg.open) dlg.showModal();
   let it = await infoP; const tb = $("#itTip");
   if (!it && id) { for (const mm of members) { const g = (mm.gear||[]).find((x)=>String(x.id)===String(id) && x.tip); if (g) { it = g.tip; break; } } }   // 暴雪物品資料庫沒有的（永恆版新物品），用成員身上那件的資料
+  if (!it && id) { const w = await wowfItem(id); if (w) { it = w; const hn = box.querySelector(".dlg-head .name"); if (hn && (!name || name === "?")) hn.textContent = w.name; } }   // 再查不到：用 wowf.io 的物品頁
   if (tb) tb.innerHTML = it ? tooltipHtml(it) : '<p class="help">暴雪資料庫還沒有這樣東西的詳細資料（永恆版新增的物品常見），可以點上方 Wowhead 連結查看。</p>';
   box.dataset.cur = JSON.stringify([name, (it && it.id) || id || null]);
   const cb = $("#itCmp"); if (cb && it) { const c = await compareHtml(it); cb.innerHTML = c.html; if (c.tip && tb) tb.innerHTML = c.tip; }
