@@ -613,20 +613,40 @@ function campWho(){
     const key = r.zh.replace(/組$/, ""); if (!who.has(key)) who.set(key, []); if (!who.get(key).includes(m)) who.get(key).push(m); }
   return who;
 }
+// 營地藍圖：一個專業一張卡（① 訓練師 → ② 140 點藍圖 → ③ 300 點藍圖），上方可篩選專業；有選「我的角色」就預設他的專業
+let campProf = null;
+const CAMP_PROFS = [["鍊金","⚗️"],["鍛造","⚒️"],["附魔","✨"],["工程","⚙️"],["急救","🩹"],["釣魚","🎣"],["草藥","🌿"],["製皮","👞"],["採礦","⛏️"],["剝皮","🔪"],["裁縫","🧵"],["烹飪","🍳"]];
+function campDefaultProfs(){
+  const m = cmpMember(); if (!m || !m.professions) return [];
+  const names = (m.professions||[]).filter((p)=>!p.secondary).map((p)=>String(p.name||p[0]||""));   // 只看主專業（烹飪、釣魚、急救大家都有）
+  return CAMP_PROFS.map(([p])=>p).filter((p)=>names.some((n)=>n.startsWith(p.slice(0,2))));
+}
 function campHtml(){
   const c = camping; if (!c) return '<div class="empty">營地資料讀取中…</div>';
   const who = campWho();
-  const whoH = (name)=>{ const ws = who.get(name) || []; return ws.length ? `<span class="sub">🙋 會做：${ws.slice(0,6).map((m)=>`<span data-open="${esc(m.key)}" style="cursor:pointer;text-decoration:underline">${esc(m.name)}</span>`).join("、")}${ws.length>6?" 等":""}</span>` : ""; };
-  const price = (n)=>{ const p = ahPrice(n); return p!=null ? `<span class="pr">${money(p)}</span>` : `<span class="pr"><small>沒人在賣</small></span>`; };
-  const sec = (title, sub, rows)=>`<div class="fv-cat">${title} <span class="meta">${sub}</span></div><div class="fv-box">${rows}</div>`;
-  return `<p class="help" style="margin:0 0 10px">${esc(c.intro)}</p>`
-    + sec("🔥 營火", "烹飪", c.fires.map((x)=>`<div class="ah-r"><span class="nm"><b>${esc(x.name)}</b><span class="sub">${esc(x.need)}・${esc(x.fx)}</span><span class="sub">📍 ${esc(x.src)}</span>${whoH(x.name)}</span>${x.bp?`<span${itemAttr(x.bp)} class="it-link" style="text-align:right">${price(x.bp)}<small style="display:block">藍圖</small></span>`:""}</div>`).join(""))
-    + sec("第 1 階", "專業 20 點・訓練師學；成品拍賣場也買得到", c.t1.map(([p,n,fx])=>`<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(n)}>${esc(n)}</span> <span class="meta">${esc(p)}</span><span class="sub">${esc(fx)}</span>${whoH(n)}</span>${ahPrice(n)!=null?`<span class="pr">${money(ahPrice(n))}<small>成品</small></span>`:""}</div>`).join(""))
-    + [["第 2 階藍圖","專業 140 點",c.t2],["第 3 階藍圖","專業 300 點",c.t3]].map(([t,sub,rows])=>sec(t, sub, rows.map(([p,n,src,fx])=>{ const bp = "藍圖：" + n;
-        return `<div class="ah-r"><span class="nm"><span class="it-link"${itemAttr(bp)}>${esc(n)}</span> <span class="meta">${esc(p)}</span><span class="sub">${esc(fx)}</span><span class="sub">📍 ${esc(src)}</span>${whoH(n)}</span><span${itemAttr(bp)} class="it-link" style="text-align:right">${price(bp)}<small style="display:block">藍圖</small></span></div>`; }).join(""))).join("")
-    + `<p class="help" style="margin-top:10px">${c.notes.map(esc).join("<br>")}<br>「會做」來自暴雪的已學配方（成員頁有資料的才算）。</p>`
+  const mine = campDefaultProfs();
+  const sel = campProf === null ? (mine.length ? mine : []) : (campProf ? [campProf] : []);
+  const showAll = !sel.length;
+  const price = (n, tag)=>{ const p = ahPrice(n); return `<span class="pr">${p!=null?money(p):'<small>沒人賣</small>'}<small>${tag}</small></span>`; };
+  const whoOf = (names)=>{ const set = new Map(); for (const n of names) for (const m of (who.get(n)||[])) set.set(m.key, m); const ws = [...set.values()];
+    return ws.length ? `<div class="sub" style="margin-top:6px">🙋 公會會做：${ws.slice(0,8).map((m)=>`<span data-open="${esc(m.key)}" style="cursor:pointer;text-decoration:underline">${esc(m.name)}</span>`).join("、")}${ws.length>8?" 等":""}</div>` : `<div class="sub" style="margin-top:6px">🙋 公會還沒人會做</div>`; };
+  const step = (no, name, fx, need, src, pr)=>`<div class="cp-s"><span class="cp-n">${no}</span><span class="nm"><span class="it-link"${itemAttr(no==="①"?name:"藍圖：" + name)}><b>${esc(name)}</b></span> <span class="meta">${esc(need)}</span><span class="sub">${esc(fx)}</span>${src?`<span class="sub">📍 ${esc(src)}</span>`:""}</span>${pr}</div>`;
+  const chips = `<div class="fv-filter" style="flex-wrap:wrap">${`<button data-cprof="" class="${showAll?"on":""}">全部</button>`}${CAMP_PROFS.map(([p,i])=>`<button data-cprof="${p}" class="${sel.includes(p)?"on":""}">${i} ${p}</button>`).join("")}</div>
+    ${campProf === null && mine.length ? `<p class="help" style="margin:0 0 6px">已依「${esc(cmpMember().name)}」的主專業篩選（在拍賣場或物品頁選的角色）；按「全部」看全部專業。</p>` : ""}`;
+  const fires = `<div class="g-promo"><h4>🔥 營火（烹飪，所有營地的基礎）</h4>${c.fires.map((x, i)=>`<div class="cp-s"><span class="cp-n">${"①②③"[i]}</span><span class="nm"><b>${esc(x.name)}</b> <span class="meta">${esc(x.need)}・${esc(x.fx)}</span>${x.bp?`<span class="sub">📍 ${esc(x.src)}</span>`:`<span class="sub">${esc(x.src)}</span>`}</span>${x.bp?price(x.bp, "藍圖"):""}</div>`).join("")}${whoOf(c.fires.map((x)=>x.name))}</div>`;
+  const cards = CAMP_PROFS.filter(([p])=>showAll || sel.includes(p)).map(([p, icon])=>{
+    const t1 = c.t1.find((x)=>x[0]===p), t2 = c.t2.find((x)=>x[0]===p), t3 = c.t3.find((x)=>x[0]===p);
+    const rows = [t1 ? step("①", t1[1], t1[2], "20 點・訓練師", "", ahPrice(t1[1])!=null ? price(t1[1], "成品") : "") : "",
+      t2 ? step("②", t2[1], t2[3], "140 點・藍圖", t2[2], price("藍圖：" + t2[1], "藍圖")) : "",
+      t3 ? step("③", t3[1], t3[3], "300 點・藍圖", t3[2], price("藍圖：" + t3[1], "藍圖")) : ""].join("");
+    return `<div class="g-promo"><h4>${icon} ${esc(p)}</h4>${rows}${whoOf([t1,t2,t3].filter(Boolean).map((x)=>x[1]))}</div>`;
+  }).join("");
+  return `<p class="help" style="margin:0 0 6px">在野外放下營火就變成營地，各專業的營地物品擺在旁邊，提供一小時增益或工作台。① 訓練師學，②③ 靠副本掉的藍圖。<details style="display:inline"><summary style="display:inline;cursor:pointer;color:var(--gold)">詳細說明</summary><span class="help"> ${esc(c.intro)}</span></details></p>`
+    + chips + fires + cards
+    + `<p class="help" style="margin-top:10px">${c.notes.map(esc).join("<br>")}<br>「會做」來自暴雪的已學配方。點名稱看物品頁與價格走勢。</p>`
     + `<p class="help">資料來源：${c.sources.map((x)=>`<a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.name)}</a>`).join("・")}${ah?"・"+esc(ahNote()):""}</p>`;
 }
+document.addEventListener("click", (e)=>{ const b = e.target.closest("[data-cprof]"); if (!b) return; campProf = b.dataset.cprof; renderFavor(); });
 async function renderFavor(){
   if (!favor) {
     try { favor = await fetch("data/favor.json", {cache:"no-cache"}).then((r)=>r.json()); }
