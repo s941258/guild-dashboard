@@ -55,7 +55,7 @@ module.exports = async (req, res) => {
     if (name) lines = lines.filter((l) => l !== name);
     // 製造：「急救 · 技能 275」這種行（wowf.io 的製造區塊）
     let craft = null;
-    for (const l of all) { const m = l.match(/(?:^|\s)(急救|烹飪|鍊金術|鍛造|附魔|工程學|製皮|裁縫|採礦|釣魚|草藥學|剝皮)\s*·\s*技能\s*(\d+)/); if (m) { craft = { prof: m[1], skill: +m[2] }; break; } }
+    for (const l of all) { const m = l.match(/(?:^|\s)(急救|烹飪|鍊金術|鍛造|附魔|工程學|製皮|裁縫|採礦|釣魚|草藥學|剝皮)[^\d技]{0,4}技能\s*(\d+)/); if (m) { craft = { prof: m[1], skill: +m[2] }; break; } }
     res.setHeader("cache-control", (lines.length || name || craft) ? "public, s-maxage=604800, stale-while-revalidate=86400" : "public, s-maxage=3600");
     const body = { ok: true, id: +id, url: "https://wowf.io/tw/items/" + id, name, lines, craft };
     if (debug) { body.raw = all.slice(0, 150); body.htmlLen = html.length; }
