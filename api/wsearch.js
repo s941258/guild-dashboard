@@ -18,6 +18,18 @@ module.exports = async (req, res) => {
       let j; try { j = JSON.parse(t); } catch { continue; }
       const items = (j.results || []).filter((x) => x.type === 3 || x.typeName === "物品" || x.typeName === "Item").slice(0, 30)
         .map((x) => ({ id: x.id, name: x.name, q: x.quality != null ? x.quality : null, icon: x.icon || null }));
+      // 搜尋建議常被任務、NPC 佔滿：物品太少時，再查一次「物品」列表頁（名稱包含關鍵字）
+      if (items.length < 5) {
+        try {
+          const r2 = await fetch(`https://www.wowhead.com/forever/tw/items/name:${encodeURIComponent(q)}`, { headers: { "User-Agent": "Mozilla/5.0 (compatible; TianBengGuildBot/1.0)" } });
+          const h = await r2.text(); log.push({ u: "items-list", status: r2.status, len: h.length });
+          const m = h.match(/new Listview\(\{[^]*?"?data"?\s*:\s*(\[[^]*?\])\s*,?\s*\}\)/) || h.match(/WH\.Gatherer\.addData\(3,\s*\d+,\s*(\{[^]*?\})\);/);
+          if (m) { let data = JSON.parse(m[1]); if (!Array.isArray(data)) data = Object.entries(data).map(([id, v]) => ({ id: +id, name: v.name_zhtw || v.name_enus || v.name, quality: v.quality }));
+            const have = new Set(items.map((x) => +x.id));
+            for (const x of data.slice(0, 40)) { const id = +x.id; if (!id || have.has(id)) continue; const nm = String(x.name || "").replace(/^\d/, ""); have.add(id); items.push({ id, name: nm || x.name_zhtw, q: x.quality != null ? (x.quality > 6 ? 7 - x.quality : x.quality) : null }); }
+          } else if (debug) log.push({ note: "no listview", head: h.slice(0, 300) });
+        } catch (e) { log.push({ u: "items-list", err: String(e) }); }
+      }
       res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=86400");
       return res.status(200).json({ ok: true, source: "Wowhead", results: items, ...(debug ? { log, raw: (j.results || []).slice(0, 3) } : {}) });
     } catch (e) { log.push({ u, err: String(e) }); }
