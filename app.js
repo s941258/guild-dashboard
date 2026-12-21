@@ -1055,7 +1055,7 @@ function craftHtml(id){
       ${total && sell && !miss ? `<p class="help" style="margin:4px 0 0">${per < sell*0.95 ? `👍 自己做比較便宜：每個省約 ${money(Math.round(sell*0.95 - per))}（拍賣場市價扣 5% 手續費比較）` : `直接買比較划算：拍賣場市價 ${money(sell)}`}</p>` : ""}</div>`; }).join("");
 }
 async function craftSkill(id){
-  const w = await fetch("/api/item?id=" + encodeURIComponent(id)).then((r)=>r.ok?r.json():null).catch(()=>null);
+  const w = await fetch("/api/item?v=2&id=" + encodeURIComponent(id)).then((r)=>r.ok?r.json():null).catch(()=>null);
   if (!w || !w.craft) return;
   for (const el of document.querySelectorAll("#itemBody .craft-skill")) el.textContent = `・需要${w.craft.prof} ${w.craft.skill} 點`;
 }
