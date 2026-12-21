@@ -747,7 +747,11 @@ function searchItems(q){
       itemSearchCache.set(q, r ? [r] : []);
       const el = $("#ahResults"); if (el && ahQ.trim() === q) el.innerHTML = ahResultsHtml(); return;
     }
-    try { const j = await fetch("/api/bitem?q=" + encodeURIComponent(q)).then((r)=>r.json()); itemSearchCache.set(q, j.ok ? j.results : []); }
+    try {   // 暴雪資料庫＋Wowhead 搜尋建議（補暴雪缺的副本裝備）同時查
+      const [b, w] = await Promise.all([fetch("/api/bitem?q=" + encodeURIComponent(q)).then((r)=>r.json()).catch(()=>null), fetch("/api/wsearch?q=" + encodeURIComponent(q)).then((r)=>r.json()).catch(()=>null)]);
+      const out = (b && b.ok ? b.results : []).slice(), seen = new Set(out.map((x)=>+x.id));
+      for (const x of (w && w.ok ? w.results : [])) if (!seen.has(+x.id)) { seen.add(+x.id); out.push({ id: x.id, name: x.name, q: x.q, level: null, wh: true }); }
+      itemSearchCache.set(q, out); }
     catch(e) { itemSearchCache.set(q, []); }
     const r = $("#ahResults"); if (r && ahQ.trim() === q) r.innerHTML = ahResultsHtml();
   }, 300);
@@ -770,7 +774,7 @@ function ahResultsHtml(){
 }
 function itemRow(n, id, v, r){
   const q = r ? r.q : null;
-  const info = r ? [r.level?`物品等級 ${r.level}`:"", r.req?`需要 ${r.req} 級`:""].filter(Boolean).join("・") : "";
+  const info = r ? [r.level?`物品等級 ${r.level}`:"", r.req?`需要 ${r.req} 級`:"", r.wh?"名稱來自 Wowhead":""].filter(Boolean).join("・") : "";
   return `<div class="ah-r"${itemAttr(n, id)}><span class="nm"><span class="it-link${q!=null?" q"+q:""}">${esc(n)}</span><span class="sub">${v ? `最低 ${money(v[0])}・掛 ${v[2].toLocaleString()} 個${v[4]?`・商人收 ${money(v[4])}`:""}` : "拍賣場現在沒人賣"}${info?"・"+info:""}</span></span>${v?`<span class="pr">${money(v[1])}<small>市價</small></span>`:""}</div>`;
 }
 

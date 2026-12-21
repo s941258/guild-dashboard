@@ -17,7 +17,7 @@ module.exports = async (req, res) => {
       if (!r.ok) continue;
       let j; try { j = JSON.parse(t); } catch { continue; }
       const items = (j.results || []).filter((x) => x.type === 3 || x.typeName === "物品" || x.typeName === "Item").slice(0, 30)
-        .map((x) => ({ id: x.id, name: x.name, q: x.quality != null ? 6 - x.quality === 6 ? 0 : x.quality : null, icon: x.icon || null }));
+        .map((x) => ({ id: x.id, name: x.name, q: x.quality != null ? x.quality : null, icon: x.icon || null }));
       res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=86400");
       return res.status(200).json({ ok: true, source: "Wowhead", results: items, ...(debug ? { log, raw: (j.results || []).slice(0, 3) } : {}) });
     } catch (e) { log.push({ u, err: String(e) }); }

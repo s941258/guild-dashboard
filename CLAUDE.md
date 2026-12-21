@@ -33,7 +33,7 @@
 - `api/`（Vercel 伺服器函式）
   - `status.js`：伺服器狀態燈（暴雪 ruleset 狀態）。
   - `member.js`：角色資料（含大頭照、PvP、統計、角色面板、坐騎、獵人寵物）。即時資料用暴雪官方 API，天賦、成就、每日成長紀錄用 MetaForge（保留長期曲線）。
-  - `bitem.js`：暴雪官方物品搜尋與說明框；`item.js`：wowf.io 物品屬性。
+  - `bitem.js`：暴雪官方物品搜尋與說明框；`item.js`：wowf.io 物品屬性（暴雪資料庫缺的物品用它，含製造技能）；`wsearch.js`：Wowhead 搜尋建議（暴雪資料庫幾乎沒有副本掉落的裝備，名稱搜尋靠它補，成員搜尋時才查、快取 1 天）。
   - `line.js`、`orders.js`：LINE 機器人與它的委託單。
 - `lib/`：暴雪 API（`bnet.js`）、LINE 機器人 AI（`ai.js`、`forever-kb.js`、`slang.js`）、Redis（`store.js`）。
 - `scripts/` + `.github/workflows/`（GitHub Actions 自動執行）
