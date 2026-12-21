@@ -770,7 +770,7 @@ function ahResultsHtml(){
   for (const r of remote || []) { const e = map.get(r.name); if (e) { e.r = r; e.id = e.id || r.id; } else map.set(r.name, {n: r.name, id: r.id, v: null, r}); }
   const rows = [...map.values()].sort((a,b)=>(b.n===q)-(a.n===q) || (!!b.v)-(!!a.v) || ((b.v&&b.v[2])||0)-((a.v&&a.v[2])||0) || ((a.r&&a.r.level)||0)-((b.r&&b.r.level)||0)).slice(0, 50);
   return `<p class="help" style="margin:0 0 8px">找到 ${map.size} 樣${map.size>50?"，只列前 50 樣":""}${remote===undefined||remote===null?"・🔎 搜尋全部物品中…":""}・有價格的排前面</p>
-    <div class="fv-box">${rows.map((e)=>itemRow(e.n, e.id, e.v, e.r)).join("") || (remote===undefined||remote===null ? '<div class="empty">搜尋中…</div>' : '<div class="empty">找不到這樣東西。暴雪資料庫缺了不少永恆版的物品：到 Wowhead 找到它，把網址（或物品編號）貼進搜尋框就查得到。</div>')}</div>`;
+    <div class="fv-box">${rows.map((e)=>itemRow(e.n, e.id, e.v, e.r)).join("") || (remote===undefined||remote===null ? '<div class="empty">搜尋中…</div>' : '<div class="empty">找不到這樣東西。副本裝備請把名字打完整一點（例如「紋章節杖」而不是「節杖」）；還是找不到的話，到 Wowhead 找到它，把網址（或物品編號）貼進搜尋框。</div>')}</div>`;
 }
 function itemRow(n, id, v, r){
   const q = r ? r.q : null;
