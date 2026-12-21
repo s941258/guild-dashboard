@@ -31,7 +31,7 @@ module.exports = async (req, res) => {
         } catch (e) { log.push({ u: "items-list", err: String(e) }); }
       }
       res.setHeader("Cache-Control", "public, s-maxage=86400, stale-while-revalidate=86400");
-      return res.status(200).json({ ok: true, source: "Wowhead", results: items, ...(debug ? { log, raw: (j.results || []).slice(0, 3) } : {}) });
+      return res.status(200).json({ ok: true, source: "Wowhead", results: items, ...(debug ? { log, types: (j.results || []).map((x) => [x.type, x.typeName, x.name]) } : {}) });
     } catch (e) { log.push({ u, err: String(e) }); }
   }
   res.setHeader("Cache-Control", "public, s-maxage=600");
