@@ -1035,10 +1035,34 @@ async function wowfItem(id){
 }
 // 搜尋框貼上物品編號或 Wowhead／wowf.io 連結：直接用編號查
 const idFromQuery = (q)=>{ const m = String(q).match(/(?:item[=\/]|items\/)(\d{2,7})/) || String(q).match(/^\s*(\d{2,7})\s*$/); return m ? +m[1] : null; };
+// ===== 怎麼做：全部配方目錄（ah-data/recipecat.json，暴雪官方，每週更新）＋需要技能（wowf.io）=====
+const RCAT_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/recipecat.json";
+let rcat = null, rcatTried = false;
+async function loadRcat(){ if (rcatTried) return rcat; rcatTried = true;
+  try { const r = await fetch(RCAT_URL, {cache:"no-cache"}); if (r.ok) rcat = await r.json(); } catch(e) {} return rcat; }
+function craftHtml(id){
+  const list = id && rcat && rcat.items && rcat.items[id]; if (!list || !list.length) return "";
+  const sell = (()=>{ for (const v of Object.values((ah && ah.p) || {})) if (v[3] === +id) return v[1]; return null; })();
+  setTimeout(()=>craftSkill(id), 0);
+  return `<h3>怎麼做 <span class="meta">暴雪官方配方</span></h3>` + list.map(([prof, cat, rid, rname, mats, cq])=>{
+    let total = 0, miss = 0;
+    const rows = mats.map(([mid, mn, q])=>{ const p = (()=>{ for (const [n,v] of Object.entries((ah && ah.p) || {})) if (v[3] === mid) return v[1]; return ahPrice(mn); })();
+      if (p == null) miss++; else total += p * q;
+      return `<div class="tip-mat"><span class="it-link"${itemAttr(mn, mid)}>${esc(mn)} ×${q}</span><span class="pc">${p!=null?"≈ "+money(p*q):"—"}</span></div>`; }).join("");
+    const per = cq > 1 ? total / cq : total;
+    return `<div class="g-promo" style="margin:0 0 8px"><h4>${esc(prof)} <span class="meta" style="font-weight:400">${esc(cat)}${cq>1?`・一次做 ${cq} 個`:""}</span> <span class="craft-skill meta" data-rid="${rid}"></span></h4>${rows}
+      ${total?`<div class="tip-mat tot"><span>材料合計${miss?"（有些沒價格，多半是商人賣的）":""}</span><span class="pc">≈ ${money(total)}${cq>1?`（每個 ${money(Math.round(per))}）`:""}</span></div>`:""}
+      ${total && sell && !miss ? `<p class="help" style="margin:4px 0 0">${per < sell*0.95 ? `👍 自己做比較便宜：每個省約 ${money(Math.round(sell*0.95 - per))}（拍賣場市價扣 5% 手續費比較）` : `直接買比較划算：拍賣場市價 ${money(sell)}`}</p>` : ""}</div>`; }).join("");
+}
+async function craftSkill(id){
+  const w = await fetch("/api/item?id=" + encodeURIComponent(id)).then((r)=>r.ok?r.json():null).catch(()=>null);
+  if (!w || !w.craft) return;
+  for (const el of document.querySelectorAll("#itemBody .craft-skill")) el.textContent = `・需要${w.craft.prof} ${w.craft.skill} 點`;
+}
 async function showItem(name, id){
   const dlg = $("#dlgItem"), box = $("#itemBody");
   const infoP = fetchItemInfo(name, id);
-  await Promise.all([loadAh(), loadRec(), loadHist(), loadMats(),
+  await Promise.all([loadAh(), loadRec(), loadHist(), loadMats(), loadRcat(),
     favor ? null : fetch("data/favor.json").then((r)=>r.json()).then((j)=>{ favor = favor || j; }).catch(()=>{}),
     writs ? null : fetch("data/writs.json").then((r)=>r.json()).then((j)=>{ writs = writs || j; }).catch(()=>{})]);
   const p = ah && ah.p[name];
@@ -1064,8 +1088,9 @@ async function showItem(name, id){
       ${ah && p ? priceChart(hist) : ""}
       ${(()=>{ const wear = id ? members.filter((m)=>(m.gear||[]).some((g)=>String(g.id)===String(id))) : [];
         return wear.length ? `<h3>公會裡誰穿著</h3><div class="who-c">${wear.map((m)=>`<span data-open="${esc(m.key)}">${esc(m.name)}<small>（${m.level||"?"} 級 ${esc(cls(m)[0])}）</small></span>`).join("")}</div>` : ""; })()}
+      ${craftHtml(id)}
       <h3>公會裡誰會做</h3>
-      ${who.length ? `<div class="who-c">${who.map(({m,prof})=>`<span data-open="${esc(m.key)}">${esc(m.name)}<small>（${esc(prof)}）</small></span>`).join("")}</div>` : '<p class="help">公會裡還沒有人學會，或這不是做得出來的東西。</p>'}
+      ${who.length ? `<div class="who-c">${who.map(({m,prof})=>`<span data-open="${esc(m.key)}">${esc(m.name)}<small>（${esc(prof)}）</small></span>`).join("")}</div>` : (!rcat ? '<p class="help">公會裡還沒有人學會，或這不是做得出來的東西。</p>' : id && rcat.items && rcat.items[id] ? '<p class="help">公會裡還沒有人學會這個配方。</p>' : '<p class="help">這不是做得出來的東西。</p>')}
       <h3>哪裡用得到</h3>
       ${uses.length ? `<ul class="it-uses">${uses.slice(0,12).map((u)=>`<li>${u}</li>`).join("")}</ul>${uses.length>12?`<p class="help">還有 ${uses.length-12} 處</p>`:""}` : '<p class="help">商人貢獻點的令狀、木箱、配方都用不到它。</p>'}
       <p class="help" style="margin-top:14px">${esc(ahNote())}</p>

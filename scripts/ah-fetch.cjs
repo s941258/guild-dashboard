@@ -201,6 +201,37 @@ function watchNames() {
     if (legacy) fs.writeFileSync(legFile, JSON.stringify(legacy));
   }
 
+  // 5b4) 全部配方目錄（暴雪官方，每 7 天重抓）：成品物品 → 哪個專業、分類、材料。物品頁的「怎麼做」用
+  const rcFile = path.join(OUT, "recipecat.json");
+  let rcat = readJson(rcFile, null);
+  if (!rcat || now - (rcat.ts || 0) > 7 * 864e5) {
+    try {
+      const idx = await api("/data/wow/profession/index", NS_STATIC, 3);
+      const byItem = {}; let n = 0;
+      for (const p of (idx.j && idx.j.professions) || []) {
+        if (!p.name) continue;
+        const pj = await api(`/data/wow/profession/${p.id}`, NS_STATIC, 3);
+        for (const t of (pj.j && pj.j.skill_tiers) || []) {
+          const tj = await api(`/data/wow/profession/${p.id}/skill-tier/${t.id}`, NS_STATIC, 3);
+          const recs = []; for (const c of (tj.j && tj.j.categories) || []) for (const r of c.recipes || []) recs.push([r.id, r.name, c.name]);
+          for (let i = 0; i < recs.length; i += 6) {
+            await Promise.all(recs.slice(i, i + 6).map(async ([rid, rname, cname]) => {
+              const r = await api(`/data/wow/recipe/${rid}`, NS_STATIC, 3); if (r.status !== 200 || !r.j) return;
+              const ci = r.j.crafted_item && r.j.crafted_item.id; if (!ci) return;
+              const cq = r.j.crafted_quantity || {};
+              (byItem[ci] = byItem[ci] || []).push([p.name, cname, rid, rname, (r.j.reagents || []).map((x) => [x.reagent && x.reagent.id, x.reagent && x.reagent.name, x.quantity || 1]), cq.value || cq.minimum || 1]);
+              n++;
+            }));
+            await sleep(80);
+          }
+        }
+      }
+      if (n) rcat = { ts: now, updatedAt: new Date().toISOString(), items: byItem };
+      console.log("配方目錄", n, "個配方");
+    } catch (e) { console.log("配方目錄失敗", e.message); }
+    if (rcat) fs.writeFileSync(rcFile, JSON.stringify(rcat));
+  }
+
   // 5b3) 官方公告：魔獸世界台灣官網新聞（robots.txt 允許），只留《永恆》相關。熱修正文章會持續更新，用日期判斷有沒有更新
   try {
     const nf = path.join(OUT, "news.json"), news = readJson(nf, { items: [] });

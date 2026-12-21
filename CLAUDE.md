@@ -38,7 +38,7 @@
 - `lib/`：暴雪 API（`bnet.js`）、LINE 機器人 AI（`ai.js`、`forever-kb.js`、`slang.js`）、Redis（`store.js`）。
 - `scripts/` + `.github/workflows/`（GitHub Actions 自動執行）
   - `snapshot.cjs`（每天）：成員快照 → `data/history.json`、`data/roster.json`。
-  - `ah-fetch.cjs`（每小時）：部落拍賣場價格、黑水灣套利、配方中文對照、公會進出紀錄 → 存在 **`ah-data` 分支**（`ah.json`、`history.json`、`names.json`、`recipes.json`、`guildlog.json`、`sales.json`、`vendor.json`、`prev.json`、`equip.json`（拍賣場裝備的部位與屬性，升級推薦用）、`funhist.json`（成員每日 PvP／統計，趣味排行用）、`legacy.json`（傳承挑戰目錄，每 7 天重抓）、`news.json`（官方公告：魔獸世界台灣官網新聞裡《永恆》相關的，公會動態最上面顯示）、`histall.json`（全部物品每日市價與掛單數，用物品 ID，物品頁走勢圖用；`history.json` 是舊格式，只記公會用得到的物品）），保留 30 天。GitHub 的 cron 一天只跑一兩次，所以 `ah.yml` 一次執行連抓 5 小時，結束前自己叫醒下一輪。熱銷榜是估計值：比對上一小時的掛單（`prev.json`，只有掛單編號／物品／數量／單價，沒有賣家），還剩很久卻消失＝賣掉；「做了賣最賺」用 `recipes.json` 裡的配方材料算成本。
+  - `ah-fetch.cjs`（每小時）：部落拍賣場價格、黑水灣套利、配方中文對照、公會進出紀錄 → 存在 **`ah-data` 分支**（`ah.json`、`history.json`、`names.json`、`recipes.json`、`guildlog.json`、`sales.json`、`vendor.json`、`prev.json`、`equip.json`（拍賣場裝備的部位與屬性，升級推薦用）、`funhist.json`（成員每日 PvP／統計，趣味排行用）、`legacy.json`（傳承挑戰目錄，每 7 天重抓）、`recipecat.json`（全部配方目錄：成品物品 → 專業、分類、材料，每 7 天重抓，物品頁「怎麼做」用；需要的技能點數從 wowf.io 讀）、`news.json`（官方公告：魔獸世界台灣官網新聞裡《永恆》相關的，公會動態最上面顯示）、`histall.json`（全部物品每日市價與掛單數，用物品 ID，物品頁走勢圖用；`history.json` 是舊格式，只記公會用得到的物品）），保留 30 天。GitHub 的 cron 一天只跑一兩次，所以 `ah.yml` 一次執行連抓 5 小時，結束前自己叫醒下一輪。熱銷榜是估計值：比對上一小時的掛單（`prev.json`，只有掛單編號／物品／數量／單價，沒有賣家），還剩很久卻消失＝賣掉；「做了賣最賺」用 `recipes.json` 裡的配方材料算成本。
   - 傳承挑戰＝永恆版的成就（帳號共用）。目錄在 `ah-data/legacy.json`，成員進度在 `member.js` 的 `legacy`；網站在「永恆新系統」→「🏅 傳承挑戰」以玩家（大小號合併）計點。暴雪 API 沒有傳承天賦樹的點法。
   - `data/news-manual.json`：會長手動貼的公告（例如官網還沒翻譯的熱修正，簡體用 OpenCC s2twp 轉繁體），和自動抓的官方公告一起顯示。
   - `data/camping.json`：營地藍圖（營火、三階營地物品、藍圖掉落），顯示在「永恆新系統」分頁（原「商人貢獻點」）。

@@ -48,13 +48,16 @@ module.exports = async (req, res) => {
     }
     const all = htmlToLines(html);
     let lines = pickTooltip(all);
-    res.setHeader("cache-control", (lines.length || name) ? "public, s-maxage=604800, stale-while-revalidate=86400" : "public, s-maxage=3600");
     // 中文名稱：從網頁標題「魔獸世界 永恆 〇〇 屬性與取得方式」取出
     const tm = html.match(/<title[^>]*>([^<]*)<\/title>/i);
     let name = "";
     if (tm) { const m2 = tm[1].replace(/&amp;/g, "&").match(/永恆\s*(.+?)\s*屬性與取得方式/); if (m2) name = m2[1].trim(); }
     if (name) lines = lines.filter((l) => l !== name);
-    const body = { ok: true, id: +id, url: "https://wowf.io/tw/items/" + id, name, lines };
+    // 製造：「急救 · 技能 275」這種行（wowf.io 的製造區塊）
+    let craft = null;
+    for (const l of all) { const m = l.match(/^(急救|烹飪|鍊金術|鍛造|附魔|工程學|製皮|裁縫|採礦|釣魚|草藥學|剝皮)\s*·\s*技能\s*(\d+)/); if (m) { craft = { prof: m[1], skill: +m[2] }; break; } }
+    res.setHeader("cache-control", (lines.length || name || craft) ? "public, s-maxage=604800, stale-while-revalidate=86400" : "public, s-maxage=3600");
+    const body = { ok: true, id: +id, url: "https://wowf.io/tw/items/" + id, name, lines, craft };
     if (debug) { body.raw = all.slice(0, 150); body.htmlLen = html.length; }
     return res.status(200).json(body);
   } catch (e) {
