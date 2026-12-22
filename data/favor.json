@@ -446,7 +446,8 @@
      "聖物",
      "裝備： 使你對不死生物的傷害提高1%。",
      "需要等級 20",
-     "\"一本狀態完好的聖典。\""
+     "\"一本狀態完好的聖典。\"",
+     "銷售價格: 4s 50c"
     ]
    },
    {
@@ -6483,7 +6484,7 @@
     "cost": 120,
     "rep": "友善",
     "slug": "recipe-elixir-of-greater-spirit",
-    "mats": "阿薩斯之淚 3、紫蓮花 2、水晶瓶 1",
+    "mats": "阿薩斯之淚 2、紫蓮花 2、水晶瓶 1",
     "creates": {
      "name": "強效精神藥劑",
      "id": 250347,
@@ -6504,7 +6505,7 @@
     "cost": 120,
     "rep": "友善",
     "slug": "recipe-greater-mageblood-elixir",
-    "mats": "盲目草 3、阿薩斯之淚 2、水晶瓶 1",
+    "mats": "盲目草 2、阿薩斯之淚 1、水晶瓶 1",
     "creates": {
      "name": "強效法師之血藥劑",
      "id": 250341,
@@ -6525,7 +6526,7 @@
     "cost": 120,
     "rep": "友善",
     "slug": "recipe-greater-clerics-elixir",
-    "mats": "阿薩斯之淚 3、紫蓮花 1、水晶瓶 1",
+    "mats": "阿薩斯之淚 2、紫蓮花 1、水晶瓶 1",
     "creates": {
      "name": "強效教士藥劑",
      "id": 250333,
@@ -6546,7 +6547,7 @@
     "cost": 120,
     "rep": "友善",
     "slug": "recipe-elixir-of-greater-fortitude",
-    "mats": "太陽草 4、水晶瓶 1",
+    "mats": "太陽草 3、水晶瓶 1",
     "creates": {
      "name": "強效堅韌藥劑",
      "id": 250335,
@@ -6588,7 +6589,7 @@
     "cost": 180,
     "rep": "尊敬",
     "slug": "recipe-elixir-of-the-phalanx",
-    "mats": "黃金蔘 2、太陽草 4、水晶瓶 1",
+    "mats": "黃金蔘 2、太陽草 2、水晶瓶 1",
     "creates": {
      "name": "方陣藥劑",
      "id": 250329,
@@ -6630,7 +6631,7 @@
     "cost": 180,
     "rep": "尊敬",
     "slug": "recipe-elixir-of-cunning",
-    "mats": "夢葉草 3、格羅姆之血 2、水晶瓶 1",
+    "mats": "夢葉草 3、格羅姆之血 1、水晶瓶 1",
     "creates": {
      "name": "靈巧藥劑",
      "id": 250328,
@@ -6651,7 +6652,7 @@
     "cost": 180,
     "rep": "尊敬",
     "slug": "recipe-elixir-of-ferocity",
-    "mats": "格羅姆之血 3、幽靈菇 1、水晶瓶 1",
+    "mats": "格羅姆之血 2、幽靈菇 1、水晶瓶 1",
     "creates": {
      "name": "凶暴藥劑",
      "id": 250350,
@@ -6672,7 +6673,7 @@
     "cost": 180,
     "rep": "尊敬",
     "slug": "recipe-elixir-of-sages",
-    "mats": "夢葉草 4、黃金蔘 2、灌魔之瓶 1",
+    "mats": "夢葉草 3、黃金蔘 2、水晶瓶 1",
     "creates": {
      "name": "賢者藥劑",
      "id": 250338,
@@ -6693,7 +6694,7 @@
     "cost": 180,
     "rep": "尊敬",
     "slug": "recipe-elixir-of-the-whale",
-    "mats": "夢葉草 3、格羅姆之血 1、水晶瓶 1",
+    "mats": "夢葉草 2、格羅姆之血 1、水晶瓶 1",
     "creates": {
      "name": "鯨魚藥劑",
      "id": 250348,
@@ -6734,7 +6735,7 @@
     "cost": 180,
     "rep": "尊敬",
     "slug": "recipe-elixir-of-the-owl",
-    "mats": "夢葉草 4、山鼠草 2、灌魔之瓶 1",
+    "mats": "夢葉草 3、山鼠草 2、水晶瓶 1",
     "creates": {
      "name": "貓頭鷹藥劑",
      "id": 250337,
@@ -6755,7 +6756,7 @@
     "cost": 180,
     "rep": "尊敬",
     "slug": "recipe-major-menders-potion",
-    "mats": "夢葉草 3、太陽草 1、灌魔之瓶 1",
+    "mats": "夢葉草 2、太陽草 1、水晶瓶 1",
     "creates": {
      "name": "極效治癒者藥水",
      "id": 250949,
@@ -6797,7 +6798,7 @@
     "cost": 180,
     "rep": "尊敬",
     "slug": "recipe-elixir-of-nature-power",
-    "mats": "黃金蔘 4、太陽草 2、水晶瓶 1",
+    "mats": "黃金蔘 3、太陽草 1、水晶瓶 1",
     "creates": {
      "name": "自然之力藥劑",
      "id": 250343,
@@ -6818,7 +6819,7 @@
     "cost": 180,
     "rep": "尊敬",
     "slug": "recipe-elixir-of-wicked-regeneration",
-    "mats": "黃金蔘 3、夢葉草 2、水晶瓶 1",
+    "mats": "黃金蔘 3、夢葉草 1、水晶瓶 1",
     "creates": {
      "name": "邪惡再生藥劑",
      "id": 250336,
@@ -6839,7 +6840,7 @@
     "cost": 180,
     "rep": "尊敬",
     "slug": "recipe-major-spellblasting-potion",
-    "mats": "夢葉草 2、山鼠草 1、灌魔之瓶 1",
+    "mats": "夢葉草 2、山鼠草 1、水晶瓶 1",
     "creates": {
      "name": "極效法爆藥水",
      "id": 250937,
@@ -6860,7 +6861,7 @@
     "cost": 240,
     "rep": "尊敬",
     "slug": "recipe-major-frenzy-potion",
-    "mats": "瘟疫花 3、盲目草 2、灌魔之瓶 1",
+    "mats": "瘟疫花 2、盲目草 2、水晶瓶 1",
     "creates": {
      "name": "極效狂亂藥水",
      "id": 250943,
@@ -6881,7 +6882,7 @@
     "cost": 240,
     "rep": "尊敬",
     "slug": "recipe-elixir-of-the-grizzly",
-    "mats": "格羅姆之血 3、盲目草 1、水晶瓶 1",
+    "mats": "格羅姆之血 2、盲目草 1、水晶瓶 1",
     "creates": {
      "name": "灰熊藥劑",
      "id": 250351,
@@ -7667,7 +7668,7 @@
   ]
  },
  "detailNote": "名稱、材料、物品屬性來自 MetaForge 繁中資料庫（每週自動更新）；少數抓不到的配方保留暫譯。",
- "enrichedAt": "2026-12-15T15:02:40.758Z",
+ "enrichedAt": "2026-12-22T02:09:47.762Z",
  "enrichStats": {
   "total": 314,
   "ok": 314
