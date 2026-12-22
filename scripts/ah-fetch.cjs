@@ -263,6 +263,22 @@ function watchNames() {
           it.enUrl = `https://worldofwarcraft.blizzard.com/en-us/news/${it.id}`;
         } catch {}
       }
+      // 美服論壇永恆版分區：暴雪員工發的主題（藍帖）。robots.txt 允許讀主題列表的 JSON（不允許 RSS 和藍帖追蹤頁）
+      try {
+        const STAFF = /^(kaivax|linxy|aggrend|ythisens|brak|holinka|randolph|elerdae|gorkun|blizzard)/i;
+        const fr = await fetch("https://us.forums.blizzard.com/en/wow/c/wow-forever/346.json", { headers: { "User-Agent": "TianBengGuildBot/1.0 (guild dashboard)" } });
+        if (fr.ok) { const fj = await fr.json(); const users = new Map((fj.users || []).map((u) => [u.id, u]));
+          for (const t of (fj.topic_list && fj.topic_list.topics) || []) {
+            const op = (t.posters || []).find((p) => /Original Poster/i.test(p.description || "")); const u = op && users.get(op.user_id);
+            const who = (t.topic_creator && t.topic_creator.alias_name) || (u && (u.name || u.username)) || "";
+            if (!(STAFF.test(who) || STAFF.test((u && u.username) || "") || t.pinned_globally)) continue;
+            const id = "f" + t.id, url = `https://us.forums.blizzard.com/en/wow/t/${t.slug}/${t.id}`;
+            const old = news.items.find((x) => x.id === id);
+            const it = { id, title: t.title, desc: (t.excerpt || "").replace(/&hellip;|…/g, "…").replace(/<[^>]+>/g, "").slice(0, 200), url, date: t.created_at, src: `美服論壇藍帖（${who.replace(/-.*/, "") || "暴雪"}），英文原文`, en: 1 };
+            if (old) Object.assign(old, it); else news.items.push(Object.assign(it, { seen: new Date().toISOString() }));
+            n++;
+          } }
+      } catch (e) { console.log("論壇藍帖讀取失敗", e.message); }
       news.items.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
       const cut = Date.now() - KEEP_DAYS * 864e5; news.items = news.items.filter((x) => Date.parse(x.date || x.seen) > cut).slice(0, 40);
       news.updatedAt = new Date().toISOString();
