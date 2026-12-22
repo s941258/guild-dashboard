@@ -1268,7 +1268,9 @@ let newsData = null, newsTried = false;
 async function loadNews(){ if (newsTried) return newsData; newsTried = true;
   // 自動抓的官網公告＋會長手動貼的公告（data/news-manual.json，例如官網還沒翻譯的熱修正）
   const [auto, man] = await Promise.all([fetch(NEWS_URL, {cache:"no-cache"}).then((r)=>r.ok?r.json():null).catch(()=>null), fetch("data/news-manual.json", {cache:"no-cache"}).then((r)=>r.ok?r.json():null).catch(()=>null)]);
-  const items = [...((auto&&auto.items)||[]), ...((man&&man.items)||[])].sort((a,b)=>(b.updated||b.date||"").localeCompare(a.updated||a.date||""));
+  const tid = (u)=>{ const m = String(u||"").match(/forums\.blizzard\.com\/.*\/t\/(?:[^/]+\/)?(\d+)/); return m ? m[1] : null; };
+  const manIds = new Set(((man&&man.items)||[]).map((x)=>tid(x.url)).filter(Boolean));   // 會長整理過的藍帖，自動抓的英文版就不重複列
+  const items = [...((auto&&auto.items)||[]).filter((x)=>!tid(x.url) || !manIds.has(tid(x.url))), ...((man&&man.items)||[])].sort((a,b)=>(b.updated||b.date||"").localeCompare(a.updated||a.date||""));
   newsData = items.length ? { items } : null; return newsData; }
 const md = (d)=> d ? `${+d.slice(5,7)}/${+d.slice(8,10)}` : "—";
 function newsHtml(){
