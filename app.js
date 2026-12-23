@@ -427,14 +427,14 @@ async function renderGuides(){
   if (!ahTried || !matTried) Promise.all([loadAh(), loadMats()]).then(()=>{ if (currentTab === "guides") renderGuides(); });
   const pickMats = `<div class="gp-row"><span class="gp-label">材料</span><button data-guide="_mats" class="${guideKey==="_mats"?"on":""}">📦 材料哪裡拿</button></div>`;
   if (guideKey === "_mats") {
-    const GR = [["製作", (x)=>x.kind!=="gather" && !["cooking","fishing"].includes(x.key)], ["採集", (x)=>x.kind==="gather" && x.key!=="fishing"], ["次要技能", (x)=>["cooking","fishing"].includes(x.key)]];
+    const GR = [["製作", (x)=>x.kind!=="gather" && !["cooking","fishing","firstaid"].includes(x.key)], ["採集", (x)=>x.kind==="gather" && x.key!=="fishing"], ["次要技能", (x)=>["cooking","fishing","firstaid"].includes(x.key)]];
     $("#guidePick").innerHTML = GR.map(([label, f])=>{ const xs = list.filter(f); return xs.length ? `<div class="gp-row"><span class="gp-label">${label}</span>${xs.map((x)=>`<button data-guide="${esc(x.key)}">${esc(x.icon||"")} ${esc(x.name)}</button>`).join("")}</div>` : ""; }).join("") + pickMats;
     $("#guideBody").innerHTML = matsPageHtml();
     return;
   }
   const g = list.find((x)=>x.key===guideKey) || list[0];
   if (!g) return;
-  const GROUPS = [["製作", (x)=>x.kind!=="gather" && !["cooking","fishing"].includes(x.key)], ["採集", (x)=>x.kind==="gather" && x.key!=="fishing"], ["次要技能", (x)=>["cooking","fishing"].includes(x.key)]];
+  const GROUPS = [["製作", (x)=>x.kind!=="gather" && !["cooking","fishing","firstaid"].includes(x.key)], ["採集", (x)=>x.kind==="gather" && x.key!=="fishing"], ["次要技能", (x)=>["cooking","fishing","firstaid"].includes(x.key)]];
   $("#guidePick").innerHTML = GROUPS.map(([label, f])=>{ const xs = list.filter(f); return xs.length ? `<div class="gp-row"><span class="gp-label">${label}</span>${xs.map((x)=>`<button data-guide="${esc(x.key)}" class="${x.key===g.key?"on":""}">${esc(x.icon||"")} ${esc(x.name)}</button>`).join("")}</div>` : ""; }).join("") + pickMats;
   // 公會裡學這個專業的人，標在他目前所在的那一步
   const ppl = [];
