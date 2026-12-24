@@ -2,8 +2,8 @@
   "version": "0.2.5",
   "file": "TianBeng-0.2.5.zip",
   "test": {
-    "version": "0.2.5.test1",
-    "file": "test/TianBeng-0.2.5.test1.zip",
-    "notes": "隊伍任務核對（組隊後互相同意，依區域比對每個人的任務進度、誰已交過、誰缺前置）"
+    "version": "0.2.5.test2",
+    "file": "test/TianBeng-0.2.5.test2.zip",
+    "notes": "隊伍任務核對；任務點一下打開任務日誌、Shift 點貼連結；小視窗可縮成圖示、背景透明度按鈕"
   }
 }
