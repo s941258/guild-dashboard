@@ -249,6 +249,9 @@ local function frameBase(name, w, h)
   return f
 end
 
+-- 給「隊伍任務核對」共用
+Guide.FrameBase, Guide.QuestPayload, Guide.Clean = frameBase, questPayload, clean
+
 -- ---------- 邀請確認 ----------
 local ask
 function Guide.ShowAsk(sender, role)

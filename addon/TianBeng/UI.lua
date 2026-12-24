@@ -1226,7 +1226,9 @@ local function buildQuests(pane)
   pane.eliteBtn:SetScript("OnClick", function() S.elite = not S.elite; UI.Refresh(); pane.list:Top() end)
   pane.guideBtn = Button(pane, "帶人模式", 84, 22); pane.guideBtn:SetPoint("TOPRIGHT", -4, -3)
   pane.guideBtn:SetScript("OnClick", function() if ns.Guide then ns.Guide.TogglePicker() end end)
-  pane.info = Label(pane, "small", { 0.5, 0.46, 0.38 }); pane.info:SetPoint("RIGHT", pane.guideBtn, "LEFT", -8, 0)
+  pane.checkBtn = Button(pane, "任務核對", 84, 22); pane.checkBtn:SetPoint("RIGHT", pane.guideBtn, "LEFT", -4, 0)
+  pane.checkBtn:SetScript("OnClick", function() if ns.PartyCheck then ns.PartyCheck.ShowWindow() end end)
+  pane.info = Label(pane, "small", { 0.5, 0.46, 0.38 }); pane.info:SetPoint("RIGHT", pane.checkBtn, "LEFT", -8, 0)
   pane.info:SetJustifyH("RIGHT")
 
   pane.listHost = CreateFrame("Frame", nil, pane)
@@ -1347,6 +1349,7 @@ local HELP = {
   "/tb recipeinfo　打開專業視窗後輸入，印出配方資料欄位（測試用）",
   "/tb questinfo　印出任務日誌讀到的資料（測試同任務用）",
   "/tb 帶人　帶人模式（要先組隊；雙方都同意後，大哥可以看到被帶的人任務進度）",
+  "/tb 核對　隊伍任務核對（要先組隊；同意的隊友互相比對各區域的任務進度）",
   "/tb status　診斷",
 }
 
@@ -1530,6 +1533,7 @@ function UI.ApplyLook()
     UI.SetBgAlpha(main, s.uiAlpha or 1)
   end
   if ns.Guide and ns.Guide.ApplyLook then ns.Guide.ApplyLook() end
+  if ns.PartyCheck and ns.PartyCheck.ApplyLook then ns.PartyCheck.ApplyLook() end
 end
 function UI.ResetLayout()
   ns.db.settings.win = nil
@@ -1537,6 +1541,7 @@ function UI.ResetLayout()
     main:ClearAllPoints(); main:SetPoint("CENTER"); main:SetSize(680, 500)
   end
   if ns.Guide and ns.Guide.ResetLayout then ns.Guide.ResetLayout() end
+  if ns.PartyCheck and ns.PartyCheck.ResetLayout then ns.PartyCheck.ResetLayout() end
   ns.Print("視窗位置已重設到畫面中間。")
   UI.Refresh()
 end
