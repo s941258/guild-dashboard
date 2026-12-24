@@ -1525,11 +1525,27 @@ end
 local function texOf(t) return type(t) == "table" and t.SetAlpha and t or nil end
 function UI.SetBgAlpha(f, a)
   if not f then return end
-  local list = { f.Bg, f.tbBg, type(f.Inset) == "table" and f.Inset.Bg or false }
-  for i = 1, 3 do
+  local list = { f.Bg, f.tbBg, f.InsetBg, type(f.Inset) == "table" and f.Inset.Bg or false }
+  for i = 1, 4 do
     local t = texOf(list[i])
     if t then t:SetAlpha(a) end
   end
+  -- 視窗外框的背景圖層不只一層（永恆版的外框樣式），全部 BACKGROUND 層的圖都一起調
+  local function fade(frame)
+    if not frame or not frame.GetRegions then return end
+    local regions = { frame:GetRegions() }
+    for i = 1, #regions do
+      local r = regions[i]
+      if type(r) == "table" and r.GetObjectType and r.SetAlpha then
+        local ok, kind = pcall(r.GetObjectType, r)
+        local ok2, layer = pcall(r.GetDrawLayer, r)
+        if ok and kind == "Texture" and ok2 and layer == "BACKGROUND" then r:SetAlpha(a) end
+      end
+    end
+  end
+  fade(f)
+  if type(f.Inset) == "table" then fade(f.Inset) end
+  if type(f.NineSlice) == "table" and f.NineSlice.SetAlpha then pcall(f.NineSlice.SetAlpha, f.NineSlice, math.max(a, 0.5)) end
 end
 function UI.ApplyLook()
   if not ns.db then return end

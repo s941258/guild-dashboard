@@ -253,20 +253,22 @@ end
 -- 標題列的「-」把視窗縮成一個可以拖動的圖示，點圖示就打開回來
 function Guide.Minimizer(win, key, tex, label, restore)
   local icon = CreateFrame("Button", "TianBeng" .. key .. "Icon", UIParent)
-  icon:SetSize(38, 38)
+  icon:SetSize(40, 40)
   icon.dragging = false
   icon:SetFrameStrata("DIALOG")
   icon:SetMovable(true); icon:EnableMouse(true); icon:SetClampedToScreen(true)
   icon:RegisterForDrag("LeftButton")
   if icon.RegisterForClicks then icon:RegisterForClicks("LeftButtonUp") end
-  local bg = icon:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints(); bg:SetColorTexture(0, 0, 0, 0.6)
+  -- 圖示是插件自己畫的圓形徽章（media 資料夾）
   icon.tex = icon:CreateTexture(nil, "ARTWORK")
-  icon.tex:SetPoint("TOPLEFT", 3, -3); icon.tex:SetPoint("BOTTOMRIGHT", -3, 3)
+  icon.tex:SetAllPoints()
   icon.tex:SetTexture(tex)
+  local hl = icon:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetAllPoints(); hl:SetTexture(tex); hl:SetBlendMode("ADD"); hl:SetAlpha(0.35)
   icon.label = ns.UI.Label(icon, "small", { 0.91, 0.72, 0.29 })
   icon.label:SetPoint("TOP", icon, "BOTTOM", 0, -1); icon.label:SetText(label)
   icon.badge = ns.UI.Label(icon, "small")
-  icon.badge:SetPoint("BOTTOMRIGHT", 2, 1)
+  icon.badge:SetPoint("TOPRIGHT", 4, 2)
   local function pos()
     local s = ns.db.settings
     s.icons = s.icons or {}
@@ -540,7 +542,7 @@ local function buildWindow()
   win.endBtn:SetPoint("BOTTOMLEFT", 8, 3)
   win.alphaBtn = Guide.AlphaButton(win)
   win.alphaBtn:SetPoint("LEFT", win.endBtn, "RIGHT", 6, 0)
-  Guide.Minimizer(win, "Guide", "Interface\\Icons\\INV_Misc_Book_09", "帶人", function() Guide.ShowWindow() end)
+  Guide.Minimizer(win, "Guide", "Interface\\AddOns\\TianBeng\\media\\guide", "帶人", function() Guide.ShowWindow() end)
   win.endBtn:SetScript("OnClick", function() if win.sel then Guide.End(win.sel, true) end end)
 end
 
