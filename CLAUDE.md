@@ -47,7 +47,7 @@
   - `probe.cjs`（手動，`probe.yml`）：實測永恆版暴雪 API 開了哪些端點，結果存 `probe` 分支。2026/12 實測：角色圖片、天賦、統計、PvP 摘要（只有榮譽擊殺和軍階，沒有戰場勝敗）、坐騎、獵人寵物都有；伺服器列表／人口、PvP 賽季、時光代幣沒有。
   - `check.cjs`（手動）：用暴雪官方名稱校對資料，結果存 `lookup` 分支的 `check.json`。比對名稱時，`ah-data` 的 `names.json`＋`recipes.json` 當字典比 Blizzard 搜尋準。
   - `addon-favor.cjs`：把 `data/favor.json` 的木箱資料轉成插件用的 `addon/TianBeng/FavorData.lua`（見下方）。
-- `downloads/TianBeng-Install.bat`：Windows 一鍵安裝／更新天崩助手（批次檔外殼＋PowerShell）。讀 `downloads/version.json` 下載最新 zip，自動找永恆版的 AddOns 資料夾（找不到請使用者選一次，記在 `%APPDATA%\TianBeng\addons-path.txt`）。批次檔那幾行要保持純英文、檔案用 CRLF、不能有 BOM。
+- `downloads/TianBeng-Install.bat`：Windows 一鍵安裝／更新天崩助手（批次檔外殼＋PowerShell），網站插件卡片上有「一鍵安裝／更新」按鈕（下載檔名為「安裝天崩助手.bat」）。讀 `downloads/version.json` 下載最新 zip，自動找永恆版的 AddOns 資料夾（找不到請使用者選一次，記在 `%APPDATA%\TianBeng\addons-path.txt`）。批次檔那幾行要保持純英文、檔案用 CRLF、不能有 BOM。
 - **爆你個頭（CritOnYou）**：Louis 另做的獨立插件，想讓爆擊數字更醒目。2026/12 實測後**作罷**（Louis 也決定不推薦 Comix），已從一鍵安裝程式拿掉，程式碼留在 `critonyou-test` 分支（0.1.0.test9，有設定視窗）。實測結論：新版不准讀戰鬥紀錄（做不出自訂特效）；`DAMAGE_TEXT_FONT` 設了也不影響傷害數字（字型檔本身能載入）；永恆版設定名稱多了 `_v2`，`WorldTextScale_v2` 能放大全部數字，`WorldTextRampPowCrit_v2` 看不出能單獨放大爆擊。
 - 推到 `main` 後，Vercel 會自動部署，大約一分鐘生效。
 
@@ -72,6 +72,7 @@
 | `Announce.lua` | 升級、配方播報 |
 | `Alarm.lua` | PvP 警報器（含練習模式） |
 | `UI.lua` | 主視窗（委託單、專業名冊、設定；可拉大小、底部狀態列放署名與版本） |
+| `media/` | 自己畫的圖示（`icon.tga` 主圖示「天」字徽章，用在小地圖按鈕與 `.toc` 的 IconTexture；`guide.tga`、`together.tga` 是帶人、一起解的縮小圖示）。64×64、32 位元未壓縮 TGA |
 
 ### 永恆版的限制（踩過的坑）
 

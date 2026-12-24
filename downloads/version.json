@@ -1,9 +1,4 @@
 {
-  "version": "0.2.5",
-  "file": "TianBeng-0.2.5.zip",
-  "test": {
-    "version": "0.2.5.test5",
-    "file": "test/TianBeng-0.2.5.test5.zip",
-    "notes": "「一起解」：組隊後互相同意，依區域比對每個人的任務進度；任務點一下打開任務日誌、Shift 點貼連結；小視窗可縮成圖示、背景透明度滑桿；新主圖示"
-  }
+  "version": "0.3.0",
+  "file": "TianBeng-0.3.0.zip"
 }
