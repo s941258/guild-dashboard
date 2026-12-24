@@ -1,5 +1,5 @@
--- 天崩助手：隊伍任務核對
--- 組隊後邀請隊友核對任務，雙方同意才開始（直到離隊）。
+-- 天崩助手：一起解（隊伍任務比對）
+-- 組隊後邀請隊友一起解任務，雙方同意才開始（直到離隊）。
 -- 同意的人互相交換任務日誌（只密語給同意的隊友），跳出小視窗：
 --   預設顯示自己所在區域的任務，換區域自動切換，也可以手動選其他區域；
 --   每個任務列出每個人的狀態：進行中 x/y、可交、已交過、沒接、缺前置（前置判斷要靠 Questie 的任務資料）。
@@ -152,7 +152,7 @@ local function join(name)
   if S.members[name] then return end
   S.members[name] = true
   S.data[name] = S.data[name] or { ids = {}, q = {}, st = {} }
-  ns.Print(("和 %s 開始核對任務。"):format(ns.Short(name)))
+  ns.Print(("和 %s 開始一起解任務。"):format(ns.Short(name)))
   PC.SendMine(name, true)
   PC.ShowWindow()
 end
@@ -169,7 +169,7 @@ function PC.End(name, tell, why)
   if not S.members[name] then return end
   S.members[name], S.data[name] = nil, nil
   if tell then ns.Comm.Send("KE", {}, "WHISPER", name) end
-  ns.Print(("和 %s 的任務核對已結束%s。"):format(ns.Short(name), why or ""))
+  ns.Print(("和 %s 的「一起解」已結束%s。"):format(ns.Short(name), why or ""))
   PC.Refresh()
 end
 
@@ -180,7 +180,7 @@ end
 -- 邀請隊伍裡還沒加入的人（每個人都會跳出確認視窗）
 function PC.InviteAll()
   local party = guide() and guide().Party() or {}
-  if #party == 0 then ns.Print("要先組隊才能核對任務。") return end
+  if #party == 0 then ns.Print("要先組隊才能使用「一起解」。") return end
   local n = 0
   for _, p in ipairs(party) do
     if not S.members[p.name] then
@@ -189,7 +189,7 @@ function PC.InviteAll()
       n = n + 1
     end
   end
-  if n > 0 then ns.Print(("已邀請 %d 位隊友核對任務，等他們同意。"):format(n))
+  if n > 0 then ns.Print(("已邀請 %d 位隊友一起解任務，等他們同意。"):format(n))
   else PC.ShowWindow() end
 end
 
@@ -209,7 +209,7 @@ ns.Comm.Handle("KA", function(sender, f)
     join(sender)
     announceMembers()
   else
-    ns.Print(("%s 婉拒了任務核對。"):format(ns.Short(sender)))
+    ns.Print(("%s 婉拒了「一起解」。"):format(ns.Short(sender)))
   end
 end)
 
@@ -382,7 +382,7 @@ function PC.ShowAsk(sender)
     ask = guide().FrameBase("TianBengPartyCheckAsk", 340, 130)
     ask:SetPoint("TOP", 0, -300)
     ask:SetFrameStrata("FULLSCREEN_DIALOG")
-    ask.title:SetText(GOLD .. "天崩助手｜任務核對|r")
+    ask.title:SetText(GOLD .. "天崩助手｜一起解|r")
     ask.text = ns.UI.Label(ask)
     ask.text:SetPoint("TOPLEFT", 16, -34); ask.text:SetPoint("RIGHT", ask, "RIGHT", -16, 0)
     ask.text:SetJustifyH("CENTER")
@@ -403,7 +403,7 @@ function PC.ShowAsk(sender)
     if ask.closeBtn then ask.closeBtn:SetScript("OnClick", function() answer(false) end) end
   end
   ask.who = sender
-  ask.text:SetText(GOLD .. ns.Short(sender) .. "|r 想跟你核對任務。\n同意後，隊伍裡一起核對的人會互相看到彼此的任務進度，離隊就結束。")
+  ask.text:SetText(GOLD .. ns.Short(sender) .. "|r 想跟你一起解任務。\n同意後，隊伍裡一起解的人會互相看到彼此的任務進度，離隊就結束。")
   ask:Show()
   if ask.Raise then ask:Raise() end
   if PlaySound and SOUNDKIT and SOUNDKIT.READY_CHECK then pcall(PlaySound, SOUNDKIT.READY_CHECK) end
@@ -459,7 +459,7 @@ local function buildWindow()
   if win.closeBtn then
     win.closeBtn:SetScript("OnClick", function()
       win:Hide()
-      ns.Print("任務核對視窗已收起，核對還在進行。在「同任務」分頁按「任務核對」可以重新打開。")
+      ns.Print("「一起解」視窗已收起，還在進行中。在「同任務」分頁按「一起解」可以重新打開。")
     end)
   end
   win:SetResizable(true)
@@ -549,12 +549,12 @@ local function buildWindow()
   win.list.scroll:SetPoint("BOTTOMRIGHT", -22, 0)
   win.empty = ns.UI.Label(win.host, "small", { 0.66, 0.6, 0.49 })
   win.empty:SetPoint("TOP", 0, -40)
-  win.endBtn = ns.UI.Button(win, "結束核對", 80, 20)
+  win.endBtn = ns.UI.Button(win, "結束", 50, 20)
   win.endBtn:SetPoint("BOTTOMLEFT", 8, 4)
   win.endBtn:SetScript("OnClick", function() PC.EndAll() end)
   win.alphaBtn = guide().AlphaButton(win)
   win.alphaBtn:SetPoint("LEFT", win.endBtn, "RIGHT", 6, 0)
-  guide().Minimizer(win, "PartyCheck", "Interface\\AddOns\\TianBeng\\media\\check", "核對", function() PC.ShowWindow() end)
+  guide().Minimizer(win, "PartyCheck", "Interface\\AddOns\\TianBeng\\media\\together", "一起解", function() PC.ShowWindow() end)
   win.tip = ns.UI.Label(win, "small", { 0.66, 0.6, 0.49 })
   win.tip:SetPoint("LEFT", win.alphaBtn, "RIGHT", 8, 0)
   win.tip:SetText("滑鼠移到任務上看詳細進度")
@@ -636,7 +636,7 @@ function PC.Refresh()
   if not win:IsShown() then return end
   local cols, zones, zone, rows = PC.Build()
   win.cols, win.nCols = cols, #cols
-  win.title:SetText(GOLD .. zone .. " 任務核對（" .. #cols .. " 人）|r")
+  win.title:SetText(GOLD .. zone .. " 一起解（" .. #cols .. " 人）|r")
   win.zoneBtn:SetText("區域：" .. zone)
   -- 誰不在這個區域
   local away = {}
@@ -658,7 +658,7 @@ function PC.Refresh()
     else l:Hide() end
   end
   win.list:SetData(rows)
-  win.empty:SetText(#rows == 0 and "這個區域沒有可以核對的任務" or "")
+  win.empty:SetText(#rows == 0 and "這個區域沒有可以一起解的任務" or "")
   if win.menu:IsShown() then refreshMenu(zones, zone) end
 end
 

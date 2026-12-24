@@ -310,27 +310,22 @@ function Guide.Minimizer(win, key, tex, label, restore)
   return icon
 end
 
--- 下方的「透明度」按鈕：點一下換一段（100% → 80% → 60% → 40% → 20%），兩個小視窗共用設定
-local ALPHA_STEPS = { 1, 0.8, 0.6, 0.4, 0.2 }
+-- 下方的背景透明度滑桿（0～100%，每格 1%），帶人和一起解的小視窗共用設定
 function Guide.AlphaButton(win)
-  local b = ns.UI.Button(win, "背景 100%", 84, 18)
-  local function label()
-    b:SetText(("背景 %d%%"):format(math.floor((ns.db.settings.guideAlpha or 0.96) * 100 + 0.5)))
-  end
-  b:SetScript("OnClick", function()
-    local cur, nxt = ns.db.settings.guideAlpha or 0.96, 1
-    for _, v in ipairs(ALPHA_STEPS) do
-      if v < cur - 0.01 then nxt = v break end
-    end
-    ns.db.settings.guideAlpha = nxt
+  local h = CreateFrame("Frame", nil, win)
+  h:SetSize(170, 20)
+  local l = ns.UI.Label(h, "small", { 0.66, 0.6, 0.49 })
+  l:SetPoint("LEFT", 0, 0); l:SetText("背景")
+  local sl = ns.UI.Slider(h, 90, function() return ns.db.settings.guideAlpha or 0.96 end, function(v)
+    ns.db.settings.guideAlpha = v
     if ns.UI.ApplyLook then ns.UI.ApplyLook() end
   end)
-  b.Update = label
-  label()
-  return b
+  sl:SetPoint("LEFT", l, "RIGHT", 6, 0)
+  h.Update, h.slider = sl.Update, sl
+  return h
 end
 
--- 給「隊伍任務核對」共用
+-- 給「一起解」共用
 Guide.FrameBase, Guide.QuestPayload, Guide.Clean = frameBase, questPayload, clean
 
 -- ---------- 邀請確認 ----------

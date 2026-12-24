@@ -236,7 +236,7 @@ function Quests.Diagnose()
   ns.Print(("目前收到 %d 位成員分享的任務。"):format(n))
 end
 
--- ---------- 任務連結、打開任務日誌（同任務、帶人、任務核對共用） ----------
+-- ---------- 任務連結、打開任務日誌（同任務、帶人、一起解共用） ----------
 local function logIndex(id)
   if Q and Q.GetLogIndexForQuestID then
     local ok, i = pcall(Q.GetLogIndexForQuestID, id)

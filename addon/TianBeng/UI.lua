@@ -125,6 +125,50 @@ end
 -- 給其他模組（例如帶人小視窗）共用的小工具
 UI.Button, UI.Flat, UI.Label = Button, Flat, Label
 
+-- 百分比滑桿：0～100%，每格 1%，可以拖動或用滑鼠滾輪微調
+-- get() 傳回 0～1，set(v) 收到 0～1
+function UI.Slider(parent, width, get, set, minPct)
+  minPct = minPct or 0
+  local h = CreateFrame("Frame", nil, parent)
+  h:SetSize(width + 46, 20)
+  local s = CreateFrame("Slider", nil, h)
+  s:SetOrientation("HORIZONTAL")
+  s:SetSize(width, 16)
+  s:SetPoint("LEFT", 0, 0)
+  local bar = s:CreateTexture(nil, "BACKGROUND")
+  bar:SetColorTexture(0.35, 0.28, 0.18, 1)
+  bar:SetPoint("LEFT", 0, 0); bar:SetPoint("RIGHT", 0, 0); bar:SetHeight(4)
+  s:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+  local thumb = s.GetThumbTexture and s:GetThumbTexture()
+  if type(thumb) == "table" and thumb.SetSize then thumb:SetSize(16, 22) end
+  s:SetMinMaxValues(minPct, 100)
+  s:SetValueStep(1)
+  if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+  local pct = Label(h, "small")
+  pct:SetPoint("LEFT", s, "RIGHT", 6, 0); pct:SetWidth(40); pct:SetJustifyH("LEFT")
+  local updating = false
+  s:SetScript("OnValueChanged", function(self, v)
+    v = math.floor((tonumber(v) or 0) + 0.5)
+    pct:SetText(v .. "%")
+    if not updating then set(v / 100) end
+  end)
+  s:EnableMouseWheel(true)
+  s:SetScript("OnMouseWheel", function(self, delta)
+    local v = math.floor((tonumber(self:GetValue()) or 0) + 0.5) + (delta > 0 and 1 or -1)
+    self:SetValue(math.max(minPct, math.min(100, v)))
+  end)
+  function h.Update()
+    local v = math.floor((get() or 1) * 100 + 0.5)
+    updating = true
+    s:SetValue(v)
+    updating = false
+    pct:SetText(v .. "%")
+  end
+  h.slider, h.pct = s, pct
+  h.Update()
+  return h
+end
+
 function UI.VList(parent, rowH, build, update)
   local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
   local content = CreateFrame("Frame", nil, scroll)
@@ -1232,7 +1276,7 @@ local function buildQuests(pane)
   pane.eliteBtn:SetScript("OnClick", function() S.elite = not S.elite; UI.Refresh(); pane.list:Top() end)
   pane.guideBtn = Button(pane, "帶人模式", 84, 22); pane.guideBtn:SetPoint("TOPRIGHT", -4, -3)
   pane.guideBtn:SetScript("OnClick", function() if ns.Guide then ns.Guide.TogglePicker() end end)
-  pane.checkBtn = Button(pane, "任務核對", 84, 22); pane.checkBtn:SetPoint("RIGHT", pane.guideBtn, "LEFT", -4, 0)
+  pane.checkBtn = Button(pane, "一起解", 70, 22); pane.checkBtn:SetPoint("RIGHT", pane.guideBtn, "LEFT", -4, 0)
   pane.checkBtn:SetScript("OnClick", function() if ns.PartyCheck then ns.PartyCheck.ShowWindow() end end)
   pane.info = Label(pane, "small", { 0.5, 0.46, 0.38 }); pane.info:SetPoint("RIGHT", pane.checkBtn, "LEFT", -8, 0)
   pane.info:SetJustifyH("RIGHT")
@@ -1334,11 +1378,11 @@ local SETTING_GROUPS = {
   { "介面", {
     { "minimap", "顯示小地圖按鈕" },
     { "uiScale", "主視窗大小", kind = "step", min = 0.8, max = 1.5, step = 0.1 },
-    { "uiAlpha", "主視窗背景不透明度", kind = "step", min = 0.3, max = 1, step = 0.1 },
+    { "uiAlpha", "主視窗背景不透明度", kind = "slider" },
     { "lockMain", "鎖定主視窗位置與大小（避免誤拖）" },
-    { "guideScale", "帶人小視窗大小", kind = "step", min = 0.7, max = 1.5, step = 0.1 },
-    { "guideAlpha", "帶人小視窗背景不透明度", kind = "step", min = 0.2, max = 1, step = 0.1 },
-    { "lockGuide", "鎖定帶人小視窗位置與大小" },
+    { "guideScale", "帶人／一起解小視窗大小", kind = "step", min = 0.7, max = 1.5, step = 0.1 },
+    { "guideAlpha", "帶人／一起解小視窗背景不透明度", kind = "slider" },
+    { "lockGuide", "鎖定帶人／一起解小視窗位置與大小" },
     { "reset", "重設視窗位置", kind = "button" },
   } },
 }
@@ -1355,12 +1399,12 @@ local HELP = {
   "/tb recipeinfo　打開專業視窗後輸入，印出配方資料欄位（測試用）",
   "/tb questinfo　印出任務日誌讀到的資料（測試同任務用）",
   "/tb 帶人　帶人模式（要先組隊；雙方都同意後，大哥可以看到被帶的人任務進度）",
-  "/tb 核對　隊伍任務核對（要先組隊；同意的隊友互相比對各區域的任務進度）",
+  "/tb 一起解　一起解任務（要先組隊；同意的隊友互相比對各區域的任務進度）",
   "/tb status　診斷",
 }
 
 local function buildSettings(pane)
-  pane.checks, pane.steps = {}, {}
+  pane.checks, pane.steps, pane.sliders = {}, {}, {}
   -- 勾選區可以捲動（項目多、視窗小的時候不會壓到底部按鈕）
   local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 0, 0); scroll:SetPoint("BOTTOMRIGHT", -24, 62)
@@ -1374,7 +1418,16 @@ local function buildSettings(pane)
     Divider(box, y - 15, 8, -8)
     y = y - 20
     for _, o in ipairs(g[2]) do
-      if o.kind == "step" then
+      if o.kind == "slider" then
+        local l = Label(box); l:SetPoint("TOPLEFT", 14, y - 4); l:SetText(o[2])
+        local sl = UI.Slider(box, 150, function() return ns.db.settings[o[1]] end, function(v)
+          ns.db.settings[o[1]] = v
+          UI.ApplyLook()
+        end)
+        sl:SetPoint("TOPLEFT", 200, y - 1)
+        pane.sliders[o[1]] = sl
+        y = y - 25
+      elseif o.kind == "step" then
         -- 「－  100%  ＋」調整列
         local l = Label(box); l:SetPoint("TOPLEFT", 14, y - 4); l:SetText(o[2])
         local minus = Button(box, "-", 26, 20); minus:SetPoint("TOPLEFT", 200, y - 1)
@@ -1440,6 +1493,7 @@ end
 local function refreshSettings(pane)
   for k, c in pairs(pane.checks) do c:SetChecked(ns.db.settings[k] and true or false) end
   pane.mm:SetChecked(not ns.db.settings.minimap.hide)
+  for _, sl in pairs(pane.sliders) do sl.Update() end
   for k, v in pairs(pane.steps) do v:SetText(math.floor((ns.db.settings[k] or 1) * 100 + 0.5) .. "%") end
   local n = 0
   for _ in pairs(ns.db.recipes) do n = n + 1 end
