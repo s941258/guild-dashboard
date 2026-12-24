@@ -441,6 +441,7 @@ local function showTooltip(row)
     end
   end
   if not questieDB() then GameTooltip:AddLine("（裝了 Questie 才能判斷缺哪個前置）", 0.6, 0.6, 0.6) end
+  GameTooltip:AddLine("點一下打開任務日誌；Shift 點貼到聊天框", 0.6, 0.6, 0.6)
   GameTooltip:Show()
 end
 
@@ -514,6 +515,10 @@ local function buildWindow()
     row.hl = row:CreateTexture(nil, "HIGHLIGHT"); row.hl:SetAllPoints(); row.hl:SetColorTexture(1, 0.82, 0, 0.08)
     row:EnableMouse(true)
     row:SetScript("OnEnter", showTooltip)
+    row:SetScript("OnMouseUp", function(self)
+      local it = self.it
+      if it then ns.Quests.Click(it.id, it.title, it.lvl) end
+    end)
     row:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
   end, function(row, e)
     row.it = (not e.header) and e or nil
@@ -547,8 +552,11 @@ local function buildWindow()
   win.endBtn = ns.UI.Button(win, "結束核對", 80, 20)
   win.endBtn:SetPoint("BOTTOMLEFT", 8, 4)
   win.endBtn:SetScript("OnClick", function() PC.EndAll() end)
+  win.alphaBtn = guide().AlphaButton(win)
+  win.alphaBtn:SetPoint("LEFT", win.endBtn, "RIGHT", 6, 0)
+  guide().Minimizer(win, "PartyCheck", "Interface\\Icons\\INV_Misc_Note_01", "核對", function() PC.ShowWindow() end)
   win.tip = ns.UI.Label(win, "small", { 0.66, 0.6, 0.49 })
-  win.tip:SetPoint("LEFT", win.endBtn, "RIGHT", 8, 0)
+  win.tip:SetPoint("LEFT", win.alphaBtn, "RIGHT", 8, 0)
   win.tip:SetText("滑鼠移到任務上看詳細進度")
 end
 
@@ -557,6 +565,7 @@ function PC.ApplyLook()
   if not s or not win then return end
   if win.SetScale then win:SetScale(s.guideScale or 1) end
   if ns.UI.SetBgAlpha then ns.UI.SetBgAlpha(win, s.guideAlpha or 0.96) end
+  if win.alphaBtn then win.alphaBtn.Update() end
 end
 
 function PC.ResetLayout()
@@ -571,6 +580,8 @@ function PC.ShowWindow()
     return
   end
   if not win then buildWindow(); PC.ApplyLook() end
+  win.minimized = false
+  if win.icon then win.icon:Hide() end
   win:Show()
   if win.Raise then win:Raise() end
   PC.Refresh()
@@ -608,8 +619,21 @@ local function refreshMenu(zones, zone)
 end
 
 function PC.Refresh()
-  if not win or not win:IsShown() then return end
-  if not next(S.members) then win:Hide() return end
+  if not win then return end
+  if not next(S.members) then
+    win:Hide(); win.minimized = false
+    if win.icon then win.icon:Hide() end
+    return
+  end
+  if win.minimized then
+    -- 縮成圖示時：圖示右下角顯示「進度不同」的數量
+    local _, _, _, rows = PC.Build()
+    local n = 0
+    for _, r in ipairs(rows) do if r.header and r.header:find("進度不同", 1, true) then n = tonumber(r.header:match("（(%d+)）$")) or 0 end end
+    win.icon.badge:SetText(n > 0 and ("|cffff6060" .. n .. "|r") or "")
+    return
+  end
+  if not win:IsShown() then return end
   local cols, zones, zone, rows = PC.Build()
   win.cols, win.nCols = cols, #cols
   win.title:SetText(GOLD .. zone .. " 任務核對（" .. #cols .. " 人）|r")

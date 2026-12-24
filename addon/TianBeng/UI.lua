@@ -1110,6 +1110,7 @@ local function buildQuestRow(row)
   row:SetScript("OnMouseUp", function(self)
     local q = self.entry
     if not q or q.header then return end
+    if IsShiftKeyDown and IsShiftKeyDown() then ns.Quests.SendLink(q.id, q.title, q.lvl) return end
     S.sel = q.id
     UI.Refresh()
   end)
@@ -1136,8 +1137,13 @@ local function buildQuestDetail(parent)
   local line = d:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(0.91, 0.72, 0.29, 0.25)
   line:SetPoint("TOPLEFT", 0, 0); line:SetPoint("BOTTOMLEFT", 0, 0); line:SetWidth(1)
   d.back = Button(d, "關閉", 60, 20); d.back:SetPoint("TOPRIGHT", -6, -6)
+  -- 打開任務日誌（Questie 地圖標記會跟著出現）、把任務連結貼到聊天框
+  d.logBtn = Button(d, "任務日誌", 70, 20); d.logBtn:SetPoint("RIGHT", d.back, "LEFT", -4, 0)
+  d.logBtn:SetScript("OnClick", function() if S.q then ns.Quests.OpenLog(S.q.id) end end)
+  d.linkBtn = Button(d, "貼連結", 60, 20); d.linkBtn:SetPoint("RIGHT", d.logBtn, "LEFT", -4, 0)
+  d.linkBtn:SetScript("OnClick", function() if S.q then ns.Quests.SendLink(S.q.id, S.q.title, S.q.lvl) end end)
   d.back:SetScript("OnClick", function() S.sel = nil; UI.Refresh() end)
-  d.title = Label(d); d.title:SetPoint("TOPLEFT", 10, -10); d.title:SetPoint("RIGHT", d.back, "LEFT", -6, 0)
+  d.title = Label(d); d.title:SetPoint("TOPLEFT", 10, -10); d.title:SetPoint("RIGHT", d.back, "LEFT", -144, 0)
   d.title:SetWordWrap(false)
   d.sub = Label(d, "small", { 0.66, 0.6, 0.49 }); d.sub:SetPoint("TOPLEFT", 10, -34); d.sub:SetPoint("RIGHT", d, "RIGHT", -8, 0)
   d.sub:SetWordWrap(false)
