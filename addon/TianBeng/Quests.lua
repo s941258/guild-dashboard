@@ -235,3 +235,74 @@ function Quests.Diagnose()
   for owner in pairs(db()) do n = n + 1 end
   ns.Print(("目前收到 %d 位成員分享的任務。"):format(n))
 end
+
+-- ---------- 任務連結、打開任務日誌（同任務、帶人、一起解共用） ----------
+local function logIndex(id)
+  if Q and Q.GetLogIndexForQuestID then
+    local ok, i = pcall(Q.GetLogIndexForQuestID, id)
+    if ok and type(i) == "number" and i > 0 then return i end
+  end
+  if GetQuestLogIndexByID then
+    local ok, i = pcall(GetQuestLogIndexByID, id)
+    if ok and type(i) == "number" and i > 0 then return i end
+  end
+  return nil
+end
+
+-- 傳回任務連結：先用遊戲的，確認編號對才用；都不行就自己組
+function Quests.Link(id, title, lvl)
+  id = tonumber(id)
+  if not id then return nil end
+  local want = "Hquest:" .. id .. ":"
+  local function check(l) return type(l) == "string" and l:find(want, 1, true) and l or nil end
+  local link
+  if GetQuestLink then
+    local ok, l = pcall(GetQuestLink, id)
+    link = ok and check(l)
+    if not link then
+      local idx = logIndex(id)
+      if idx then
+        local ok2, l2 = pcall(GetQuestLink, idx)
+        link = ok2 and check(l2)
+      end
+    end
+  end
+  if not link then
+    title = title or (ns.PartyCheck and ns.PartyCheck.QuestTitle(id)) or ("任務 #" .. id)
+    link = ("|cffffff00|Hquest:%d:%d|h[%s]|h|r"):format(id, tonumber(lvl) or -1, title)
+  end
+  return link
+end
+
+function Quests.SendLink(id, title, lvl)
+  return ns.UI.SendLinkToChat(Quests.Link(id, title, lvl))
+end
+
+-- 打開遊戲的任務日誌並選到這個任務（Questie 的地圖標記會跟著出現）；只限自己身上有的任務
+function Quests.OpenLog(id)
+  id = tonumber(id)
+  local idx = id and logIndex(id)
+  if not idx then
+    ns.Print("這個任務不在你的任務日誌裡。（Shift 點可以把任務連結貼到聊天框）")
+    return false
+  end
+  if QuestMapFrame_OpenToQuestDetails then
+    if pcall(QuestMapFrame_OpenToQuestDetails, id) then return true end
+  end
+  local ok = false
+  if Q and Q.SetSelectedQuest then pcall(Q.SetSelectedQuest, id) end
+  if QuestLogFrame and ShowUIPanel then
+    ok = pcall(ShowUIPanel, QuestLogFrame)
+    if SelectQuestLogEntry then pcall(SelectQuestLogEntry, idx) end
+    if QuestLog_Update then pcall(QuestLog_Update) end
+  elseif ToggleQuestLog then
+    ok = pcall(ToggleQuestLog)
+  end
+  return ok
+end
+
+-- 任務列的點擊：Shift＝貼連結，其他＝打開任務日誌
+function Quests.Click(id, title, lvl)
+  if IsShiftKeyDown and IsShiftKeyDown() then return Quests.SendLink(id, title, lvl) end
+  return Quests.OpenLog(id)
+end

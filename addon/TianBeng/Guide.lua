@@ -249,6 +249,85 @@ local function frameBase(name, w, h)
   return f
 end
 
+-- ---------- 小視窗共用：縮小成圖示、透明度按鈕 ----------
+-- 標題列的「-」把視窗縮成一個可以拖動的圖示，點圖示就打開回來
+function Guide.Minimizer(win, key, tex, label, restore)
+  local icon = CreateFrame("Button", "TianBeng" .. key .. "Icon", UIParent)
+  icon:SetSize(40, 40)
+  icon.dragging = false
+  icon:SetFrameStrata("DIALOG")
+  icon:SetMovable(true); icon:EnableMouse(true); icon:SetClampedToScreen(true)
+  icon:RegisterForDrag("LeftButton")
+  if icon.RegisterForClicks then icon:RegisterForClicks("LeftButtonUp") end
+  -- 圖示是插件自己畫的圓形徽章（media 資料夾）
+  icon.tex = icon:CreateTexture(nil, "ARTWORK")
+  icon.tex:SetAllPoints()
+  icon.tex:SetTexture(tex)
+  local hl = icon:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetAllPoints(); hl:SetTexture(tex); hl:SetBlendMode("ADD"); hl:SetAlpha(0.35)
+  icon.label = ns.UI.Label(icon, "small", { 0.91, 0.72, 0.29 })
+  icon.label:SetPoint("TOP", icon, "BOTTOM", 0, -1); icon.label:SetText(label)
+  icon.badge = ns.UI.Label(icon, "small")
+  icon.badge:SetPoint("TOPRIGHT", 4, 2)
+  local function pos()
+    local s = ns.db.settings
+    s.icons = s.icons or {}
+    s.icons[key] = s.icons[key] or {}
+    return s.icons[key]
+  end
+  local p = pos()
+  if p.x and p.y then icon:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", p.x, p.y) else icon:SetPoint("RIGHT", -20, 120) end
+  icon:SetScript("OnDragStart", function(self)
+    if ns.db.settings.lockGuide then return end
+    self.dragging = true; self:StartMoving()
+  end)
+  icon:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local l = pos(); l.x, l.y = self:GetLeft(), self:GetTop()
+    C_Timer.After(0.1, function() self.dragging = false end)
+  end)
+  icon:SetScript("OnClick", function(self)
+    if self.dragging then return end
+    self:Hide(); win.minimized = false
+    restore()
+  end)
+  icon:SetScript("OnEnter", function(self)
+    if not GameTooltip then return end
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:AddLine(label, 1, 0.82, 0)
+    GameTooltip:AddLine("點一下打開視窗；按住拖動可以移位置", 0.8, 0.8, 0.8)
+    GameTooltip:Show()
+  end)
+  icon:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
+  icon:Hide()
+  local b = ns.UI.Button(win, "-", 22, 18)
+  b:SetPoint("TOPRIGHT", -30, -3)
+  b:SetScript("OnClick", function()
+    win.minimized = true; win:Hide(); icon:Show()
+    if icon.Raise then icon:Raise() end
+  end)
+  win.minBtn, win.icon = b, icon
+  return icon
+end
+
+-- 下方的背景透明度滑桿（0～100%，每格 1%），帶人和一起解的小視窗共用設定
+function Guide.AlphaButton(win)
+  local h = CreateFrame("Frame", nil, win)
+  h:SetSize(170, 20)
+  local l = ns.UI.Label(h, "small", { 0.66, 0.6, 0.49 })
+  l:SetPoint("LEFT", 0, 0); l:SetText("背景")
+  local sl = ns.UI.Slider(h, 90, function() return ns.db.settings.guideAlpha or 0.96 end, function(v)
+    ns.db.settings.guideAlpha = v
+    if ns.UI.ApplyLook then ns.UI.ApplyLook() end
+  end)
+  sl:SetPoint("LEFT", l, "RIGHT", 6, 0)
+  h.Update, h.slider = sl.Update, sl
+  return h
+end
+
+-- 給「一起解」共用
+Guide.FrameBase, Guide.QuestPayload, Guide.Clean = frameBase, questPayload, clean
+
 -- ---------- 邀請確認 ----------
 local ask
 function Guide.ShowAsk(sender, role)
@@ -436,6 +515,7 @@ local function buildWindow()
     row:EnableMouse(true)
     row:SetScript("OnMouseUp", function(self)
       local e = self.e
+      if e and e.qid then ns.Quests.Click(e.qid, e.qtitle, e.qlvl) return end
       if not e or not e.group or not win.sel then return end
       S.fold[win.sel] = S.fold[win.sel] or {}
       S.fold[win.sel][e.group] = not S.fold[win.sel][e.group] or nil
@@ -446,7 +526,7 @@ local function buildWindow()
     row.text:SetText(e[1] or "")
     row.right:SetText(e[2] or "")
     row.line:SetShown(e.group ~= nil)
-    row.hl:SetShown(e.group ~= nil)
+    row.hl:SetShown(e.group ~= nil or e.qid ~= nil)
   end)
   win.list.scroll:SetPoint("TOPLEFT", 0, 0)
   win.list.scroll:SetPoint("BOTTOMRIGHT", -22, 0)
@@ -455,6 +535,9 @@ local function buildWindow()
   win.empty:SetText("等待對方傳送任務資料...")
   win.endBtn = ns.UI.Button(win, "結束", 50, 18)
   win.endBtn:SetPoint("BOTTOMLEFT", 8, 3)
+  win.alphaBtn = Guide.AlphaButton(win)
+  win.alphaBtn:SetPoint("LEFT", win.endBtn, "RIGHT", 6, 0)
+  Guide.Minimizer(win, "Guide", "Interface\\AddOns\\TianBeng\\media\\guide", "帶人", function() Guide.ShowWindow() end)
   win.endBtn:SetScript("OnClick", function() if win.sel then Guide.End(win.sel, true) end end)
 end
 
@@ -465,6 +548,7 @@ function Guide.ApplyLook()
   if win then
     if win.SetScale then win:SetScale(s.guideScale or 1) end
     if ns.UI.SetBgAlpha then ns.UI.SetBgAlpha(win, s.guideAlpha or 0.96) end
+    if win.alphaBtn then win.alphaBtn.Update() end
   end
   for _, f in ipairs({ picker, ask }) do
     if f and f.SetScale then f:SetScale(s.uiScale or 1) end
@@ -482,6 +566,8 @@ end
 function Guide.ShowWindow(name)
   if not win then buildWindow(); Guide.ApplyLook() end
   if name then win.sel = name end
+  win.minimized = false
+  if win.icon then win.icon:Hide() end
   win:Show()
   if win.Raise then win:Raise() end
   Guide.Refresh()
@@ -534,7 +620,7 @@ local function lines(d, fold)
     if header("__done", ("可以交了（%d）"):format(#done), GREEN) then
       table.sort(done, byElite)
       for _, q in ipairs(done) do
-        out[#out + 1] = { "   " .. GREEN .. q.title .. "|r", tag(q) }
+        out[#out + 1] = { "   " .. GREEN .. q.title .. "|r", tag(q), qid = q.id, qtitle = q.title, qlvl = q.lvl }
       end
     end
   end
@@ -545,7 +631,8 @@ local function lines(d, fold)
       for _, q in ipairs(G.list) do
         local right = tag(q)
         if (q.lvl or 0) > 0 then right = right .. (right ~= "" and " " or "") .. GRAY .. q.lvl .. "級|r" end
-        out[#out + 1] = { "   |cffffffff" .. q.title .. "|r" .. (mine[q.id] and (GRAY .. "（你也有）|r") or ""), right }
+        out[#out + 1] = { "   |cffffffff" .. q.title .. "|r" .. (mine[q.id] and (GRAY .. "（你也有）|r") or ""), right,
+          qid = q.id, qtitle = q.title, qlvl = q.lvl }
         for _, o in ipairs(q.objs) do
           if not o[2] then out[#out + 1] = { "      |cffb8b0a0" .. o[1] .. "|r", "" } end
         end
@@ -560,7 +647,11 @@ local function refreshWindow()
   local names = {}
   for name in pairs(st().leads) do names[#names + 1] = name end
   table.sort(names)
-  if #names == 0 then win:Hide() return end
+  if #names == 0 then
+    win:Hide(); win.minimized = false
+    if win.icon then win.icon:Hide() end
+    return
+  end
   if not win.sel or not st().leads[win.sel] then win.sel = names[1] end
   for i, b in ipairs(win.tabBtns) do
     local name = names[i]
@@ -580,6 +671,7 @@ local function refreshWindow()
   local top = #names > 1 and -50 or -28
   win.info:ClearAllPoints(); win.info:SetPoint("TOPLEFT", 12, top); win.info:SetPoint("RIGHT", win, "RIGHT", -10, 0)
   win.host:ClearAllPoints(); win.host:SetPoint("TOPLEFT", 8, top - 22); win.host:SetPoint("BOTTOMRIGHT", -8, 24)
+  if win.icon then win.icon.badge:SetText(nDone > 0 and (GREEN .. nDone .. "|r") or "") end
   win.info:SetText(("%s級｜%s｜任務 %d%s%s"):format(tostring(d.lvl or "?"), (d.zone and d.zone ~= "") and d.zone or "不明",
     #d.ids, nElite > 0 and ("｜菁英 " .. nElite) or "", nDone > 0 and ("｜" .. GREEN .. "可交 " .. nDone .. "|r") or ""))
   local rows = lines(d, S.fold[win.sel])

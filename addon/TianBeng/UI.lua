@@ -125,6 +125,50 @@ end
 -- 給其他模組（例如帶人小視窗）共用的小工具
 UI.Button, UI.Flat, UI.Label = Button, Flat, Label
 
+-- 百分比滑桿：0～100%，每格 1%，可以拖動或用滑鼠滾輪微調
+-- get() 傳回 0～1，set(v) 收到 0～1
+function UI.Slider(parent, width, get, set, minPct)
+  minPct = minPct or 0
+  local h = CreateFrame("Frame", nil, parent)
+  h:SetSize(width + 46, 20)
+  local s = CreateFrame("Slider", nil, h)
+  s:SetOrientation("HORIZONTAL")
+  s:SetSize(width, 16)
+  s:SetPoint("LEFT", 0, 0)
+  local bar = s:CreateTexture(nil, "BACKGROUND")
+  bar:SetColorTexture(0.35, 0.28, 0.18, 1)
+  bar:SetPoint("LEFT", 0, 0); bar:SetPoint("RIGHT", 0, 0); bar:SetHeight(4)
+  s:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+  local thumb = s.GetThumbTexture and s:GetThumbTexture()
+  if type(thumb) == "table" and thumb.SetSize then thumb:SetSize(16, 22) end
+  s:SetMinMaxValues(minPct, 100)
+  s:SetValueStep(1)
+  if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+  local pct = Label(h, "small")
+  pct:SetPoint("LEFT", s, "RIGHT", 6, 0); pct:SetWidth(40); pct:SetJustifyH("LEFT")
+  local updating = false
+  s:SetScript("OnValueChanged", function(self, v)
+    v = math.floor((tonumber(v) or 0) + 0.5)
+    pct:SetText(v .. "%")
+    if not updating then set(v / 100) end
+  end)
+  s:EnableMouseWheel(true)
+  s:SetScript("OnMouseWheel", function(self, delta)
+    local v = math.floor((tonumber(self:GetValue()) or 0) + 0.5) + (delta > 0 and 1 or -1)
+    self:SetValue(math.max(minPct, math.min(100, v)))
+  end)
+  function h.Update()
+    local v = math.floor((get() or 1) * 100 + 0.5)
+    updating = true
+    s:SetValue(v)
+    updating = false
+    pct:SetText(v .. "%")
+  end
+  h.slider, h.pct = s, pct
+  h.Update()
+  return h
+end
+
 function UI.VList(parent, rowH, build, update)
   local scroll = CreateFrame("ScrollFrame", nil, parent, "UIPanelScrollFrameTemplate")
   local content = CreateFrame("Frame", nil, scroll)
@@ -1110,6 +1154,7 @@ local function buildQuestRow(row)
   row:SetScript("OnMouseUp", function(self)
     local q = self.entry
     if not q or q.header then return end
+    if IsShiftKeyDown and IsShiftKeyDown() then ns.Quests.SendLink(q.id, q.title, q.lvl) return end
     S.sel = q.id
     UI.Refresh()
   end)
@@ -1136,8 +1181,13 @@ local function buildQuestDetail(parent)
   local line = d:CreateTexture(nil, "ARTWORK"); line:SetColorTexture(0.91, 0.72, 0.29, 0.25)
   line:SetPoint("TOPLEFT", 0, 0); line:SetPoint("BOTTOMLEFT", 0, 0); line:SetWidth(1)
   d.back = Button(d, "關閉", 60, 20); d.back:SetPoint("TOPRIGHT", -6, -6)
+  -- 打開任務日誌（Questie 地圖標記會跟著出現）、把任務連結貼到聊天框
+  d.logBtn = Button(d, "任務日誌", 70, 20); d.logBtn:SetPoint("RIGHT", d.back, "LEFT", -4, 0)
+  d.logBtn:SetScript("OnClick", function() if S.q then ns.Quests.OpenLog(S.q.id) end end)
+  d.linkBtn = Button(d, "貼連結", 60, 20); d.linkBtn:SetPoint("RIGHT", d.logBtn, "LEFT", -4, 0)
+  d.linkBtn:SetScript("OnClick", function() if S.q then ns.Quests.SendLink(S.q.id, S.q.title, S.q.lvl) end end)
   d.back:SetScript("OnClick", function() S.sel = nil; UI.Refresh() end)
-  d.title = Label(d); d.title:SetPoint("TOPLEFT", 10, -10); d.title:SetPoint("RIGHT", d.back, "LEFT", -6, 0)
+  d.title = Label(d); d.title:SetPoint("TOPLEFT", 10, -10); d.title:SetPoint("RIGHT", d.back, "LEFT", -144, 0)
   d.title:SetWordWrap(false)
   d.sub = Label(d, "small", { 0.66, 0.6, 0.49 }); d.sub:SetPoint("TOPLEFT", 10, -34); d.sub:SetPoint("RIGHT", d, "RIGHT", -8, 0)
   d.sub:SetWordWrap(false)
@@ -1226,7 +1276,9 @@ local function buildQuests(pane)
   pane.eliteBtn:SetScript("OnClick", function() S.elite = not S.elite; UI.Refresh(); pane.list:Top() end)
   pane.guideBtn = Button(pane, "帶人模式", 84, 22); pane.guideBtn:SetPoint("TOPRIGHT", -4, -3)
   pane.guideBtn:SetScript("OnClick", function() if ns.Guide then ns.Guide.TogglePicker() end end)
-  pane.info = Label(pane, "small", { 0.5, 0.46, 0.38 }); pane.info:SetPoint("RIGHT", pane.guideBtn, "LEFT", -8, 0)
+  pane.checkBtn = Button(pane, "一起解", 70, 22); pane.checkBtn:SetPoint("RIGHT", pane.guideBtn, "LEFT", -4, 0)
+  pane.checkBtn:SetScript("OnClick", function() if ns.PartyCheck then ns.PartyCheck.ShowWindow() end end)
+  pane.info = Label(pane, "small", { 0.5, 0.46, 0.38 }); pane.info:SetPoint("RIGHT", pane.checkBtn, "LEFT", -8, 0)
   pane.info:SetJustifyH("RIGHT")
 
   pane.listHost = CreateFrame("Frame", nil, pane)
@@ -1326,11 +1378,11 @@ local SETTING_GROUPS = {
   { "介面", {
     { "minimap", "顯示小地圖按鈕" },
     { "uiScale", "主視窗大小", kind = "step", min = 0.8, max = 1.5, step = 0.1 },
-    { "uiAlpha", "主視窗背景不透明度", kind = "step", min = 0.3, max = 1, step = 0.1 },
+    { "uiAlpha", "主視窗背景不透明度", kind = "slider" },
     { "lockMain", "鎖定主視窗位置與大小（避免誤拖）" },
-    { "guideScale", "帶人小視窗大小", kind = "step", min = 0.7, max = 1.5, step = 0.1 },
-    { "guideAlpha", "帶人小視窗背景不透明度", kind = "step", min = 0.2, max = 1, step = 0.1 },
-    { "lockGuide", "鎖定帶人小視窗位置與大小" },
+    { "guideScale", "帶人／一起解小視窗大小", kind = "step", min = 0.7, max = 1.5, step = 0.1 },
+    { "guideAlpha", "帶人／一起解小視窗背景不透明度", kind = "slider" },
+    { "lockGuide", "鎖定帶人／一起解小視窗位置與大小" },
     { "reset", "重設視窗位置", kind = "button" },
   } },
 }
@@ -1347,11 +1399,12 @@ local HELP = {
   "/tb recipeinfo　打開專業視窗後輸入，印出配方資料欄位（測試用）",
   "/tb questinfo　印出任務日誌讀到的資料（測試同任務用）",
   "/tb 帶人　帶人模式（要先組隊；雙方都同意後，大哥可以看到被帶的人任務進度）",
+  "/tb 一起解　一起解任務（要先組隊；同意的隊友互相比對各區域的任務進度）",
   "/tb status　診斷",
 }
 
 local function buildSettings(pane)
-  pane.checks, pane.steps = {}, {}
+  pane.checks, pane.steps, pane.sliders = {}, {}, {}
   -- 勾選區可以捲動（項目多、視窗小的時候不會壓到底部按鈕）
   local scroll = CreateFrame("ScrollFrame", nil, pane, "UIPanelScrollFrameTemplate")
   scroll:SetPoint("TOPLEFT", 0, 0); scroll:SetPoint("BOTTOMRIGHT", -24, 62)
@@ -1365,7 +1418,16 @@ local function buildSettings(pane)
     Divider(box, y - 15, 8, -8)
     y = y - 20
     for _, o in ipairs(g[2]) do
-      if o.kind == "step" then
+      if o.kind == "slider" then
+        local l = Label(box); l:SetPoint("TOPLEFT", 14, y - 4); l:SetText(o[2])
+        local sl = UI.Slider(box, 150, function() return ns.db.settings[o[1]] end, function(v)
+          ns.db.settings[o[1]] = v
+          UI.ApplyLook()
+        end)
+        sl:SetPoint("TOPLEFT", 200, y - 1)
+        pane.sliders[o[1]] = sl
+        y = y - 25
+      elseif o.kind == "step" then
         -- 「－  100%  ＋」調整列
         local l = Label(box); l:SetPoint("TOPLEFT", 14, y - 4); l:SetText(o[2])
         local minus = Button(box, "-", 26, 20); minus:SetPoint("TOPLEFT", 200, y - 1)
@@ -1431,6 +1493,7 @@ end
 local function refreshSettings(pane)
   for k, c in pairs(pane.checks) do c:SetChecked(ns.db.settings[k] and true or false) end
   pane.mm:SetChecked(not ns.db.settings.minimap.hide)
+  for _, sl in pairs(pane.sliders) do sl.Update() end
   for k, v in pairs(pane.steps) do v:SetText(math.floor((ns.db.settings[k] or 1) * 100 + 0.5) .. "%") end
   local n = 0
   for _ in pairs(ns.db.recipes) do n = n + 1 end
@@ -1516,11 +1579,27 @@ end
 local function texOf(t) return type(t) == "table" and t.SetAlpha and t or nil end
 function UI.SetBgAlpha(f, a)
   if not f then return end
-  local list = { f.Bg, f.tbBg, type(f.Inset) == "table" and f.Inset.Bg or false }
-  for i = 1, 3 do
+  local list = { f.Bg, f.tbBg, f.InsetBg, type(f.Inset) == "table" and f.Inset.Bg or false }
+  for i = 1, 4 do
     local t = texOf(list[i])
     if t then t:SetAlpha(a) end
   end
+  -- 視窗外框的背景圖層不只一層（永恆版的外框樣式），全部 BACKGROUND 層的圖都一起調
+  local function fade(frame)
+    if not frame or not frame.GetRegions then return end
+    local regions = { frame:GetRegions() }
+    for i = 1, #regions do
+      local r = regions[i]
+      if type(r) == "table" and r.GetObjectType and r.SetAlpha then
+        local ok, kind = pcall(r.GetObjectType, r)
+        local ok2, layer = pcall(r.GetDrawLayer, r)
+        if ok and kind == "Texture" and ok2 and layer == "BACKGROUND" then r:SetAlpha(a) end
+      end
+    end
+  end
+  fade(f)
+  if type(f.Inset) == "table" then fade(f.Inset) end
+  if type(f.NineSlice) == "table" and f.NineSlice.SetAlpha then pcall(f.NineSlice.SetAlpha, f.NineSlice, math.max(a, 0.5)) end
 end
 function UI.ApplyLook()
   if not ns.db then return end
@@ -1530,6 +1609,7 @@ function UI.ApplyLook()
     UI.SetBgAlpha(main, s.uiAlpha or 1)
   end
   if ns.Guide and ns.Guide.ApplyLook then ns.Guide.ApplyLook() end
+  if ns.PartyCheck and ns.PartyCheck.ApplyLook then ns.PartyCheck.ApplyLook() end
 end
 function UI.ResetLayout()
   ns.db.settings.win = nil
@@ -1537,6 +1617,7 @@ function UI.ResetLayout()
     main:ClearAllPoints(); main:SetPoint("CENTER"); main:SetSize(680, 500)
   end
   if ns.Guide and ns.Guide.ResetLayout then ns.Guide.ResetLayout() end
+  if ns.PartyCheck and ns.PartyCheck.ResetLayout then ns.PartyCheck.ResetLayout() end
   ns.Print("視窗位置已重設到畫面中間。")
   UI.Refresh()
 end
@@ -1650,16 +1731,16 @@ end
 function UI.Init()
   if UI.minimap or not Minimap then return end
   local b = CreateFrame("Button", "TianBengMinimapButton", Minimap)
-  b:SetSize(31, 31)
+  b:SetSize(32, 32)
   b:SetFrameStrata("MEDIUM")
   b:SetFrameLevel(8)
-  local icon = b:CreateTexture(nil, "BACKGROUND")
-  icon:SetTexture("Interface\\Icons\\INV_Misc_Book_09")
-  icon:SetSize(20, 20); icon:SetPoint("CENTER", 0, 1)
-  local border = b:CreateTexture(nil, "OVERLAY")
-  border:SetTexture("Interface\\Minimap\\MiniMap-TrackingBorder")
-  border:SetSize(53, 53); border:SetPoint("TOPLEFT")
-  b:SetHighlightTexture("Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight")
+  -- 天崩助手的主圖示（media/icon.tga：金框「天」字徽章，本身就有外圈，不用再加追蹤框）
+  local icon = b:CreateTexture(nil, "ARTWORK")
+  icon:SetTexture("Interface\\AddOns\\TianBeng\\media\\icon")
+  icon:SetAllPoints()
+  local hl = b:CreateTexture(nil, "HIGHLIGHT")
+  hl:SetTexture("Interface\\AddOns\\TianBeng\\media\\icon")
+  hl:SetAllPoints(); hl:SetBlendMode("ADD"); hl:SetAlpha(0.35)
   b:RegisterForClicks("AnyUp")
   b:RegisterForDrag("LeftButton")
   b:SetScript("OnClick", function() UI.Toggle() end)
