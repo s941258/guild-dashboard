@@ -3,7 +3,7 @@
 ## Notes: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、同任務、帶人、一起解、PvP 警報器、木箱裝箱建議｜由 liuvr 製作
 ## Notes-zhTW: 天崩開局穿越整頓聯盟 公會工具：委託單、專業名冊、同任務、帶人、一起解、PvP 警報器、木箱裝箱建議｜由 liuvr 製作
 ## Author: liuvr（天崩開局穿越整頓聯盟）
-## Version: 0.3.0
+## Version: 0.3.0.test1
 ## SavedVariables: TianBengDB
 ## OptionalDeps: Auctionator
 ## IconTexture: Interface\AddOns\TianBeng\media\icon
@@ -19,6 +19,7 @@ Catalog.lua
 Quests.lua
 Guide.lua
 PartyCheck.lua
+GBank.lua
 Sync.lua
 Announce.lua
 Alarm.lua

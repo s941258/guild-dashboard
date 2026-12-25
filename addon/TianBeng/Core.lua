@@ -1,6 +1,6 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.3.0"
+ns.VERSION = "0.3.0.test1"
 -- 測試版在版本號後面加 .test 和序號（例如 0.2.4.test4）；插件之間比對版本只用前面三段數字，
 -- 這樣用正式版的成員不會被提示「有新版」
 ns.BASE_VERSION = ns.VERSION:match("^(%d+%.%d+%.%d+)") or ns.VERSION
@@ -360,6 +360,8 @@ SlashCmdList.TIANBENG = function(msg)
     if ns.Crates then ns.Crates.Command(msg:gsub("^crate%s*", ""):gsub("^木箱%s*", "")) end
   elseif msg:match("^price") or msg:match("^價格") then
     if ns.Prices then ns.Prices.Command(msg:gsub("^price%s*", ""):gsub("^價格%s*", "")) end
+  elseif msg:match("^gbank") or msg:match("^倉庫") then
+    if ns.GBank then ns.GBank.Command((msg:gsub("^gbank%s*", ""):gsub("^倉庫%s*", ""))) end
   elseif msg == "version" or msg == "v" then
     ns.Print("版本 " .. ns.VERSION .. (ns.IsForever and "（永恆版）" or "") .. "　由 liuvr 製作")
   else
