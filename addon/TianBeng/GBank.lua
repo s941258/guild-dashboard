@@ -1,7 +1,7 @@
 -- 天崩助手：公會倉庫紀錄（只給會長／幹部）
 -- 遊戲內建的倉庫紀錄每頁只留最近幾十筆，舊的會被洗掉。
 -- 幹部打開公會倉庫時，這裡把每一頁的存取紀錄和金幣紀錄讀下來，跟之前存的合併，存在自己的存檔（TianBengDB.gbank）。
--- 紀錄只存在幹部自己的電腦，不送給一般成員。之後要上傳到網站的幹部專區。
+-- 紀錄只存在幹部自己的電腦，不送給一般成員。要放上網站時，按「匯出到網站」產生一行代碼，貼到網站的幹部專區。
 local ADDON, ns = ...
 local G = {}
 ns.GBank = G
@@ -16,8 +16,12 @@ local TYPE_ZH = {
 local function db()
   ns.db.gbank = ns.db.gbank or {}
   local d = ns.db.gbank
-  d.tabs = d.tabs or {}     -- [分頁編號或 "M"] = { {ts=, t=, n=, l=, c=, a=, t1=, t2=}, ... }（舊→新）
+  d.tabs = d.tabs or {}     -- [分頁編號或 "M"] = { {ts=, t=, n=, l=, c=, a=, t1=, t2=, s=序號}, ... }（舊→新）
   d.names = d.names or {}   -- [分頁編號] = 分頁名稱
+  if not d.seqOK then       -- 0.3.0.test1 存的紀錄沒有序號，補上
+    for _, list in pairs(d.tabs) do for _, e in ipairs(list) do if not e.s then d.seq = (d.seq or 0) + 1; e.s = d.seq end end end
+    d.seqOK = true
+  end
   return d
 end
 
@@ -99,7 +103,11 @@ local function merge(tab, fresh)
     if ok then best = k; break end
   end
   local added = 0
-  for j = best + 1, #fresh do old[#old + 1] = fresh[j]; added = added + 1 end
+  for j = best + 1, #fresh do
+    d.seq = (d.seq or 0) + 1
+    fresh[j].s = d.seq
+    old[#old + 1] = fresh[j]; added = added + 1
+  end
   -- 清掉太舊或太多的
   local cut = ns.Now() - KEEP_DAYS * 86400
   while #old > 0 and ((old[1].ts or 0) < cut or #old > MAX_PER_TAB) do table.remove(old, 1) end
@@ -115,7 +123,7 @@ local function finish()
   d.scans = (d.scans or 0) + 1
   ns.Print(("公會倉庫紀錄已更新：新增 %d 筆（共 %d 筆）。輸入 /tb 倉庫 查看。%s"):format(scanAdded, G.Count(),
     scanGap and "|cffff9933有一頁的舊紀錄和這次讀到的接不上，中間可能漏了一些（太久沒打開倉庫）。|r" or ""))
-  if G.frame and G.frame:IsShown() then G.Fill() end
+  if G.frame and G.frame:IsShown() and G.frame.mode ~= "export" then G.Fill() end
 end
 local function step()
   local tab = table.remove(queue, 1)
@@ -201,7 +209,17 @@ function G.Text()
     "時間是遊戲給的「幾小時前」換算的，誤差約 1 小時。",
     "",
   }
+  -- 買分頁時遊戲會記兩筆（提款買分頁＋購買分頁），顯示時只留「購買分頁」
+  local hide = {}
   for _, x in ipairs(all) do
+    if x.tab == "M" and x.e.t == "withdrawForTab" then
+      for _, y in ipairs(all) do
+        if y.tab == "M" and y.e.t == "buyTab" and y.e.n == x.e.n and y.e.a == x.e.a and math.abs((y.e.ts or 0) - (x.e.ts or 0)) <= 7200 then hide[x] = true; break end
+      end
+    end
+  end
+  for _, x in ipairs(all) do
+    if not hide[x] then
     local e = x.e
     local where
     if x.tab == "M" then where = "金幣" else where = "第" .. x.tab .. "頁" .. (d.names[x.tab] and ("「" .. d.names[x.tab] .. "」") or "") end
@@ -214,6 +232,7 @@ function G.Text()
       if e.t == "move" then what = what .. "（第" .. tostring(e.t1) .. "頁→第" .. tostring(e.t2) .. "頁）" end
     end
     lines[#lines + 1] = ("%s　%s　%s　%s　%s"):format(date("%m/%d %H時", e.ts or 0), ns.Short(e.n or "?"), TYPE_ZH[e.t] or tostring(e.t), what, where)
+    end
   end
   if #all == 0 then lines[#lines + 1] = "還沒有紀錄。到銀行打開公會倉庫，插件會自動讀取。" end
   return table.concat(lines, "\n")
@@ -233,6 +252,7 @@ function G.Show()
     local tip = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     tip:SetPoint("TOPLEFT", 14, -32); tip:SetPoint("RIGHT", f, "RIGHT", -14, 0); tip:SetJustifyH("LEFT")
     tip:SetText("每次打開公會倉庫會自動更新。按「全選」再 Ctrl+C 可以複製。")
+    f.tip = tip
     local scroll = CreateFrame("ScrollFrame", nil, f, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", 14, -54); scroll:SetPoint("BOTTOMRIGHT", -34, 40)
     local box = CreateFrame("EditBox", nil, scroll)
@@ -244,6 +264,15 @@ function G.Show()
     local sel = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
     sel:SetSize(80, 22); sel:SetPoint("BOTTOMRIGHT", -14, 12); sel:SetText("全選")
     sel:SetScript("OnClick", function() box:SetFocus(); box:HighlightText() end)
+    local exNew = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    exNew:SetSize(150, 22); exNew:SetPoint("BOTTOMLEFT", 14, 12); exNew:SetText("匯出到網站（新的）")
+    exNew:SetScript("OnClick", function() G.ShowExport(false) end)
+    local exAll = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    exAll:SetSize(100, 22); exAll:SetPoint("LEFT", exNew, "RIGHT", 6, 0); exAll:SetText("匯出全部")
+    exAll:SetScript("OnClick", function() G.ShowExport(true) end)
+    local back = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    back:SetSize(90, 22); back:SetPoint("LEFT", exAll, "RIGHT", 6, 0); back:SetText("看紀錄")
+    back:SetScript("OnClick", function() G.Fill() end)
     f.box = box
     G.frame = f
   end
@@ -252,8 +281,67 @@ function G.Show()
 end
 function G.Fill()
   if not G.frame then return end
+  G.frame.mode = "log"
+  if G.frame.tip then G.frame.tip:SetText("每次打開公會倉庫會自動更新。按「全選」再 Ctrl+C 可以複製。") end
   G.frame.text = G.Text()
   G.frame.box:SetText(G.frame.text)
+end
+
+-- ---------- 匯出到網站：一行代碼，貼到網站幹部專區 ----------
+-- 格式：TB1:<檢查碼>:<base64>；內容一行一筆，欄位用 tab 分隔
+local B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local function b64(data)
+  local out, n = {}, #data
+  for i = 1, n, 3 do
+    local a, b, c = data:byte(i, i + 2)
+    local v = a * 65536 + (b or 0) * 256 + (c or 0)
+    local c1, c2, c3, c4 = math.floor(v / 262144) % 64, math.floor(v / 4096) % 64, math.floor(v / 64) % 64, v % 64
+    out[#out + 1] = B64:sub(c1 + 1, c1 + 1) .. B64:sub(c2 + 1, c2 + 1) .. (b and B64:sub(c3 + 1, c3 + 1) or "=") .. (c and B64:sub(c4 + 1, c4 + 1) or "=")
+  end
+  return table.concat(out)
+end
+local function adler(data)
+  local a, b = 1, 0
+  for i = 1, #data do a = (a + data:byte(i)) % 65521; b = (b + a) % 65521 end
+  return ("%08x"):format(b * 65536 + a)
+end
+G.b64, G.adler = b64, adler
+
+local function clean(v) return (tostring(v == nil and "" or v):gsub("[\t\r\n]", " ")) end
+function G.ExportCode(all)
+  local d = db()
+  local since = all and 0 or (d.expSeq or 0)
+  local guild = select(2, pcall(GetGuildInfo, "player"))
+  local rows = { table.concat({ "TB1", clean(guild), clean(ns.Me and ns.Me()), ns.Now(), ns.VERSION }, "\t") }
+  local n, top = 0, d.seq or 0
+  for tab, name in pairs(d.names) do rows[#rows + 1] = table.concat({ "N", tab, clean(name) }, "\t") end
+  for tab, list in pairs(d.tabs) do
+    for _, e in ipairs(list) do
+      if (e.s or 0) > since or (all and true) then
+        local id = e.l and tonumber(e.l:match("|Hitem:(%d+)")) or ""
+        local iname = e.l and e.l:match("%[(.-)%]") or ""
+        rows[#rows + 1] = table.concat({ "E", tab, clean(e.t), clean(e.n), id, clean(iname), clean(e.c), clean(e.t1), clean(e.t2), clean(e.a), math.floor(e.ts or 0) }, "\t")
+        n = n + 1
+      end
+    end
+  end
+  d.expSeq = top
+  d.expAt = ns.Now()
+  local body = table.concat(rows, "\n")
+  return "TB1:" .. adler(body) .. ":" .. b64(body), n
+end
+
+function G.ShowExport(all)
+  if not canUse() then return end
+  G.Show()
+  local code, n = G.ExportCode(all)
+  local f = G.frame
+  f.mode = "export"
+  f.tip:SetText(n > 0 and ("匯出 %d 筆。按「全選」再 Ctrl+C 複製，貼到網站「幹部專區」→「貼上代碼」。"):format(n)
+    or "沒有新的紀錄可以匯出（上次匯出之後沒有新增）。要重傳全部請按「匯出全部」。")
+  f.text = n > 0 and code or ""
+  f.box:SetText(f.text)
+  f.box:SetFocus(); f.box:HighlightText()
 end
 
 -- /tb 倉庫 檢查：看永恆版有沒有這些介面（測試用）
@@ -276,5 +364,7 @@ function G.Command(arg)
   arg = arg or ""
   if arg == "檢查" or arg == "check" then G.Diagnose()
   elseif arg == "更新" or arg == "scan" then G.Scan()
+  elseif arg == "匯出" or arg == "export" then G.ShowExport(false)
+  elseif arg == "匯出全部" or arg == "exportall" then G.ShowExport(true)
   else G.Show() end
 end
