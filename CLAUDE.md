@@ -120,6 +120,14 @@ node scripts/addon-favor.cjs /tmp/names.json
 - 其他插件不存在或出錯時，天崩助手不會跟著壞掉
 - 舊版插件的成員收到新格式資料時，不會出問題
 
+## 信箱調整（MailTweak）
+
+- Louis 另做的獨立插件（`addon/MailTweak/`），**不放進天崩助手**，也**不在一鍵安裝程式裡**；網站「推薦插件」分頁有卡片和 zip（`downloads/MailTweak-X.Y.Z.zip`），旁邊推薦 Posty Forever（只放 CurseForge 連結）。
+- 調整遊戲信箱（`MailFrame`、`OpenMailFrame`）的大小、位置、背景透明度、文字大小、按鈕配色；Posty 只調寄件紀錄視窗（`PostyForeverHistoryFrame`、`PostyForeverFont<大小>`、色表 `Skin.C`，色表要重新載入才生效）。
+- 信箱和上面的按鈕都是**遊戲原本的介面**，Posty 只是加按鈕；Posty 自己的外觀只用在寄件紀錄視窗。
+- Posty 的授權是 All Rights Reserved：只讀它公開在全域的名稱做相容，**不複製它的程式、圖、文字**，也不轉載它的 zip。
+- 版號規則、測試版流程比照天崩助手（測試版放 `mailtweak-test` 分支）。
+
 ## 其他
 
 - 網站的「插件」分頁推薦了其他插件（Questie、Auctionator、TSM、WowHandbook 等）。成員反映過「跟 NPC 對話會自動接任務」，八成是 WowHandbook 的自動任務功能（Questie 的自動接任務是關著的）。

@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: 信箱調整
+## Title-zhTW: 信箱調整
+## Notes: 調整信箱視窗的大小、位置、背景透明度，文字大小、按鈕配色，以及 Posty 寄件紀錄視窗｜由 liuvr 製作
+## Notes-zhTW: 調整信箱視窗的大小、位置、背景透明度，文字大小、按鈕配色，以及 Posty 寄件紀錄視窗｜由 liuvr 製作
+## Author: liuvr（天崩開局穿越整頓聯盟）
+## Version: 0.1.0
+## SavedVariables: MailTweakDB
+## OptionalDeps: Posty_Forever
+## IconTexture: Interface\AddOns\MailTweak\media\icon
+
+MailTweak.lua
