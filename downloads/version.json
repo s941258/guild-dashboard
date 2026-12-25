@@ -1,4 +1,9 @@
 {
   "version": "0.3.0",
-  "file": "TianBeng-0.3.0.zip"
+  "file": "TianBeng-0.3.0.zip",
+  "test": {
+    "version": "0.3.0.test1",
+    "file": "test/TianBeng-0.3.0.test1.zip",
+    "notes": "公會倉庫紀錄（只有會長和幹部會用到）：打開公會倉庫自動記錄，/tb 倉庫 查看，/tb 倉庫 檢查 看介面"
+  }
 }
