@@ -6,7 +6,7 @@
 local ADDON = ...
 local MT = {}
 _G.MailTweak = MT
-MT.VERSION = "0.1.0.test1"
+MT.VERSION = "0.1.0.test2"
 
 local GOLD, GRAY = "|cffe8b84a", "|cffa8997e"
 local ICON = "Interface\\AddOns\\MailTweak\\media\\icon"
@@ -30,7 +30,7 @@ local function hex(h)
   return { tonumber(h:sub(2, 3), 16) / 255, tonumber(h:sub(4, 5), 16) / 255, tonumber(h:sub(6, 7), 16) / 255, 1 }
 end
 local THEMES = {
-  { key = "default", name = "原本（藍金）" },
+  { key = "default", name = "原本" },
   { key = "red", name = "天崩暗紅", c = {
     bg1 = "#3A1410", bg2 = "#120605", well = "#0B0403", trim = "#8A5A2B", ring = "#E8B84A", gold = "#FFD35C",
     text = "#F3EBDA", muted = "#A8997E", btn1 = "#4A1C14", btn2 = "#1E0A07", primary1 = "#9E3326", primary2 = "#561711" } },
@@ -83,6 +83,94 @@ local function applyPostyFont()
       pcall(fo.SetFont, fo, font or STANDARD_TEXT_FONT, math.floor(size * scale + 0.5), "")
     end
   end
+end
+
+-- ---------- 信箱的文字大小 ----------
+-- 信箱和它上面的按鈕都是遊戲原本的視窗，Posty 只負責寄件紀錄視窗。
+-- 走過信箱裡每個文字和輸入框，用第一次看到時的大小乘上比例（記住原本大小，才不會越放越大）。
+local origSize = setmetatable({}, { __mode = "k" })
+local function scaleText(obj, scale)
+  if not obj.GetFont or not obj.SetFont then return end
+  local ok, font, size, flags = pcall(obj.GetFont, obj)
+  if not ok or not font or not size then return end
+  if not origSize[obj] then origSize[obj] = size end
+  local want = math.floor(origSize[obj] * scale + 0.5)
+  if math.abs(size - want) >= 0.5 then pcall(obj.SetFont, obj, font, want, flags or "") end
+end
+
+local function walkText(frame, scale, depth)
+  if type(frame) ~= "table" or depth > 8 then return end
+  if frame.GetObjectType then
+    local ok, kind = pcall(frame.GetObjectType, frame)
+    if ok and kind == "EditBox" then scaleText(frame, scale) end
+  end
+  if frame.GetRegions then
+    local regions = { frame:GetRegions() }
+    for i = 1, #regions do
+      local r = regions[i]
+      local ok, kind = pcall(r.GetObjectType, r)
+      if ok and kind == "FontString" then scaleText(r, scale) end
+    end
+  end
+  if frame.GetChildren then
+    local kids = { frame:GetChildren() }
+    for i = 1, #kids do walkText(kids[i], scale, depth + 1) end
+  end
+end
+
+local function applyMailFont()
+  local scale = db.postyFont or 1
+  walkText(_G.MailFrame, scale, 0)
+  walkText(_G.OpenMailFrame, scale, 0)
+end
+
+-- ---------- 信箱按鈕配色 ----------
+-- 把按鈕底圖去色再染上主題色；選「原本」就還原
+local function themeColor()
+  for _, t in ipairs(THEMES) do
+    if t.key == db.theme and t.c then return hex(t.c.primary1) end
+  end
+end
+
+local function tintButton(b, col)
+  if b == MT.button then return end
+  local texs = {}
+  for _, k in ipairs({ "Left", "Middle", "Right" }) do
+    if type(b[k]) == "table" and b[k].SetVertexColor then texs[#texs + 1] = b[k] end
+  end
+  if #texs == 0 and b.GetNormalTexture then
+    local ok, t = pcall(b.GetNormalTexture, b)
+    if ok and type(t) == "table" then texs[1] = t end
+  end
+  for _, t in ipairs(texs) do
+    if col then
+      pcall(t.SetDesaturated, t, true)
+      pcall(t.SetVertexColor, t, col[1] * 1.6, col[2] * 1.6, col[3] * 1.6)
+    else
+      pcall(t.SetDesaturated, t, false)
+      pcall(t.SetVertexColor, t, 1, 1, 1)
+    end
+  end
+end
+
+local function walkButtons(frame, col, depth)
+  if type(frame) ~= "table" or depth > 8 or not frame.GetChildren then return end
+  local kids = { frame:GetChildren() }
+  for i = 1, #kids do
+    local k = kids[i]
+    local ok, kind = pcall(k.GetObjectType, k)
+    if ok and kind == "Button" then
+      local ok2, txt = pcall(k.GetText, k)
+      if ok2 and type(txt) == "string" and txt ~= "" then tintButton(k, col) end
+    end
+    walkButtons(k, col, depth + 1)
+  end
+end
+
+local function applyMailTheme()
+  local col = themeColor()
+  walkButtons(_G.MailFrame, col, 0)
+  walkButtons(_G.OpenMailFrame, col, 0)
 end
 
 -- ---------- 背景透明度 ----------
@@ -153,6 +241,8 @@ end
 function MT.Apply()
   if not db then return end
   applyMail()
+  applyMailFont()
+  applyMailTheme()
   applyPostyFont()
   applyPostyWindows()
   if MT.panel and MT.panel:IsShown() then MT.RefreshPanel() end
@@ -179,6 +269,17 @@ local function setupDrag()
   f:HookScript("OnShow", function() C_Timer.After(0, MT.Apply) end)
   if _G.OpenMailFrame then
     _G.OpenMailFrame:HookScript("OnShow", function() C_Timer.After(0, MT.Apply) end)
+  end
+  -- 換頁、切到寄信時，遊戲會重設文字，再套一次
+  if hooksecurefunc then
+    for _, fn in ipairs({ "InboxFrame_Update", "SendMailFrame_Update", "OpenMail_Update" }) do
+      if type(_G[fn]) == "function" then
+        hooksecurefunc(fn, function() if db then applyMailFont(); applyMailTheme() end end)
+      end
+    end
+  end
+  if _G.SendMailFrame and _G.SendMailFrame.HookScript then
+    _G.SendMailFrame:HookScript("OnShow", function() C_Timer.After(0, MT.Apply) end)
   end
   -- 遊戲排版視窗時會把信箱搬回原位，搬完再放回去
   if hooksecurefunc and type(_G.UpdateUIPanelPositions) == "function" then
@@ -306,10 +407,10 @@ local function buildPanel()
   local tip = label(f, "打開信箱後，按住視窗標題列就能拖動。", true)
   tip:SetPoint("TOPLEFT", 22, y + 4); y = y - 18
 
-  head("Posty")
-  f.sliders.postyFont = slider(f, 130, 70, 160, "postyFont"); row("文字大小", f.sliders.postyFont)
-  f.sliders.postyScale = slider(f, 130, 50, 150, "postyScale"); row("寄件紀錄視窗大小", f.sliders.postyScale)
-  local tl = label(f, "配色（Posty「預設」外觀）"); tl:SetPoint("TOPLEFT", 22, y - 3); y = y - 24
+  head("文字與配色")
+  f.sliders.postyFont = slider(f, 130, 70, 150, "postyFont"); row("文字大小", f.sliders.postyFont)
+  f.sliders.postyScale = slider(f, 130, 50, 150, "postyScale"); row("Posty 寄件紀錄大小", f.sliders.postyScale)
+  local tl = label(f, "按鈕配色"); tl:SetPoint("TOPLEFT", 22, y - 3); y = y - 24
   f.themeBtns = {}
   local x = 22
   for i, t in ipairs(THEMES) do
@@ -318,8 +419,9 @@ local function buildPanel()
     b:SetScript("OnClick", function()
       if db.theme == t.key then return end
       db.theme = t.key
+      MT.Apply()
       MT.RefreshPanel()
-      Print(("配色改成「%s」，按「重新載入」後套用。"):format(t.name))
+      Print(("配色改成「%s」。Posty 寄件紀錄視窗要重新載入介面才會換色。"):format(t.name))
     end)
     f.themeBtns[i] = { b, t }
     x = x + 110
@@ -350,7 +452,7 @@ function MT.RefreshPanel()
     local b, t = it[1], it[2]
     b:SetText((db.theme == t.key) and (GOLD .. "● " .. t.name .. "|r") or t.name)
   end
-  f.themeNote:SetText(db.theme ~= MT.loadedTheme and "配色要重新載入介面才會套用" or "")
+  f.themeNote:SetText(db.theme ~= MT.loadedTheme and "寄件紀錄視窗的顏色要重新載入才會換" or "")
   f.noPosty:SetText(posty() and "" or (GRAY .. "沒有偵測到 Posty（Forever），Posty 的設定不會有作用。|r"))
 end
 
