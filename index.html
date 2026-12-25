@@ -104,6 +104,7 @@ a.btn.primary{background:linear-gradient(#8a2a22,#5e1a15);border-color:#c0473c;c
 .aicon{position:relative;flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--cat) 22%,#0f0c09);border:1px solid var(--cat);display:flex;align-items:center;justify-content:center}
 .aicon::before{content:attr(data-ch);color:var(--cat);font-weight:700;font-size:20px}
 .aicon img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+details.tbf{border-top:1px solid var(--line);padding:2px 0}details.tbf:last-of-type{border-bottom:1px solid var(--line)}details.tbf summary{cursor:pointer;padding:8px 2px;font-weight:700;color:var(--gold);list-style:none}details.tbf summary::-webkit-details-marker{display:none}details.tbf summary::before{content:"▸";display:inline-block;width:1.1em}details.tbf[open] summary::before{content:"▾"}details.tbf[open]{padding-bottom:10px}.tbf-list{margin:0;padding-left:1.2em;line-height:1.6}.tbf-list li{margin:2px 0}
 .panel.addon{display:flex;flex-direction:column;margin:0}.panel.addon .btn{align-self:flex-start;margin-top:auto}
 code{background:#0f0c09;padding:1px 5px;border-radius:4px}
 .st{display:inline-block;font-size:12px;border-radius:20px;padding:1px 8px;border:1px solid var(--line)}
@@ -263,9 +264,26 @@ details.rec{border-top:1px solid var(--line);padding:2px 0}details.rec summary{d
         <div style="flex:1;min-width:0"><h2 style="margin:0">天崩助手 <span class="beta">測試中</span></h2><div class="meta">TianBeng · 0.3.0 · 由 liuvr 製作</div></div>
         <span class="tag cat">公會</span></div>
         <div style="height:8px"></div>
-        <p style="margin:0 0 10px">公會專用：遊戲內委託單（請人做裝備、附魔）、專業名冊（誰會哪些配方）、同任務（不用組隊就知道誰跟你任務一樣）、<b>帶人模式</b>與<b>一起解</b>（組隊後互相比對任務進度、誰缺前置）、升級與新配方播報，以及 <b>PvP 警報器</b>——被聯盟攻擊或擊殺時，自動通知有裝插件的成員地點、座標和敵人（可一鍵再發到公會頻道），同地圖的成員會收到警報（/tb sos 手動求救、/tb go 導航過去）。裝好後每個角色打開自己的專業視窗一次，輸入 /tb 開啟。</p>
-        <div style="border:1px solid rgba(232,184,74,.45);background:rgba(232,184,74,.06);border-radius:10px;padding:10px;margin:0 0 10px">
-          <div style="font-weight:700;margin-bottom:8px">🔗 建議一起裝 <span class="help">（沒裝也能用，只是少了對應功能）</span></div>
+        <p style="margin:0 0 10px">公會專用：委託單、專業名冊、同任務、<b>帶人</b>、<b>一起解</b>、PvP 警報器。</p>
+        <div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px">
+          <a class="btn primary" href="/downloads/TianBeng-Install.bat" download="安裝天崩助手.bat" style="margin-top:0">一鍵安裝／更新（Windows）</a>
+          <a class="btn" href="/downloads/TianBeng-0.3.0.zip" download style="margin-top:0">下載 zip</a>
+        </div>
+        <details class="tbf"><summary>功能介紹</summary>
+          <ul class="tbf-list">
+            <li><b>委託單</b>：請公會成員做裝備、附魔，可以指定工匠和數量，顯示材料成本。</li>
+            <li><b>專業名冊</b>：誰會哪些配方、全部配方和公會學會的進度。</li>
+            <li><b>同任務</b>：不用組隊，就知道公會裡誰跟你有一樣的任務，菁英任務好找人。</li>
+            <li><b>帶人</b>：組隊後，大哥可以看到被帶的人任務進度。</li>
+            <li><b>一起解</b>：組隊後互相比對這個地區的任務，誰已經交過、誰缺前置，一眼就知道。</li>
+            <li><b>拍賣價格、木箱建議</b>：有人掃過拍賣場，全公會都看得到價格；繳交遭攔截的木箱時推薦最便宜的裝法。</li>
+            <li><b>PvP 警報器</b>：被聯盟攻擊或擊殺時，自動通知有裝插件的成員地點、座標和敵人，可一鍵再發到公會頻道（/tb sos 手動求救、/tb go 導航過去）。</li>
+            <li><b>升級與新配方播報</b>。</li>
+          </ul>
+          <p class="help" style="margin:4px 0 0">裝好後每個角色打開自己的專業視窗一次，輸入 /tb 開啟。</p>
+        </details>
+        <details class="tbf"><summary>建議一起裝：Auctionator、Questie</summary>
+          <p class="help" style="margin:4px 0 8px">沒裝也能用，只是少了對應功能。</p>
           <div style="display:flex;flex-direction:column;gap:8px">
           <div style="display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px">
             <span class="aicon" data-ch="拍" style="width:40px;height:40px;--cat:var(--gold)"><img src="https://media.forgecdn.net/avatars/thumbnails/1403/232/256/256/638909541952729618.png" alt="" loading="lazy" onerror="this.remove()"></span>
@@ -278,14 +296,13 @@ details.rec{border-top:1px solid var(--line);padding:2px 0}details.rec summary{d
             <a class="btn primary" href="https://www.curseforge.com/wow/addons/questie" target="_blank" rel="noopener" style="margin-top:0;align-self:center;flex:none;padding:6px 12px">下載</a>
           </div>
           </div>
-        </div>
-        <div class="betanote">⚠ 仍在測試中：功能可能有錯誤或變動，資料也可能需要重新同步。歡迎試用，遇到問題請回報。</div>
-        <div class="row" style="gap:6px;flex-wrap:wrap">
-          <a class="btn primary" href="/downloads/TianBeng-Install.bat" download="安裝天崩助手.bat">一鍵安裝／更新（Windows）</a>
-          <a class="btn" href="/downloads/TianBeng-0.3.0.zip" download>下載 zip（手動安裝）</a>
-        </div>
-        <p class="help" style="margin:8px 0 0">一鍵安裝：下載後雙擊執行，會自動找到永恆版的插件資料夾並裝好最新版，之後要更新再執行一次就好。第一次執行如果跳出「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」。</p>
-        <p class="help" style="margin:8px 0 0">測試版：有問題請先輸入 /console scriptErrors 1，再輸入 /tb status，截圖給會長。</p></div>
+        </details>
+        <details class="tbf"><summary>安裝說明與問題回報</summary>
+          <p class="help" style="margin:4px 0 0"><b>一鍵安裝</b>：下載後雙擊執行，會自動找到永恆版的插件資料夾並裝好最新版，之後要更新再執行一次就好。第一次執行如果跳出「Windows 已保護您的電腦」，按「其他資訊」→「仍要執行」。</p>
+          <p class="help" style="margin:8px 0 0"><b>手動安裝</b>：下載 zip，整個 <code>TianBeng</code> 資料夾解壓縮到永恆版的 <code>Interface\AddOns</code>（舊的先刪掉）。</p>
+          <p class="help" style="margin:8px 0 0">⚠ 仍在測試中：功能可能有錯誤或變動，資料也可能需要重新同步。遇到問題請先輸入 /console scriptErrors 1，再輸入 /tb status，截圖給會長。</p>
+        </details>
+      </div>
       <div class="panel addon c-explore"><div class="row" style="gap:12px;align-items:center;flex-wrap:nowrap"><span class="aicon" data-ch="副"><img src="https://media.forgecdn.net/avatars/thumbnails/2173/981/256/256/639294010231116270.png" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()"></span><div style="flex:1;min-width:0"><h2 style="margin:0">副本導航</h2><div class="meta">DungeonsForever</div></div><span class="tag cat">探索</span></div>
         <div style="height:8px"></div>
         <p style="margin:0 0 10px">進副本後的地圖與導航、副本入口路線、首領掉落、副本任務流程，另有專業與探索手冊。輸入 /df 開啟，也可以點小地圖按鈕。</p>
