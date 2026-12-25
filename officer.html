@@ -197,7 +197,10 @@ async function boot() {
   $("#who").textContent = "";
   if (!s.hasAdmin) {
     show("vSetup");
-    if (!s.setupReady) $("#sErr").textContent = "會長還沒在 Vercel 設定 OFFICER_SETUP_CODE（至少 8 個字），設定並重新部署後才能建立帳號。";
+    if (!s.setupReady) $("#sErr").textContent = (s.setupState === "short"
+      ? "網站有讀到 OFFICER_SETUP_CODE，但不到 8 個字，請改長一點再重新部署。"
+      : "網站讀不到 OFFICER_SETUP_CODE：請確認環境有勾 Production，存好後重新部署（Redeploy）。")
+      + `（目前部署：${s.env || "?"}・${s.commit || "?"}）`;
   } else show("vLogin");
 }
 

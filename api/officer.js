@@ -79,11 +79,14 @@ module.exports = async (req, res) => {
 
     if (act === "status") {
       const users = await allUsers();
-      return send(200, { ok: true, hasAdmin: users.some((u) => u.role === "admin" && u.pw), setupReady: (process.env.OFFICER_SETUP_CODE || "").length >= 8, me: me ? pub(me.user) : null });
+      const raw = process.env.OFFICER_SETUP_CODE;
+      // 只回報「有沒有讀到、夠不夠長」和部署資訊，不回傳設定碼本身
+      const setupState = raw === undefined ? "missing" : raw.trim().length < 8 ? "short" : "ok";
+      return send(200, { ok: true, hasAdmin: users.some((u) => u.role === "admin" && u.pw), setupReady: setupState === "ok", setupState, env: process.env.VERCEL_ENV || "", commit: (process.env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7), me: me ? pub(me.user) : null });
     }
 
     if (act === "setup") {
-      const code = process.env.OFFICER_SETUP_CODE || "";
+      const code = (process.env.OFFICER_SETUP_CODE || "").trim();
       if (code.length < 8) return send(400, { ok: false, error: "還沒在 Vercel 設定 OFFICER_SETUP_CODE（至少 8 個字）。" });
       const users = await allUsers();
       if (users.some((u) => u.role === "admin" && u.pw)) return send(400, { ok: false, error: "會長帳號已經建立過了。" });
