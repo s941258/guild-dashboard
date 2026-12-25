@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>幹部專區｜天崩開局穿越整頓聯盟</title>
+<style>
+:root{--bg:#14110d;--panel:#1f1a14;--panel2:#2a231a;--line:#3d3324;--text:#efe6d4;--muted:#a8997e;--gold:#e8b84a;--red:#d9534f;--green:#4caf50;--radius:10px}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at top,#2a1f13 0,var(--bg) 60%);color:var(--text);font:15px/1.5 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh}
+header{max-width:1000px;margin:auto;padding:20px 16px 4px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;justify-content:space-between}
+h1{margin:0;font-size:24px;color:var(--gold);font-family:"Songti TC","Noto Serif TC",serif}
+h1 small{font-size:14px;color:var(--muted);font-family:inherit;margin-left:6px}
+main{max-width:1000px;margin:auto;padding:0 16px 60px}
+a{color:var(--gold)}
+button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:hover{border-color:var(--gold)}
+button.primary{background:linear-gradient(#8a2a22,#5e1a15);border-color:#c0473c;color:#fff}
+button.sm{padding:4px 10px;font-size:13px}
+input,select,textarea{background:#0f0c09;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-size:12px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:12px 0}
+.panel h2{font-size:16px;margin:0 0 10px;color:var(--gold)}
+.form{display:grid;gap:10px;max-width:360px}
+.form label{display:grid;gap:4px;font-size:13px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}
+.tabs button.on{border-color:var(--gold);color:var(--gold)}
+.help{color:var(--muted);font-size:13px}
+.err{color:#ff8a80;font-size:14px;min-height:1.2em}
+.ok{color:#9be29f;font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.kpi{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kpi b{display:block;font-size:22px;color:var(--gold);font-variant-numeric:tabular-nums}
+.kpi span{color:var(--muted);font-size:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:400;font-size:12px}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t-dep{color:#9be29f}.t-wd{color:#ffb380}.t-mv{color:var(--muted)}
+.tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:0 7px;margin-left:4px;color:var(--muted);white-space:nowrap}
+.tag.ok2{border-color:#4caf50;color:#9be29f}
+.code{font-family:ui-monospace,monospace;font-size:20px;letter-spacing:2px;color:var(--gold);background:#0f0c09;border:1px dashed var(--gold);border-radius:8px;padding:8px 12px;display:inline-block;user-select:all}
+.hide{display:none!important}
+@media (max-width:640px){.kpis{grid-template-columns:repeat(3,1fr)}.kpi{padding:8px}.kpi b{font-size:17px}.wide{display:none}td,th{padding:6px 3px;font-size:13px}}
+footer{max-width:1000px;margin:auto;padding:20px 16px;color:var(--muted);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>天崩開局穿越整頓聯盟<small>幹部專區</small></h1>
+  <div class="row"><span id="who" class="help"></span><a href="/" class="help">← 回公會網站</a></div>
+</header>
+<main>
+  <div id="msg" class="panel hide"></div>
+
+  <!-- 第一次：建立會長帳號 -->
+  <section id="vSetup" class="panel hide">
+    <h2>建立會長帳號（只需要做一次）</h2>
+    <p class="help">輸入你在 Vercel 環境變數 <code>OFFICER_SETUP_CODE</code> 設定的設定碼。建立後，設定碼就不能再用來開會長帳號。</p>
+    <div class="form">
+      <label>設定碼<input id="sCode" type="password" autocomplete="off"></label>
+      <label>你的名字（建議用遊戲主角色名）<input id="sName" maxlength="24"></label>
+      <label>密碼（至少 8 個字）<input id="sPw" type="password" autocomplete="new-password"></label>
+      <label>再輸入一次密碼<input id="sPw2" type="password" autocomplete="new-password"></label>
+      <button class="primary" id="sGo">建立並登入</button>
+      <div class="err" id="sErr"></div>
+    </div>
+  </section>
+
+  <!-- 登入 -->
+  <section id="vLogin" class="panel hide">
+    <h2>幹部登入</h2>
+    <p class="help">這裡只給會長和幹部使用。登入、貼上代碼、帳號異動都會留下操作紀錄。</p>
+    <div class="form">
+      <label>名字<input id="lName" maxlength="24" autocomplete="username"></label>
+      <label>密碼<input id="lPw" type="password" autocomplete="current-password"></label>
+      <button class="primary" id="lGo">登入</button>
+      <div class="err" id="lErr"></div>
+      <a href="#" id="toAccept" class="help">我收到邀請碼，要設定密碼 →</a>
+    </div>
+  </section>
+
+  <!-- 用邀請碼設定密碼 -->
+  <section id="vAccept" class="panel hide">
+    <h2>用邀請碼設定密碼</h2>
+    <p class="help">名字要跟會長幫你開帳號時輸入的一樣。邀請碼 7 天內有效、只能用一次。</p>
+    <div class="form">
+      <label>名字<input id="aName" maxlength="24" autocomplete="username"></label>
+      <label>邀請碼<input id="aCode" autocomplete="off" style="text-transform:uppercase"></label>
+      <label>新密碼（至少 8 個字）<input id="aPw" type="password" autocomplete="new-password"></label>
+      <label>再輸入一次<input id="aPw2" type="password" autocomplete="new-password"></label>
+      <button class="primary" id="aGo">設定並登入</button>
+      <div class="err" id="aErr"></div>
+      <a href="#" id="toLogin" class="help">← 回登入</a>
+    </div>
+  </section>
+
+  <!-- 登入後 -->
+  <section id="vMain" class="hide">
+    <div class="tabs" id="tabs">
+      <button data-t="log" class="on">倉庫紀錄</button>
+      <button data-t="paste">貼上代碼</button>
+      <button data-t="users" class="adminOnly">帳號管理</button>
+      <button data-t="audit">操作紀錄</button>
+      <button data-t="me">我的帳號</button>
+    </div>
+
+    <div id="tLog">
+      <div class="panel">
+        <div class="row" style="justify-content:space-between"><h2 style="margin:0">公會倉庫紀錄</h2><span class="help" id="metaLine"></span></div>
+        <div class="kpis" id="kpis"></div>
+        <div class="row" style="margin:8px 0">
+          <select id="fDays"><option value="7">最近 7 天</option><option value="30" selected>最近 30 天</option><option value="90">最近 90 天</option><option value="180">全部（180 天）</option></select>
+          <select id="fWho"><option value="">所有成員</option></select>
+          <select id="fType"><option value="">全部類型</option><option value="deposit">存入</option><option value="withdraw">取出</option><option value="money">金幣</option><option value="move">移動</option></select>
+          <select id="fTab"><option value="">所有分頁</option></select>
+          <input id="fItem" placeholder="物品名稱" style="width:130px">
+        </div>
+        <div style="overflow-x:auto"><table><thead><tr><th>時間</th><th>成員</th><th>動作</th><th>內容</th><th class="wide">分頁</th><th class="wide">來源</th></tr></thead><tbody id="logBody"></tbody></table></div>
+        <p class="help" id="logFoot"></p>
+      </div>
+    </div>
+
+    <div id="tPaste" class="hide">
+      <div class="panel">
+        <h2>貼上天崩助手的倉庫代碼</h2>
+        <p class="help">遊戲裡打 <code>/tb 倉庫</code> → 按「匯出到網站（新的）」→「全選」→ Ctrl+C，貼到下面。同一筆重複貼不會重複記；兩位幹部都有記到的同一筆會標成「已比對」。</p>
+        <textarea id="pCode" placeholder="TB1:..."></textarea>
+        <div class="row" style="margin-top:8px"><button class="primary" id="pGo">更新紀錄</button><span id="pRes"></span></div>
+      </div>
+    </div>
+
+    <div id="tUsers" class="hide">
+      <div class="panel">
+        <h2>新增幹部／重新產生邀請碼</h2>
+        <p class="help">輸入幹部的名字（建議用遊戲主角色名），網站會產生一組邀請碼。把邀請碼私訊給他，他到這個頁面「我收到邀請碼」自己設定密碼。忘記密碼也是用這裡重新產生。</p>
+        <div class="row"><input id="uName" maxlength="24" placeholder="幹部名字"><button class="primary" id="uGo">產生邀請碼</button></div>
+        <div id="uRes" style="margin-top:10px"></div>
+      </div>
+      <div class="panel">
+        <h2>帳號</h2>
+        <table><thead><tr><th>名字</th><th>身分</th><th>狀態</th><th class="wide">最後登入</th><th></th></tr></thead><tbody id="uBody"></tbody></table>
+      </div>
+    </div>
+
+    <div id="tAudit" class="hide">
+      <div class="panel">
+        <h2>操作紀錄</h2>
+        <p class="help">誰在什麼時候登入、貼上代碼、新增或停用帳號。所有幹部都看得到，最多保留最近 1000 筆。</p>
+        <table><thead><tr><th>時間</th><th>誰</th><th>做了什麼</th></tr></thead><tbody id="auBody"></tbody></table>
+      </div>
+    </div>
+
+    <div id="tMe" class="hide">
+      <div class="panel">
+        <h2>變更密碼</h2>
+        <div class="form">
+          <label>舊密碼<input id="mOld" type="password" autocomplete="current-password"></label>
+          <label>新密碼（至少 8 個字）<input id="mPw" type="password" autocomplete="new-password"></label>
+          <button id="mGo">變更</button>
+          <div id="mRes"></div>
+        </div>
+      </div>
+      <div class="panel"><button id="logout">登出</button> <span class="help">登入狀態 12 小時後自動失效。</span></div>
+    </div>
+  </section>
+</main>
+<footer>紀錄由會長與幹部的天崩助手讀取遊戲內公會倉庫紀錄後手動貼上，僅供管理參考・保留 180 天・網站由 liuvr 製作</footer>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const fmt = (ts) => { const d = new Date(ts * 1000); const p = (n) => String(n).padStart(2, "0"); return `${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}時`; };
+const fmtFull = (ts) => { const d = new Date(ts * 1000); const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const money = (c) => { c = Number(c) || 0; const g = Math.floor(c / 10000), s = Math.floor(c % 10000 / 100), b = c % 100; return [g ? g + "金" : "", s ? s + "銀" : "", (b || (!g && !s)) ? b + "銅" : ""].join(""); };
+const TYPE = { deposit: "存入", withdraw: "取出", move: "移動", repair: "修裝", withdrawForTab: "提款買分頁", buyTab: "購買分頁", depositSummary: "存入（彙總）" };
+
+async function api(action, body) {
+  const r = await fetch("/api/officer?action=" + action, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(Object.assign({ action }, body || {})), credentials: "same-origin" });
+  const j = await r.json().catch(() => ({ ok: false, error: "伺服器沒有回應（" + r.status + "）" }));
+  return j;
+}
+function show(id) { for (const v of ["vSetup", "vLogin", "vAccept", "vMain"]) $("#" + v).classList.toggle("hide", v !== id); }
+
+let ME = null, LOG = null;
+async function boot() {
+  const s = await api("status");
+  if (!s.ok) { $("#msg").textContent = s.error; $("#msg").classList.remove("hide"); return; }
+  ME = s.me;
+  if (ME) {
+    $("#who").textContent = `${ME.name}（${ME.role === "admin" ? "會長" : "幹部"}）`;
+    document.querySelectorAll(".adminOnly").forEach((b) => b.classList.toggle("hide", ME.role !== "admin"));
+    show("vMain"); loadLog(); return;
+  }
+  $("#who").textContent = "";
+  if (!s.hasAdmin) {
+    show("vSetup");
+    if (!s.setupReady) $("#sErr").textContent = "會長還沒在 Vercel 設定 OFFICER_SETUP_CODE（至少 8 個字），設定並重新部署後才能建立帳號。";
+  } else show("vLogin");
+}
+
+// ---------- 登入相關 ----------
+$("#sGo").onclick = async () => {
+  if ($("#sPw").value !== $("#sPw2").value) return ($("#sErr").textContent = "兩次密碼不一樣。");
+  const r = await api("setup", { code: $("#sCode").value, name: $("#sName").value, password: $("#sPw").value });
+  if (!r.ok) return ($("#sErr").textContent = r.error);
+  boot();
+};
+$("#lGo").onclick = async () => {
+  const r = await api("login", { name: $("#lName").value, password: $("#lPw").value });
+  if (!r.ok) return ($("#lErr").textContent = r.error);
+  $("#lPw").value = ""; boot();
+};
+$("#lPw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#lGo").click(); });
+$("#toAccept").onclick = (e) => { e.preventDefault(); show("vAccept"); };
+$("#toLogin").onclick = (e) => { e.preventDefault(); show("vLogin"); };
+$("#aGo").onclick = async () => {
+  if ($("#aPw").value !== $("#aPw2").value) return ($("#aErr").textContent = "兩次密碼不一樣。");
+  const r = await api("accept", { name: $("#aName").value, code: $("#aCode").value, password: $("#aPw").value });
+  if (!r.ok) return ($("#aErr").textContent = r.error);
+  boot();
+};
+$("#logout").onclick = async () => { await api("logout"); ME = null; boot(); };
+$("#mGo").onclick = async () => {
+  const r = await api("password", { old: $("#mOld").value, password: $("#mPw").value });
+  $("#mRes").innerHTML = r.ok ? '<span class="ok">已變更。</span>' : `<span class="err">${esc(r.error)}</span>`;
+  if (r.ok) { $("#mOld").value = ""; $("#mPw").value = ""; }
+};
+
+// ---------- 分頁 ----------
+const TABS = { log: "#tLog", paste: "#tPaste", users: "#tUsers", audit: "#tAudit", me: "#tMe" };
+$("#tabs").onclick = (e) => {
+  const t = e.target.closest("button[data-t]"); if (!t) return;
+  document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b === t));
+  for (const [k, sel] of Object.entries(TABS)) $(sel).classList.toggle("hide", k !== t.dataset.t);
+  if (t.dataset.t === "log") loadLog();
+  if (t.dataset.t === "users") loadUsers();
+  if (t.dataset.t === "audit") loadAudit();
+};
+
+// ---------- 倉庫紀錄 ----------
+async function loadLog() {
+  const r = await api("log");
+  if (!r.ok) { if (r.error === "請先登入。") return boot(); $("#logBody").innerHTML = `<tr><td colspan="6" class="err">${esc(r.error)}</td></tr>`; return; }
+  LOG = r;
+  const m = r.meta || {};
+  $("#metaLine").textContent = m.last ? `最後更新 ${fmtFull(m.last)}（${m.by}${m.char ? "，角色 " + m.char : ""}）` : "還沒有人貼過代碼";
+  const who = [...new Set(r.entries.map((e) => e.n))].sort((a, b) => a.localeCompare(b, "zh-Hant"));
+  $("#fWho").innerHTML = '<option value="">所有成員</option>' + who.map((n) => `<option>${esc(n)}</option>`).join("");
+  const tabs = [...new Set(r.entries.filter((e) => e.k !== "M").map((e) => e.k))].sort();
+  $("#fTab").innerHTML = '<option value="">所有分頁</option>' + tabs.map((k) => `<option value="${esc(k)}">第${esc(k)}頁${r.names[k] ? "「" + esc(r.names[k]) + "」" : ""}</option>`).join("") + '<option value="M">金幣</option>';
+  renderLog();
+}
+function filtered() {
+  if (!LOG) return [];
+  const days = Number($("#fDays").value), cut = Date.now() / 1000 - days * 86400;
+  const who = $("#fWho").value, type = $("#fType").value, tab = $("#fTab").value, item = $("#fItem").value.trim();
+  let list = LOG.entries.filter((e) => e.ts >= cut);
+  // 買分頁時遊戲會記兩筆，只留「購買分頁」
+  const buys = list.filter((e) => e.t === "buyTab");
+  list = list.filter((e) => !(e.t === "withdrawForTab" && buys.some((b) => b.n === e.n && b.a === e.a && Math.abs(b.ts - e.ts) <= 7200)));
+  if (who) list = list.filter((e) => e.n === who);
+  if (type === "money") list = list.filter((e) => e.k === "M");
+  else if (type) list = list.filter((e) => e.k !== "M" && e.t === type);
+  if (tab) list = list.filter((e) => e.k === tab);
+  if (item) list = list.filter((e) => (e.in || "").includes(item));
+  return list.sort((a, b) => b.ts - a.ts);
+}
+function renderLog() {
+  const list = filtered();
+  const items = list.filter((e) => e.k !== "M");
+  const dep = items.filter((e) => e.t === "deposit").reduce((s, e) => s + (e.c || 1), 0);
+  const wd = items.filter((e) => e.t === "withdraw").reduce((s, e) => s + (e.c || 1), 0);
+  const mIn = list.filter((e) => e.k === "M" && /^deposit/.test(e.t)).reduce((s, e) => s + (e.a || 0), 0);
+  const mOut = list.filter((e) => e.k === "M" && !/^deposit/.test(e.t)).reduce((s, e) => s + (e.a || 0), 0);
+  const people = new Set(list.map((e) => e.n)).size;
+  $("#kpis").innerHTML = [["筆數", list.length], ["存入物品（個）", dep], ["取出物品（個）", wd], ["金幣存入", money(mIn)], ["金幣支出", money(mOut)], ["人數", people]]
+    .map(([k, v]) => `<div class="kpi"><b>${esc(v)}</b><span>${k}</span></div>`).join("");
+  const N = LOG ? LOG.names : {};
+  $("#logBody").innerHTML = list.slice(0, 500).map((e) => {
+    const cls = e.k === "M" ? (/^deposit/.test(e.t) ? "t-dep" : "t-wd") : e.t === "deposit" ? "t-dep" : e.t === "withdraw" ? "t-wd" : "t-mv";
+    const what = e.k === "M" ? money(e.a) : `${esc(e.in || ("物品 " + (e.i || "?")))} ×${esc(e.c || 1)}${e.t === "move" ? `（第${esc(e.t1)}頁→第${esc(e.t2)}頁）` : ""}`;
+    const where = e.k === "M" ? "金幣" : `第${esc(e.k)}頁${N[e.k] ? "「" + esc(N[e.k]) + "」" : ""}`;
+    const src = (e.src || []).length >= 2 ? `<span class="tag ok2" title="${esc(e.src.join("、"))}">已比對 ${e.src.length}</span>` : `<span class="tag" title="${esc((e.src || []).join("、"))}">單一來源</span>`;
+    return `<tr><td>${fmt(e.ts)}</td><td>${esc(e.n)}</td><td class="${cls}">${esc(TYPE[e.t] || e.t)}</td><td>${what}</td><td class="wide">${where}</td><td class="wide">${src}</td></tr>`;
+  }).join("") || '<tr><td colspan="6" class="help">沒有符合的紀錄。</td></tr>';
+  $("#logFoot").textContent = (list.length > 500 ? `只顯示最新 500 筆（共 ${list.length} 筆），請用上面的條件篩選。` : "") + "時間由遊戲的「幾小時前」換算，誤差約 1 小時。紀錄保留 180 天。";
+}
+for (const id of ["#fDays", "#fWho", "#fType", "#fTab"]) $(id).onchange = renderLog;
+$("#fItem").oninput = renderLog;
+
+// ---------- 貼上代碼 ----------
+$("#pGo").onclick = async () => {
+  const code = $("#pCode").value.trim();
+  if (!code) return;
+  $("#pGo").disabled = true; $("#pRes").textContent = "處理中…";
+  const r = await api("import", { code });
+  $("#pGo").disabled = false;
+  if (!r.ok) { $("#pRes").innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
+  $("#pRes").innerHTML = `<span class="ok">完成！代碼裡 ${r.got} 筆：新增 ${r.added} 筆、已經有的 ${r.matched} 筆${r.pruned ? `，清掉超過 180 天的 ${r.pruned} 筆` : ""}。目前共 ${r.total} 筆。</span>`;
+  $("#pCode").value = "";
+};
+
+// ---------- 帳號管理 ----------
+async function loadUsers() {
+  const r = await api("users");
+  if (!r.ok) return ($("#uBody").innerHTML = `<tr><td colspan="5" class="err">${esc(r.error)}</td></tr>`);
+  $("#uBody").innerHTML = r.users.sort((a, b) => (a.role === "admin" ? -1 : 1) - (b.role === "admin" ? -1 : 1) || a.name.localeCompare(b.name, "zh-Hant")).map((u) => {
+    const st = u.disabled ? '<span class="err">已停用</span>' : u.invited ? `等待設定密碼（邀請碼 ${fmtFull(u.invExp)} 到期）` : "使用中";
+    const btns = u.role === "admin" ? "" : `<button class="sm" data-inv="${esc(u.name)}">重新產生邀請碼</button> ` + (u.disabled ? `<button class="sm" data-en="${esc(u.name)}">恢復</button>` : `<button class="sm" data-dis="${esc(u.name)}">停用</button>`);
+    return `<tr><td>${esc(u.name)}</td><td>${u.role === "admin" ? "會長" : "幹部"}</td><td>${st}</td><td class="wide">${u.last ? fmtFull(u.last) : "-"}</td><td>${btns}</td></tr>`;
+  }).join("");
+}
+async function invite(name) {
+  const r = await api("invite", { name });
+  if (!r.ok) return ($("#uRes").innerHTML = `<span class="err">${esc(r.error)}</span>`);
+  $("#uRes").innerHTML = `<div>給 <b>${esc(r.name)}</b> 的邀請碼（${fmtFull(r.exp)} 前有效，只會顯示這一次）：</div><div style="margin:6px 0"><span class="code">${esc(r.code)}</span></div><div class="help">請私訊給他，並告訴他到 ${esc(location.origin)}/officer 選「我收到邀請碼」。</div>`;
+  $("#uName").value = ""; loadUsers();
+}
+$("#uGo").onclick = () => { const n = $("#uName").value.trim(); if (n) invite(n); };
+$("#uBody").onclick = async (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.inv) { if (confirm(`重新產生 ${b.dataset.inv} 的邀請碼？他原本的密碼會失效，要用新邀請碼重新設定。`)) invite(b.dataset.inv); }
+  if (b.dataset.dis) { if (confirm(`停用 ${b.dataset.dis} 的帳號？他會馬上被登出、不能再登入。`)) { await api("disable", { name: b.dataset.dis }); loadUsers(); } }
+  if (b.dataset.en) { await api("enable", { name: b.dataset.en }); loadUsers(); }
+};
+
+// ---------- 操作紀錄 ----------
+async function loadAudit() {
+  const r = await api("audit");
+  if (!r.ok) return ($("#auBody").innerHTML = `<tr><td colspan="3" class="err">${esc(r.error)}</td></tr>`);
+  $("#auBody").innerHTML = r.list.map((a) => `<tr><td style="white-space:nowrap">${fmtFull(a.ts)}</td><td>${esc(a.who)}</td><td>${esc(a.act)}${a.detail ? `<div class="help">${esc(a.detail)}</div>` : ""}</td></tr>`).join("") || '<tr><td colspan="3" class="help">還沒有紀錄。</td></tr>';
+}
+
+boot();
+</script>
+</body>
+</html>
