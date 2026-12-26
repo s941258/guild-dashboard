@@ -60,6 +60,26 @@ local function key(e) return table.concat({ e.t or "", e.l or "", e.c or "", e.a
 local function sameName(a, b) return a.n == b.n or a.n == "?" or b.n == "?" end
 local function same(a, b) return key(a) == key(b) and sameName(a, b) and math.abs((a.ts or 0) - (b.ts or 0)) <= 2 * 3600 end
 
+-- 0.3.0.test4 以前的版本，同一筆有時記成兩筆（一筆有名字、一筆是 "?"），把 "?" 那筆拿掉（一對一配對）
+local function dedupeUnknown(d)
+  local removed = 0
+  for _, list in pairs(d.tabs) do
+    local taken, drop = {}, {}
+    for i, e in ipairs(list) do
+      if e.n == "?" then
+        for j, o in ipairs(list) do
+          if j ~= i and o.n ~= "?" and not taken[j] and key(o) == key(e) and math.abs((o.ts or 0) - (e.ts or 0)) <= 2 * 3600 then
+            taken[j] = true; drop[i] = true; break
+          end
+        end
+      end
+    end
+    for i = #list, 1, -1 do if drop[i] then table.remove(list, i); removed = removed + 1 end end
+  end
+  return removed
+end
+
+
 -- 讀一頁目前的紀錄，回傳由舊到新的清單
 local function readTab(tab)
   local now, list = ns.Now(), {}
@@ -175,9 +195,19 @@ function G.ReadWaiting()
   C_Timer.After(0.3, step)
 end
 
+local function cleanOld()
+  local d = db()
+  if d.dedupOK then return end
+  d.dedupOK = true
+  local n = dedupeUnknown(d)
+  if n > 0 then ns.Print(("整理了舊版留下的重複倉庫紀錄 %d 筆（人名讀不到的那一筆）。"):format(n)) end
+end
+G.CleanOld = cleanOld
+
 function G.Scan()
   if busy then return end
   if not canUse() then return end
+  cleanOld()
   local ok, n = pcall(GetNumGuildBankTabs)
   if not ok or not n then ns.Debug("讀不到公會倉庫分頁數"); return end
   local d = db()
@@ -267,14 +297,16 @@ end
 
 function G.Show()
   if not canUse() then ns.Print("公會倉庫紀錄只有 Guardian 以上的階級能看。"); return end
+  cleanOld()
   if not G.frame then
     local f = CreateFrame("Frame", "TianBengGBankFrame", UIParent, "BasicFrameTemplateWithInset")
     f:SetSize(620, 460); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
     f:SetMovable(true); f:EnableMouse(true); f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", f.StartMoving); f:SetScript("OnDragStop", f.StopMovingOrSizing)
     tinsert(UISpecialFrames, "TianBengGBankFrame")
-    local title = f.TitleText or f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    if not f.TitleText then title:SetPoint("TOP", 0, -5) end
+    local hasTitle = type(f.TitleText) == "table"
+    local title = hasTitle and f.TitleText or f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    if not hasTitle then title:SetPoint("TOP", 0, -5) end
     title:SetText("|cffe8b84a公會倉庫紀錄（幹部用）|r")
     local tip = f:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     tip:SetPoint("TOPLEFT", 14, -32); tip:SetPoint("RIGHT", f, "RIGHT", -14, 0); tip:SetJustifyH("LEFT")
