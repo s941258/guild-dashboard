@@ -98,7 +98,7 @@ local function readTab(tab)
     if not ok or not n then return nil end
     for i = 1, n do
       local ok2, t, name, link, count, t1, t2, y, mo, d, h = pcall(GetGuildBankTransaction, tab, i)
-      if ok2 and t then
+      if ok2 and t and t ~= "move" then   -- 分頁之間的移動不記（會長決定只記進出）
         local ah = agoHours(y, mo, d, h)
         list[#list + 1] = { i = i, ah = ah, ts = now - ah * 3600, t = t, n = name or "?", l = link, c = count, t1 = t1, t2 = t2 }
       end
@@ -197,10 +197,14 @@ end
 
 local function cleanOld()
   local d = db()
-  if d.dedupOK then return end
-  d.dedupOK = true
-  local n = dedupeUnknown(d)
-  if n > 0 then ns.Print(("整理了舊版留下的重複倉庫紀錄 %d 筆（人名讀不到的那一筆）。"):format(n)) end
+  if d.dedupOK and d.moveOK then return end
+  local n = 0
+  if not d.dedupOK then d.dedupOK = true; n = dedupeUnknown(d) end
+  if not d.moveOK then   -- 0.3.0.test6 以前會記分頁之間的移動，拿掉
+    d.moveOK = true
+    for _, list in pairs(d.tabs) do for i = #list, 1, -1 do if list[i].t == "move" then table.remove(list, i); n = n + 1 end end end
+  end
+  if n > 0 then ns.Print(("整理了舊版留下的倉庫紀錄 %d 筆（人名讀不到的重複紀錄、分頁之間的移動）。"):format(n)) end
 end
 G.CleanOld = cleanOld
 
@@ -286,7 +290,6 @@ function G.Text()
     else
       local name = e.l and e.l:match("%[(.-)%]") or tostring(e.l or "?")
       what = name .. " ×" .. tostring(e.c or 1)
-      if e.t == "move" then what = what .. "（第" .. tostring(e.t1) .. "頁→第" .. tostring(e.t2) .. "頁）" end
     end
     lines[#lines + 1] = ("%s　%s　%s　%s　%s"):format(date("%m/%d %H時", e.ts or 0), (e.n == "?" or not e.n) and "（名字讀不到）" or ns.Short(e.n), TYPE_ZH[e.t] or tostring(e.t), what, where)
     end
