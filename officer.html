@@ -37,13 +37,14 @@ textarea{width:100%;min-height:140px;font-family:ui-monospace,monospace;font-siz
 table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-weight:400;font-size:12px}
-td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t-dep{color:#9be29f}.t-wd{color:#ffb380}.t-mv{color:var(--muted)}
 .tag{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:999px;padding:0 7px;margin-left:4px;color:var(--muted);white-space:nowrap}
 .tag.ok2{border-color:#4caf50;color:#9be29f}
 .code{font-family:ui-monospace,monospace;font-size:20px;letter-spacing:2px;color:var(--gold);background:#0f0c09;border:1px dashed var(--gold);border-radius:8px;padding:8px 12px;display:inline-block;user-select:all}
 .hide{display:none!important}
 @media (max-width:640px){.kpis{grid-template-columns:repeat(3,1fr)}.kpi{padding:8px}.kpi b{font-size:17px}.wide{display:none}td,th{padding:6px 3px;font-size:13px}}
+@media print{header .row,#tabs,#rCsv,#rPrint,[data-rq],footer{display:none!important}body{background:#fff;color:#000}.panel,.kpi{background:#fff;border-color:#ccc}.kpi b,h1,.panel h2{color:#000}th,td{border-color:#ccc}input{border:0;color:#000;background:#fff}}
 footer{max-width:1000px;margin:auto;padding:20px 16px;color:var(--muted);font-size:12px;text-align:center}
 </style>
 </head>
@@ -104,6 +105,7 @@ footer{max-width:1000px;margin:auto;padding:20px 16px;color:var(--muted);font-si
   <section id="vMain" class="hide">
     <div class="tabs" id="tabs">
       <button data-t="log" class="on">倉庫紀錄</button>
+      <button data-t="report">報表</button>
       <button data-t="paste">貼上代碼</button>
       <button data-t="users" class="adminOnly">帳號管理</button>
       <button data-t="audit">操作紀錄</button>
@@ -117,12 +119,27 @@ footer{max-width:1000px;margin:auto;padding:20px 16px;color:var(--muted);font-si
         <div class="row" style="margin:8px 0">
           <select id="fDays"><option value="7">最近 7 天</option><option value="30" selected>最近 30 天</option><option value="90">最近 90 天</option><option value="180">全部（180 天）</option></select>
           <select id="fWho"><option value="">所有成員</option></select>
-          <select id="fType"><option value="">全部類型</option><option value="deposit">存入</option><option value="withdraw">取出</option><option value="money">金幣</option><option value="move">移動</option></select>
+          <select id="fType"><option value="">全部類型</option><option value="deposit">存入</option><option value="withdraw">取出</option><option value="money">金幣</option></select>
           <select id="fTab"><option value="">所有分頁</option></select>
           <input id="fItem" placeholder="物品名稱" style="width:130px">
         </div>
         <div style="overflow-x:auto"><table><thead><tr><th>時間</th><th>成員</th><th>動作</th><th>內容</th><th class="wide">分頁</th><th class="wide">來源</th></tr></thead><tbody id="logBody"></tbody></table></div>
         <p class="help" id="logFoot"></p>
+      </div>
+    </div>
+
+    <div id="tReport" class="hide">
+      <div class="panel">
+        <h2>倉庫報表</h2>
+        <div class="row" style="margin:6px 0">
+          <label class="help">從 <input type="date" id="rFrom"></label>
+          <label class="help">到 <input type="date" id="rTo"></label>
+          <button class="sm" data-rq="week">本週</button><button class="sm" data-rq="lastweek">上週</button>
+          <button class="sm" data-rq="month">本月</button><button class="sm" data-rq="lastmonth">上月</button><button class="sm" data-rq="all">全部</button>
+        </div>
+        <div id="rBody"></div>
+        <div class="row" style="margin-top:10px"><button id="rCsv">下載明細（Excel 可開）</button><button id="rPrint">列印／存成 PDF</button></div>
+        <p class="help">只統計進出（存入、取出、金幣）。依成員的統計只是管理參考，不是貢獻排名。時間由遊戲的「幾小時前」換算，誤差約 1 小時。</p>
       </div>
     </div>
 
@@ -237,12 +254,13 @@ $("#mGo").onclick = async () => {
 };
 
 // ---------- 分頁 ----------
-const TABS = { log: "#tLog", paste: "#tPaste", users: "#tUsers", audit: "#tAudit", me: "#tMe" };
+const TABS = { log: "#tLog", report: "#tReport", paste: "#tPaste", users: "#tUsers", audit: "#tAudit", me: "#tMe" };
 $("#tabs").onclick = (e) => {
   const t = e.target.closest("button[data-t]"); if (!t) return;
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b === t));
   for (const [k, sel] of Object.entries(TABS)) $(sel).classList.toggle("hide", k !== t.dataset.t);
   if (t.dataset.t === "log") loadLog();
+  if (t.dataset.t === "report") { if (LOG) renderReport(); else loadLog().then(renderReport); }
   if (t.dataset.t === "users") loadUsers();
   if (t.dataset.t === "audit") loadAudit();
 };
@@ -346,6 +364,77 @@ async function loadAudit() {
   if (!r.ok) return ($("#auBody").innerHTML = `<tr><td colspan="3" class="err">${esc(r.error)}</td></tr>`);
   $("#auBody").innerHTML = r.list.map((a) => `<tr><td style="white-space:nowrap">${fmtFull(a.ts)}</td><td>${esc(a.who)}</td><td>${esc(a.act)}${a.detail ? `<div class="help">${esc(a.detail)}</div>` : ""}</td></tr>`).join("") || '<tr><td colspan="3" class="help">還沒有紀錄。</td></tr>';
 }
+
+// ---------- 報表 ----------
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function quick(k) {
+  const now = new Date(), d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dow = (d0.getDay() + 6) % 7;   // 週一為一週的開始
+  let a, b;
+  if (k === "week") { a = new Date(d0); a.setDate(a.getDate() - dow); b = d0; }
+  else if (k === "lastweek") { b = new Date(d0); b.setDate(b.getDate() - dow - 1); a = new Date(b); a.setDate(a.getDate() - 6); }
+  else if (k === "month") { a = new Date(d0.getFullYear(), d0.getMonth(), 1); b = d0; }
+  else if (k === "lastmonth") { a = new Date(d0.getFullYear(), d0.getMonth() - 1, 1); b = new Date(d0.getFullYear(), d0.getMonth(), 0); }
+  else { a = new Date(d0); a.setDate(a.getDate() - 180); b = d0; }
+  $("#rFrom").value = ymd(a); $("#rTo").value = ymd(b);
+  renderReport();
+}
+function reportList() {
+  if (!LOG) return [];
+  const from = $("#rFrom").value, to = $("#rTo").value;
+  const a = from ? new Date(from + "T00:00:00").getTime() / 1000 : 0;
+  const b = to ? new Date(to + "T23:59:59").getTime() / 1000 : Infinity;
+  let list = LOG.entries.filter((e) => e.ts >= a && e.ts <= b && e.t !== "move");
+  const buys = list.filter((e) => e.t === "buyTab");
+  list = list.filter((e) => !(e.t === "withdrawForTab" && buys.some((x) => x.n === e.n && x.a === e.a && Math.abs(x.ts - e.ts) <= 7200)));
+  return list.sort((x, y) => x.ts - y.ts);
+}
+const isIn = (e) => e.k === "M" ? /^deposit/.test(e.t) : e.t === "deposit";
+function renderReport() {
+  if (!$("#rFrom").value) return quick("month");
+  const list = reportList();
+  const nm = (n) => n === "?" ? "（名字讀不到）" : n;
+  const per = new Map(), items = new Map();
+  let gIn = 0, gOut = 0, iIn = 0, iOut = 0;
+  for (const e of list) {
+    const p = per.get(e.n) || { n: e.n, inN: 0, inQ: 0, outN: 0, outQ: 0, gIn: 0, gOut: 0 };
+    if (e.k === "M") { if (isIn(e)) { p.gIn += e.a || 0; gIn += e.a || 0; } else { p.gOut += e.a || 0; gOut += e.a || 0; } }
+    else {
+      const q = e.c || 1, it = items.get(e.in || e.i) || { n: e.in || ("物品 " + e.i), inQ: 0, outQ: 0 };
+      if (isIn(e)) { p.inN++; p.inQ += q; it.inQ += q; iIn += q; } else { p.outN++; p.outQ += q; it.outQ += q; iOut += q; }
+      items.set(e.in || e.i, it);
+    }
+    per.set(e.n, p);
+  }
+  const people = [...per.values()].sort((x, y) => nm(x.n).localeCompare(nm(y.n), "zh-Hant"));
+  const its = [...items.values()].sort((x, y) => (y.inQ + y.outQ) - (x.inQ + x.outQ));
+  const range = `${$("#rFrom").value} ～ ${$("#rTo").value}`;
+  $("#rBody").innerHTML = `
+    <div class="help" style="margin:4px 0">期間：${esc(range)}・共 ${list.length} 筆</div>
+    <div class="kpis">${[["存入物品（個）", iIn], ["取出物品（個）", iOut], ["金幣存入", money(gIn)], ["金幣支出", money(gOut)], ["金幣淨增減", (gIn >= gOut ? "+" : "−") + money(Math.abs(gIn - gOut))], ["有進出的人數", people.length]]
+      .map(([k, v]) => `<div class="kpi"><b>${esc(v)}</b><span>${k}</span></div>`).join("")}</div>
+    <h2 style="margin-top:14px">依成員</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>成員</th><th class="num">存入（筆／個）</th><th class="num">取出（筆／個）</th><th class="num">金幣存入</th><th class="num">金幣支出</th></tr></thead><tbody>
+    ${people.map((p) => `<tr><td>${esc(nm(p.n))}</td><td class="num">${p.inN}／${p.inQ}</td><td class="num">${p.outN}／${p.outQ}</td><td class="num">${p.gIn ? money(p.gIn) : "-"}</td><td class="num">${p.gOut ? money(p.gOut) : "-"}</td></tr>`).join("") || '<tr><td colspan="5" class="help">這段期間沒有進出。</td></tr>'}
+    </tbody></table></div>
+    <h2 style="margin-top:14px">依物品</h2>
+    <div style="overflow-x:auto"><table><thead><tr><th>物品</th><th class="num">存入</th><th class="num">取出</th><th class="num">淨增減</th></tr></thead><tbody>
+    ${its.map((x) => { const d = x.inQ - x.outQ; return `<tr><td>${esc(x.n)}</td><td class="num">${x.inQ || "-"}</td><td class="num">${x.outQ || "-"}</td><td class="num ${d > 0 ? "t-dep" : d < 0 ? "t-wd" : ""}">${d > 0 ? "+" : ""}${d}</td></tr>`; }).join("") || '<tr><td colspan="4" class="help">這段期間沒有物品進出。</td></tr>'}
+    </tbody></table></div>`;
+}
+document.querySelectorAll("[data-rq]").forEach((b) => b.onclick = () => quick(b.dataset.rq));
+$("#rFrom").onchange = renderReport; $("#rTo").onchange = renderReport;
+$("#rCsv").onclick = () => {
+  const list = reportList(), N = LOG ? LOG.names : {};
+  const q = (v) => `"${String(v == null ? "" : v).replace(/"/g, '""')}"`;
+  const rows = [["時間", "成員", "動作", "物品", "數量", "金幣（銅）", "分頁", "來源"]];
+  for (const e of list) rows.push([fmtFull(e.ts), e.n === "?" ? "（名字讀不到）" : e.n, TYPE[e.t] || e.t, e.k === "M" ? "" : (e.in || e.i), e.k === "M" ? "" : (e.c || 1), e.k === "M" ? (e.a || 0) : "", e.k === "M" ? "金幣" : `第${e.k}頁${N[e.k] ? "「" + N[e.k] + "」" : ""}`, (e.src || []).join("、")]);
+  const blob = new Blob(["\ufeff" + rows.map((r) => r.map(q).join(",")).join("\r\n")], { type: "text/csv;charset=utf-8" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = `公會倉庫紀錄_${$("#rFrom").value}_${$("#rTo").value}.csv`; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$("#rPrint").onclick = () => window.print();
 
 boot();
 </script>

@@ -150,8 +150,10 @@ module.exports = async (req, res) => {
     if (act === "log") {
       const data = parse(await store.cmd("GET", "gb:data")) || { entries: [], names: {} };
       data.entries = data.entries || [];
-      const dup = gb.dedupeUnknown(data);   // 舊版插件留下的「?」重複紀錄，讀取時順便整理
-      if (dup) { await store.cmd("SET", "gb:data", JSON.stringify(data)); await audit("系統", "整理重複紀錄", `合併人名讀不到（?）的重複 ${dup} 筆`); }
+      const moves = data.entries.length;
+      data.entries = data.entries.filter((e) => e.t !== "move");   // 只記進出，分頁之間的移動不留
+      const dup = gb.dedupeUnknown(data) + (moves - data.entries.length);   // 舊版插件留下的「?」重複紀錄，讀取時順便整理
+      if (dup) { await store.cmd("SET", "gb:data", JSON.stringify(data)); await audit("系統", "整理紀錄", `合併人名讀不到（?）的重複紀錄、移除分頁之間的移動，共 ${dup} 筆`); }
       const meta = parse(await store.cmd("GET", "gb:meta")) || {};
       return send(200, { ok: true, entries: data.entries || [], names: data.names || {}, meta, keepDays: gb.KEEP_DAYS });
     }
