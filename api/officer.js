@@ -149,6 +149,9 @@ module.exports = async (req, res) => {
 
     if (act === "log") {
       const data = parse(await store.cmd("GET", "gb:data")) || { entries: [], names: {} };
+      data.entries = data.entries || [];
+      const dup = gb.dedupeUnknown(data);   // 舊版插件留下的「?」重複紀錄，讀取時順便整理
+      if (dup) { await store.cmd("SET", "gb:data", JSON.stringify(data)); await audit("系統", "整理重複紀錄", `合併人名讀不到（?）的重複 ${dup} 筆`); }
       const meta = parse(await store.cmd("GET", "gb:meta")) || {};
       return send(200, { ok: true, entries: data.entries || [], names: data.names || {}, meta, keepDays: gb.KEEP_DAYS });
     }
@@ -162,8 +165,8 @@ module.exports = async (req, res) => {
       await store.cmd("SET", "gb:data", JSON.stringify(r.data));
       const meta = { last: now(), by: me.user.name, char: dec.by, total: r.data.entries.length };
       await store.cmd("SET", "gb:meta", JSON.stringify(meta));
-      await audit(me.user.name, "貼上倉庫代碼", `角色 ${dec.by || "?"}：代碼 ${dec.entries.length} 筆，新增 ${r.added}、已有 ${r.matched}${r.pruned ? `、清掉超過 ${gb.KEEP_DAYS} 天的 ${r.pruned}` : ""}`);
-      return send(200, { ok: true, got: dec.entries.length, added: r.added, matched: r.matched, pruned: r.pruned, total: r.data.entries.length });
+      await audit(me.user.name, "貼上倉庫代碼", `角色 ${dec.by || "?"}：代碼 ${dec.entries.length} 筆，新增 ${r.added}、已有 ${r.matched}${r.pruned ? `、清掉超過 ${gb.KEEP_DAYS} 天的 ${r.pruned}` : ""}${r.dup ? `、合併人名讀不到的重複 ${r.dup}` : ""}`);
+      return send(200, { ok: true, got: dec.entries.length, added: r.added, matched: r.matched, pruned: r.pruned, dup: r.dup, total: r.data.entries.length });
     }
 
     if (act === "audit") {

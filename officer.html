@@ -306,7 +306,7 @@ $("#pGo").onclick = async () => {
   const r = await api("import", { code });
   $("#pGo").disabled = false;
   if (!r.ok) { $("#pRes").innerHTML = `<span class="err">${esc(r.error)}</span>`; return; }
-  $("#pRes").innerHTML = `<span class="ok">完成！代碼裡 ${r.got} 筆：新增 ${r.added} 筆、已經有的 ${r.matched} 筆${r.pruned ? `，清掉超過 180 天的 ${r.pruned} 筆` : ""}。目前共 ${r.total} 筆。</span>`;
+  $("#pRes").innerHTML = `<span class="ok">完成！代碼裡 ${r.got} 筆：新增 ${r.added} 筆、已經有的 ${r.matched} 筆${r.pruned ? `，清掉超過 180 天的 ${r.pruned} 筆` : ""}${r.dup ? `，合併了人名讀不到（?）的重複 ${r.dup} 筆` : ""}。目前共 ${r.total} 筆。</span>`;
   $("#pCode").value = "";
 };
 
