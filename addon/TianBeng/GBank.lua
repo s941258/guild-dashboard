@@ -55,8 +55,10 @@ end
 local function agoHours(y, mo, d, h)
   return (((tonumber(y) or 0) * 365 + (tonumber(mo) or 0) * 30 + (tonumber(d) or 0)) * 24) + (tonumber(h) or 0)
 end
-local function key(e) return table.concat({ e.t or "", e.n or "", e.l or "", e.c or "", e.a or "", e.t1 or "", e.t2 or "" }, "|") end
-local function same(a, b) return key(a) == key(b) and math.abs((a.ts or 0) - (b.ts or 0)) <= 2 * 3600 end
+-- 人名有時讀不到（遊戲還沒載入那個名字，例如已經退會的人），先記成 "?"，之後讀到名字再補上
+local function key(e) return table.concat({ e.t or "", e.l or "", e.c or "", e.a or "", e.t1 or "", e.t2 or "" }, "|") end
+local function sameName(a, b) return a.n == b.n or a.n == "?" or b.n == "?" end
+local function same(a, b) return key(a) == key(b) and sameName(a, b) and math.abs((a.ts or 0) - (b.ts or 0)) <= 2 * 3600 end
 
 -- 讀一頁目前的紀錄，回傳由舊到新的清單
 local function readTab(tab)
@@ -109,6 +111,13 @@ local function merge(tab, fresh)
     end
     if ok then best = k; break end
   end
+  for j = 1, best do
+    local o = old[#old - best + j]
+    if o.n == "?" and fresh[j].n ~= "?" then
+      o.n = fresh[j].n
+      d.seq = (d.seq or 0) + 1; o.s = d.seq   -- 補上名字的也算新的，下次「匯出到網站（新的）」會一起送出
+    end
+  end
   local added = 0
   for j = best + 1, #fresh do
     d.seq = (d.seq or 0) + 1
@@ -149,6 +158,16 @@ function G.ReadWaiting()
     local a, gap = merge(tab, fresh)
     scanAdded = scanAdded + a
     if gap then scanGap = true end
+    -- 有讀不到的人名時，等 2 秒再讀一次這一頁（遊戲通常這時候已經載入名字）
+    local unknown = false
+    for _, e in ipairs(fresh) do if e.n == "?" then unknown = true; break end end
+    G.retried = G.retried or {}
+    if unknown and not G.retried[tab] then
+      G.retried[tab] = true
+      table.insert(queue, 1, tab)
+      C_Timer.After(2, step)
+      return
+    end
     ns.Debug(("倉庫紀錄 %s：讀到 %d 筆，新增 %d"):format(tostring(tab), #fresh, a))
   else
     ns.Debug("倉庫紀錄 " .. tostring(tab) .. "：讀不到")
@@ -170,6 +189,7 @@ function G.Scan()
   end
   queue[#queue + 1] = "M"
   busy, scanAdded, scanGap = true, 0, false
+  G.retried = {}
   C_Timer.After(0.5, step)
 end
 
@@ -238,7 +258,7 @@ function G.Text()
       what = name .. " ×" .. tostring(e.c or 1)
       if e.t == "move" then what = what .. "（第" .. tostring(e.t1) .. "頁→第" .. tostring(e.t2) .. "頁）" end
     end
-    lines[#lines + 1] = ("%s　%s　%s　%s　%s"):format(date("%m/%d %H時", e.ts or 0), ns.Short(e.n or "?"), TYPE_ZH[e.t] or tostring(e.t), what, where)
+    lines[#lines + 1] = ("%s　%s　%s　%s　%s"):format(date("%m/%d %H時", e.ts or 0), (e.n == "?" or not e.n) and "（名字讀不到）" or ns.Short(e.n), TYPE_ZH[e.t] or tostring(e.t), what, where)
     end
   end
   if #all == 0 then lines[#lines + 1] = "還沒有紀錄。到銀行打開公會倉庫，插件會自動讀取。" end
