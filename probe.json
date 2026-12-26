@@ -1,0 +1,86 @@
+{
+ "static-forever-tw instance index": {
+  "ok": true,
+  "keys": [
+   "_links"
+  ],
+  "sample": "{\"_links\":{\"self\":{\"href\":\"https://tw.api.blizzard.com/data/wow/journal-instance/?namespace=static-1.60.1_70399-forever-tw\"}}}"
+ },
+ "static-forever-tw expansion index": {
+  "ok": true,
+  "keys": [
+   "_links"
+  ],
+  "sample": "{\"_links\":{\"self\":{\"href\":\"https://tw.api.blizzard.com/data/wow/journal-expansion/?namespace=static-1.60.1_70399-forever-tw\"}}}"
+ },
+ "static-forever-tw encounter index": {
+  "ok": true,
+  "keys": [
+   "_links"
+  ],
+  "sample": "{\"_links\":{\"self\":{\"href\":\"https://tw.api.blizzard.com/data/wow/journal-encounter/?namespace=static-1.60.1_70399-forever-tw\"}}}"
+ },
+ "static-forever-tw search encounter 死亡礦坑": {
+  "ok": true,
+  "keys": [
+   "page",
+   "pageSize",
+   "maxPageSize",
+   "pageCount",
+   "results"
+  ],
+  "sample": "{\"page\":1,\"pageSize\":0,\"maxPageSize\":5,\"pageCount\":0,\"results\":[]}"
+ },
+ "static-classic-tw instance index": {
+  "ok": true,
+  "keys": [],
+  "sample": "null"
+ },
+ "static-classic-tw expansion index": {
+  "ok": true,
+  "keys": [],
+  "sample": "null"
+ },
+ "static-classic-tw encounter index": {
+  "ok": true,
+  "keys": [],
+  "sample": "null"
+ },
+ "static-classic-tw search encounter 死亡礦坑": {
+  "ok": true,
+  "keys": [
+   "page",
+   "pageSize",
+   "maxPageSize",
+   "pageCount",
+   "results"
+  ],
+  "sample": "{\"page\":1,\"pageSize\":0,\"maxPageSize\":5,\"pageCount\":0,\"results\":[]}"
+ },
+ "static-classic1x-tw instance index": {
+  "ok": true,
+  "keys": [],
+  "sample": "null"
+ },
+ "static-classic1x-tw expansion index": {
+  "ok": true,
+  "keys": [],
+  "sample": "null"
+ },
+ "static-classic1x-tw encounter index": {
+  "ok": true,
+  "keys": [],
+  "sample": "null"
+ },
+ "static-classic1x-tw search encounter 死亡礦坑": {
+  "ok": true,
+  "keys": [
+   "page",
+   "pageSize",
+   "maxPageSize",
+   "pageCount",
+   "results"
+  ],
+  "sample": "{\"page\":1,\"pageSize\":0,\"maxPageSize\":5,\"pageCount\":0,\"results\":[]}"
+ }
+}
