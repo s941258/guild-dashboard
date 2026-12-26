@@ -1288,7 +1288,7 @@ const GLOG_URL = "https://raw.githubusercontent.com/s941258/guild-dashboard/ah-d
 let glog = null, glogTried = false;
 async function loadGlog(){ if (glogTried) return glog; glogTried = true;
   try { const r = await fetch(GLOG_URL, {cache:"no-cache"}); if (r.ok) glog = await r.json(); } catch(e) {} return glog; }
-const RANK_NAME = ["公會會長", "公會幹部", "一般會員", "見習會員", "新進成員"];
+const RANK_NAME = ["Black Parade（會長）", "Sugar daddy", "Avenger", "Guardian", "Power Ranger", "Rookie"];   // 遊戲裡的公會階級名稱（2026/12 會長設定）
 const rankName = (n)=>RANK_NAME[n] || `階級 ${n}`;
 function glogHtml(){
   if (!glog) return "";
