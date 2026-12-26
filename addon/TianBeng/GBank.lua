@@ -1,4 +1,4 @@
--- 天崩助手：公會倉庫紀錄（只給會長／幹部）
+-- 天崩助手：公會倉庫紀錄（只給 Guardian 以上的階級）
 -- 遊戲內建的倉庫紀錄每頁只留最近幾十筆，舊的會被洗掉。
 -- 幹部打開公會倉庫時，這裡把每一頁的存取紀錄和金幣紀錄讀下來，跟之前存的合併，存在自己的存檔（TianBengDB.gbank）。
 -- 紀錄只存在幹部自己的電腦，不送給一般成員。要放上網站時，按「匯出到網站」產生一行代碼，貼到網站的幹部專區。
@@ -25,10 +25,17 @@ local function db()
   return d
 end
 
+-- 會長決定（2026/12）：Guardian 以上能用。遊戲裡的階級編號 0 = 會長（Black Parade）、1 Sugar daddy、2 Avenger、3 Guardian、4 Power Ranger、5 Rookie
+-- 會長以後調整階級順序的話，這裡的數字要跟著改
+local MAX_RANK = 3
 local function canUse()
-  local me = ns.Me and ns.Me()
   if IsGuildLeader and select(2, pcall(IsGuildLeader)) == true then return true end
-  return me ~= nil and ns.IsOfficer and ns.IsOfficer(me)
+  local me = ns.Me and ns.Me()
+  local r = me and ns.roster and ns.roster[me]
+  if r and r.rankIndex ~= nil then return r.rankIndex <= MAX_RANK end
+  -- 公會名單還沒讀到時，直接問遊戲自己的階級
+  local ok, _, _, idx = pcall(GetGuildInfo, "player")
+  return ok and tonumber(idx) ~= nil and tonumber(idx) <= MAX_RANK
 end
 G.CanUse = canUse
 
@@ -239,7 +246,7 @@ function G.Text()
 end
 
 function G.Show()
-  if not canUse() then ns.Print("公會倉庫紀錄只有會長和幹部能看。"); return end
+  if not canUse() then ns.Print("公會倉庫紀錄只有 Guardian 以上的階級能看。"); return end
   if not G.frame then
     local f = CreateFrame("Frame", "TianBengGBankFrame", UIParent, "BasicFrameTemplateWithInset")
     f:SetSize(620, 460); f:SetPoint("CENTER"); f:SetFrameStrata("DIALOG")
