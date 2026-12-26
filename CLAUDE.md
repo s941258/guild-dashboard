@@ -38,6 +38,7 @@
   - `officer.js` ＋ `officer.html`（網址 `/officer`，頁尾有小連結）＋ `lib/gbank.js`：**幹部專區＝公會倉庫紀錄**，只給會長／幹部參考，不公開、不做貢獻點或分帳。
     - 帳號：會長第一次用設定碼（Vercel 環境變數 `OFFICER_SETUP_CODE`，至少 8 字）開會長帳號；會長在網站替幹部產生邀請碼（7 天有效），幹部自己設定密碼。密碼只存 scrypt 雜湊；登入 12 小時（Redis `off:sess:*`，Cookie 只送 `/api/officer`）；失敗 8 次鎖 15 分鐘。
     - 資料：天崩助手 `/tb 倉庫` →「匯出到網站」產生一行代碼（`TB1:<adler32>:<base64>`，tab 分隔），幹部貼到網站。存在 Redis `gb:data`（**不放 GitHub，因為 repo 是公開的**），同一筆（同分頁／類型／人／物品／數量／金額、時間差 2 小時內）只記一次並記下哪些帳號傳過（兩人以上＝「已比對」），保留 180 天。
+    - 只記**進出**（存入、取出、金幣）；分頁之間的移動不記（會長決定），同一頁換格子遊戲本來就不記。「報表」分頁可自訂區間，看依成員／依物品的統計、下載 CSV、列印（統計只是管理參考，不是貢獻排名）。
     - 操作紀錄 `off:audit`（登入、貼代碼、帳號異動，所有幹部都看得到）。
     - 遊戲裡判斷能不能用靠公會階級（伺服器給的）：會長決定 **Guardian 以上**（階級編號 ≤ 3：0 Black Parade 會長、1 Sugar daddy、2 Avenger、3 Guardian；4 Power Ranger、5 Rookie 不行），寫在 `GBank.lua` 的 `MAX_RANK`，網站 `app.js` 的 `RANK_NAME` 也是這份名稱；會長調整階級順序時兩邊都要改。倉庫紀錄能看到什麼由遊戲權限決定，插件只是存下來。
 - `lib/`：暴雪 API（`bnet.js`）、LINE 機器人 AI（`ai.js`、`forever-kb.js`、`slang.js`）、Redis（`store.js`）。

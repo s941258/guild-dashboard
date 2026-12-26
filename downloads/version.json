@@ -2,8 +2,8 @@
   "version": "0.3.0",
   "file": "TianBeng-0.3.0.zip",
   "test": {
-    "version": "0.3.0.test5",
-    "file": "test/TianBeng-0.3.0.test5.zip",
+    "version": "0.3.0.test6",
+    "file": "test/TianBeng-0.3.0.test6.zip",
     "notes": "公會倉庫紀錄（Guardian 以上的階級會用到）：打開公會倉庫自動記錄，/tb 倉庫 查看，可匯出代碼貼到網站幹部專區"
   }
 }
