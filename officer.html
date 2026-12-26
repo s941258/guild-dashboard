@@ -78,14 +78,17 @@ footer{max-width:1000px;margin:auto;padding:20px 16px;color:var(--muted);font-si
       <label>密碼<input id="lPw" type="password" autocomplete="current-password"></label>
       <button class="primary" id="lGo">登入</button>
       <div class="err" id="lErr"></div>
-      <a href="#" id="toAccept" class="help">我收到邀請碼，要設定密碼 →</a>
+      <div style="border-top:1px solid var(--line);margin-top:6px;padding-top:12px">
+        <div class="help" style="margin-bottom:6px">第一次使用？會長給了你邀請碼的話，按這裡設定密碼：</div>
+        <button id="toAccept" style="width:100%;border-color:var(--gold);color:var(--gold)">🔑 我有邀請碼，第一次設定密碼</button>
+      </div>
     </div>
   </section>
 
   <!-- 用邀請碼設定密碼 -->
   <section id="vAccept" class="panel hide">
-    <h2>用邀請碼設定密碼</h2>
-    <p class="help">名字要跟會長幫你開帳號時輸入的一樣。邀請碼 7 天內有效、只能用一次。</p>
+    <h2>🔑 第一次使用：用邀請碼設定密碼</h2>
+    <p class="help">照會長私訊給你的內容填。名字要跟會長開帳號時輸入的一模一樣（含空格）；邀請碼 7 天內有效、只能用一次。設定好之後，以後就用「名字＋密碼」登入。</p>
     <div class="form">
       <label>名字<input id="aName" maxlength="24" autocomplete="username"></label>
       <label>邀請碼<input id="aCode" autocomplete="off" style="text-transform:uppercase"></label>
@@ -201,7 +204,8 @@ async function boot() {
       ? "網站有讀到 OFFICER_SETUP_CODE，但不到 8 個字，請改長一點再重新部署。"
       : "網站讀不到 OFFICER_SETUP_CODE：請確認環境有勾 Production，存好後重新部署（Redeploy）。")
       + `（目前部署：${s.env || "?"}・${s.commit || "?"}）`;
-  } else show("vLogin");
+  } else if (location.hash === "#invite") show("vAccept");
+  else show("vLogin");
 }
 
 // ---------- 登入相關 ----------
@@ -217,8 +221,8 @@ $("#lGo").onclick = async () => {
   $("#lPw").value = ""; boot();
 };
 $("#lPw").addEventListener("keydown", (e) => { if (e.key === "Enter") $("#lGo").click(); });
-$("#toAccept").onclick = (e) => { e.preventDefault(); show("vAccept"); };
-$("#toLogin").onclick = (e) => { e.preventDefault(); show("vLogin"); };
+$("#toAccept").onclick = (e) => { e.preventDefault(); show("vAccept"); history.replaceState(null, "", "#invite"); };
+$("#toLogin").onclick = (e) => { e.preventDefault(); show("vLogin"); history.replaceState(null, "", location.pathname); };
 $("#aGo").onclick = async () => {
   if ($("#aPw").value !== $("#aPw2").value) return ($("#aErr").textContent = "兩次密碼不一樣。");
   const r = await api("accept", { name: $("#aName").value, code: $("#aCode").value, password: $("#aPw").value });
@@ -319,7 +323,13 @@ async function loadUsers() {
 async function invite(name) {
   const r = await api("invite", { name });
   if (!r.ok) return ($("#uRes").innerHTML = `<span class="err">${esc(r.error)}</span>`);
-  $("#uRes").innerHTML = `<div>給 <b>${esc(r.name)}</b> 的邀請碼（${fmtFull(r.exp)} 前有效，只會顯示這一次）：</div><div style="margin:6px 0"><span class="code">${esc(r.code)}</span></div><div class="help">請私訊給他，並告訴他到 ${esc(location.origin)}/officer 選「我收到邀請碼」。</div>`;
+  const link = location.origin + "/officer#invite";
+  const msg = `你好，我幫你開了天崩幹部專區的帳號。\n1. 打開 ${link}\n2. 名字填：${r.name}\n3. 邀請碼填：${r.code}\n4. 自己設定一組密碼（至少 8 個字），之後就用名字＋密碼登入。\n邀請碼 ${fmtFull(r.exp)} 前有效，只能用一次，請不要轉給別人。`;
+  $("#uRes").innerHTML = `<div>給 <b>${esc(r.name)}</b> 的邀請碼（${fmtFull(r.exp)} 前有效，只會顯示這一次）：</div><div style="margin:6px 0"><span class="code">${esc(r.code)}</span></div>
+    <div class="help" style="margin:8px 0 4px">直接複製下面這段私訊給他：</div>
+    <textarea id="uMsg" readonly style="min-height:150px;font-family:inherit;font-size:14px">${esc(msg)}</textarea>
+    <button class="sm" id="uCopy" style="margin-top:6px">複製訊息</button> <span id="uCopied" class="ok"></span>`;
+  $("#uCopy").onclick = async () => { try { await navigator.clipboard.writeText(msg); $("#uCopied").textContent = "已複製"; } catch (e) { $("#uMsg").select(); document.execCommand("copy"); $("#uCopied").textContent = "已複製"; } };
   $("#uName").value = ""; loadUsers();
 }
 $("#uGo").onclick = () => { const n = $("#uName").value.trim(); if (n) invite(n); };
