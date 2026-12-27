@@ -150,7 +150,7 @@ end
 local function onItem(tt, data)
   if not tt or not tt.GetItem then return end
   local ok, name = pcall(tt.GetItem, tt)
-  if not ok or type(name) ~= "string" or not name:find("木箱", 1, true) then return end
+  if not ok or ns.Secret(name) or type(name) ~= "string" or not name:find("木箱", 1, true) then return end
   local crate = Crates.Find(name, tooltipText(tt, data))
   if crate then
     local ok2, err = pcall(Crates.AddTooltip, tt, crate)

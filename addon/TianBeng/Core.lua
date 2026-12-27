@@ -1,6 +1,6 @@
 -- 天崩助手：核心（設定、事件、公會名單、共用工具）
 local ADDON, ns = ...
-ns.VERSION = "0.3.0.test6"
+ns.VERSION = "0.3.0.test7"
 -- 測試版在版本號後面加 .test 和序號（例如 0.2.4.test4）；插件之間比對版本只用前面三段數字，
 -- 這樣用正式版的成員不會被提示「有新版」
 ns.BASE_VERSION = ns.VERSION:match("^(%d+%.%d+%.%d+)") or ns.VERSION
@@ -45,6 +45,18 @@ local function fill(dst, src)
       dst[k] = v
     end
   end
+end
+
+-- ---------- 秘密值 ----------
+-- 新版遊戲在戰鬥中，有些單位資訊、聊天內容是「秘密值」：插件拿得到，但不能比較、判斷或當成字串處理，
+-- 一碰就報錯。用到這類資料前先問一下，是秘密值就當成不知道、跳過。
+function ns.Secret(...)
+  if type(issecretvalue) ~= "function" then return false end
+  for i = 1, select("#", ...) do
+    local ok, s = pcall(issecretvalue, (select(i, ...)))
+    if ok and s then return true end
+  end
+  return false
 end
 
 -- ---------- 事件 ----------

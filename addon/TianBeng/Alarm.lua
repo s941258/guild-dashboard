@@ -52,12 +52,18 @@ end
 local UNITS = { "target", "mouseover", "focus", "targettarget", "pettarget" }
 local function findUnit(guid)
   for _, u in ipairs(UNITS) do
-    if UnitExists and UnitExists(u) and UnitGUID(u) == guid then return u end
+    if UnitExists and UnitExists(u) then
+      local g = UnitGUID(u)
+      if not ns.Secret(g) and g == guid then return u end
+    end
   end
   if C_NamePlate and C_NamePlate.GetNamePlates then
     for _, plate in ipairs(C_NamePlate.GetNamePlates() or {}) do
       local u = plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
-      if u and UnitGUID(u) == guid then return u end
+      if u then
+        local g = UnitGUID(u)
+        if not ns.Secret(g) and g == guid then return u end
+      end
     end
   end
 end
@@ -68,11 +74,11 @@ local function learnFoe(guid, name, unit)
   unit = unit or findUnit(guid)
   if unit then
     local ok, uname = pcall(UnitName, unit)
-    if ok and uname then f.name = uname end
+    if ok and uname and not ns.Secret(uname) then f.name = uname end
     local ok2, locClass = pcall(UnitClass, unit)
-    if ok2 and locClass then f.class = locClass end
+    if ok2 and locClass and not ns.Secret(locClass) then f.class = locClass end
     local ok3, lv = pcall(UnitLevel, unit)
-    if ok3 and lv then f.level = (lv > 0) and lv or "??" end
+    if ok3 and lv and not ns.Secret(lv) then f.level = (lv > 0) and lv or "??" end
   end
   f.name = f.name or name or "不明"
   return f
@@ -154,19 +160,24 @@ end
 -- 判斷是不是敵對陣營的玩家
 local function isEnemyPlayer(u)
   local ok, exists = pcall(UnitExists, u)
-  if not ok or not exists then return false end
+  if not ok or ns.Secret(exists) or not exists then return false end
   local okP, isPlayer = pcall(UnitIsPlayer, u)
-  if not okP or not isPlayer then
+  if not okP or ns.Secret(isPlayer) then return false end
+  if not isPlayer then
     -- 練習模式：會攻擊你的怪物也算
     if practicing() then
       local okA, canAttack = pcall(UnitCanAttack, "player", u)
-      return okA and canAttack and true or false
+      if not okA or ns.Secret(canAttack) then return false end
+      return canAttack and true or false
     end
     return false
   end
   local okE, enemy = pcall(UnitIsEnemy, "player", u)
-  if okE and enemy == false then return false end
-  local mine, theirs = UnitFactionGroup("player"), UnitFactionGroup(u)
+  if not okE or ns.Secret(enemy) then return false end
+  if enemy == false then return false end
+  local okF, mine = pcall(UnitFactionGroup, "player")
+  local okF2, theirs = pcall(UnitFactionGroup, u)
+  if not okF or not okF2 or ns.Secret(mine, theirs) then return false end
   if mine and theirs and mine == theirs then return false end -- 同陣營（例如決鬥）
   return true
 end
@@ -187,15 +198,21 @@ local function candidateUnits()
 end
 
 -- 掃描：敵方玩家的目標是我，就算在攻擊我
+local function scanUnit(u)
+  if isEnemyPlayer(u) then
+    local ok, onMe = pcall(UnitIsUnit, u .. "target", "player")
+    if ok and not ns.Secret(onMe) and onMe then
+      local guid = UnitGUID(u)
+      if guid and not ns.Secret(guid) then Alarm.OnHostileHit(guid, nil, u) end
+    end
+  end
+end
+
 function Alarm.Scan()
   for _, u in ipairs(candidateUnits()) do
-    if isEnemyPlayer(u) then
-      local ok, onMe = pcall(UnitIsUnit, u .. "target", "player")
-      if ok and onMe then
-        local guid = UnitGUID(u)
-        if guid then Alarm.OnHostileHit(guid, nil, u) end
-      end
-    end
+    -- 一個單位出錯（例如遊戲改了規則）就跳過，不要整個警報器報錯
+    local ok, err = pcall(scanUnit, u)
+    if not ok then ns.Debug("警報器掃描錯誤：" .. tostring(err)) end
   end
 end
 
@@ -208,7 +225,8 @@ ns.On("PLAYER_REGEN_DISABLED", function()
   Alarm.Scan()
   if not ticker and C_Timer and C_Timer.NewTicker then
     ticker = C_Timer.NewTicker(1, function()
-      if inCombat() then Alarm.Scan() end
+      local ok, err = pcall(function() if inCombat() then Alarm.Scan() end end)
+      if not ok then ns.Debug("警報器錯誤：" .. tostring(err)) end
     end)
   end
 end)

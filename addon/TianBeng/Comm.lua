@@ -91,7 +91,7 @@ end
 
 -- 系統訊息：找不到玩家／下線 → 停止送；只藏插件剛密語過的人的「找不到」
 local function systemFilter(_, _, msg, ...)
-  if type(msg) ~= "string" then return false end
+  if ns.Secret(msg) or type(msg) ~= "string" then return false end
   local who = NOT_FOUND and msg:match(NOT_FOUND)
   if who then
     if recentlyWhispered(who) then
