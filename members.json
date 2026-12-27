@@ -121,22 +121,59 @@
     }
   },
   {
-    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/紫漾-玫瑰",
-    "note": "",
-    "fallback": {
-      "level": 7,
-      "classId": 8,
-      "className": "法師"
-    },
-    "player": "紫璃玫瑰"
-  },
-  {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/Rng-Mage",
     "note": "",
     "fallback": {
       "level": 34,
       "classId": 8,
       "className": "法師"
+    }
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/皮皮牛牛-落大雨",
+    "note": "",
+    "fallback": {
+      "level": 36,
+      "classId": 3,
+      "className": "獵人"
+    }
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/紫幻-玫瑰",
+    "note": "",
+    "fallback": {
+      "level": 15,
+      "classId": 3,
+      "className": "獵人"
+    },
+    "player": "紫璃玫瑰"
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/月牙-樹",
+    "note": "",
+    "fallback": {
+      "level": 16,
+      "classId": 5,
+      "className": "牧師"
+    },
+    "player": "夜曲"
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/喧嘩上等-櫻花",
+    "note": "",
+    "fallback": {
+      "level": 49,
+      "classId": 2,
+      "className": "聖騎士"
+    }
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/Gita-Pal",
+    "note": "",
+    "fallback": {
+      "level": 6,
+      "classId": 3,
+      "className": "獵人"
     }
   }
 ]
