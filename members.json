@@ -77,7 +77,8 @@
   },
   {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/vono-lavender",
-    "note": ""
+    "note": "",
+    "player": "紫璃玫瑰"
   },
   {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/倉庫-附魔魔",
@@ -95,7 +96,8 @@
       "level": 10,
       "classId": 7,
       "className": "薩滿"
-    }
+    },
+    "player": "熊熊"
   },
   {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/浪浪小野貓-北境",
@@ -109,7 +111,8 @@
       "level": 16,
       "classId": 1,
       "className": "戰士"
-    }
+    },
+    "player": "熊熊"
   },
   {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/好好看-好看",
