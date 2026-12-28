@@ -165,7 +165,8 @@
       "level": 49,
       "classId": 2,
       "className": "聖騎士"
-    }
+    },
+    "player": "喧嘩上等"
   },
   {
     "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/Gita-Pal",
@@ -175,5 +176,33 @@
       "classId": 3,
       "className": "獵人"
     }
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/Mercurius-Set",
+    "note": "",
+    "fallback": {
+      "level": 10,
+      "classId": 7,
+      "className": "薩滿"
+    }
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/紅豆奶綠-不死",
+    "note": "",
+    "fallback": {
+      "level": 33,
+      "classId": 4,
+      "className": "盜賊"
+    }
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/喧嘩上等-無法無天",
+    "note": "",
+    "fallback": {
+      "level": 16,
+      "classId": 8,
+      "className": "法師"
+    },
+    "player": "喧嘩上等"
   }
 ]
