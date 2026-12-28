@@ -98,6 +98,7 @@ a.btn.primary{background:linear-gradient(#8a2a22,#5e1a15);border-color:#c0473c;c
 @keyframes auraT{0%,100%{box-shadow:0 0 14px rgba(122,44,255,.45),inset 0 0 14px rgba(122,44,255,.12)}50%{box-shadow:0 0 30px rgba(160,100,255,.8),inset 0 0 22px rgba(160,100,255,.22)}71%{box-shadow:0 0 48px rgba(220,190,255,1),inset 0 0 30px rgba(220,190,255,.4)}72%{box-shadow:0 0 18px rgba(122,44,255,.5)}}
 .card.aura-thunder::before{content:"⚡";position:absolute;right:56px;top:-6px;font-size:44px;opacity:.13;transform:rotate(12deg);pointer-events:none;animation:zap 4.5s steps(1) infinite}
 @media (prefers-reduced-motion:reduce){.t-thunder,.card.aura-thunder,.card.aura-thunder::before{animation:none!important}}
+.tag.rk{border-color:#6b5a3a;color:#d8c39a}.tag.promote{border-color:var(--gold);color:#1a1208;background:var(--gold);font-weight:700}
 .c-guild{--cat:#ff6b5b}.c-explore{--cat:#4fc3d9}.c-pvp{--cat:#d97be0}.c-ui{--cat:#a9b8c9}.c-level{--cat:#7bd16a}.c-trade{--cat:#e8b84a}
 .tag.cat{color:var(--cat);border-color:var(--cat);background:color-mix(in srgb,var(--cat) 14%,transparent);font-weight:700;white-space:nowrap}
 .panel.addon{border-top:3px solid var(--cat)}
@@ -221,7 +222,8 @@ details.rec{border-top:1px solid var(--line);padding:2px 0}details.rec summary{d
   </div>
   <section id="honors"></section>
   <section id="errors"></section>
-  <section class="cards" id="cards"></section>
+  <div id="promote"></div>
+<section class="cards" id="cards"></section>
   </div>
   <div data-pane="profs" hidden><div id="profsBody"></div></div>
   <div data-pane="feed" hidden><div id="feedBody"></div></div>

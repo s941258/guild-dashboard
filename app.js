@@ -126,11 +126,13 @@ function render(){
     list.sort((a,b)=>{ const ma=mainOf[a._player], mb=mainOf[b._player]; if (ma!==mb) return lvl(ma)-lvl(mb) || (ma.name<mb.name?-1:1); if (a._isMain!==b._isMain) return a._isMain?-1:1; return lvl(a)-lvl(b); });
   } else list.sort(cmp);
   list.sort((a,b)=>(b.pin?1:0)-(a.pin?1:0)); // 會長置頂（穩定排序，其餘順序不變）
+  if (!glogTried) loadGlog().then(()=>{ if (glog) render(); });
+  { const el = document.getElementById("promote"); if (el) el.innerHTML = promoteHtml(); }
   $("#cards").innerHTML = list.length ? list.map((m)=>{
     const [cn,color]=cls(m), online = m.lastLogin && now-m.lastLogin<86400e3;
     return `<div class="card${m._isMain?"":" is-alt"}${cardGlow(m)}${m.titleStyle?" aura-"+esc(m.titleStyle):""}" style="--cc:${color}" data-key="${esc(m.key)}">${(awards[m.key]||[]).some((a)=>a.title==="升級王")?`<div class="ribbon">MVP</div>`:""}
       ${avatarHtml(m, cn, color)}
-      <div><div class="name" style="color:${color}">${esc(m.name)}${m.title?` <span class="ctitle t-${esc(m.titleStyle||"gold")}" title="公會會長">${m.titleStyle==="thunder"?"⚡":"★"} ${esc(m.title)}</span>`:""}${awardBadges(m)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${m._stale?` <span class="tag alt" title="MetaForge 暫時沒回應">上次資料</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
+      <div><div class="name" style="color:${color}">${esc(m.name)}${m.title?` <span class="ctitle t-${esc(m.titleStyle||"gold")}" title="公會會長">${m.titleStyle==="thunder"?"⚡":"★"} ${esc(m.title)}</span>`:""}${awardBadges(m)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${rankTag(m)}${m._stale?` <span class="tag alt" title="MetaForge 暫時沒回應">上次資料</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
       <div class="meta">${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")}</div>
       <div class="meta"><span class="dot" style="background:${online?"var(--green)":"#555"}"></span>${ago(m.lastLogin)} · 裝等 ${m.itemLevel ?? "—"}</div></div>
       <div class="lv">${m.level ?? "?"}<div class="meta" style="text-align:right">級</div></div></div>`;
@@ -1290,6 +1292,33 @@ async function loadGlog(){ if (glogTried) return glog; glogTried = true;
   try { const r = await fetch(GLOG_URL, {cache:"no-cache"}); if (r.ok) glog = await r.json(); } catch(e) {} return glog; }
 const RANK_NAME = ["Black Parade（會長）", "Sugar daddy", "Avenger", "Guardian", "Power Ranger", "Rookie"];   // 遊戲裡的公會階級名稱（2026/12 會長設定）
 const rankName = (n)=>RANK_NAME[n] || `階級 ${n}`;
+// 會長規定：Rookie 加入滿 7 天可以升 Power Ranger（只是提醒，要會長／幹部在遊戲裡手動調整）
+const ROOKIE = 5, PROMOTE_DAYS = 7;
+const glogSlug = (m)=>String(m.key||"").split("/").pop().toLowerCase();
+function rankInfo(m){
+  if (!glog || !glog.roster) return null;
+  const slug = glogSlug(m), r = glog.roster[slug];
+  if (!r || r.rank == null) return null;
+  const join = (glog.events||[]).filter((e)=>e.type==="join" && e.slug===slug).map((e)=>Date.parse(e.t)).sort((a,b)=>b-a)[0];
+  // 進出紀錄只留 30 天、從 12/15 開始記；查不到加入時間就是更早加入的
+  const days = join ? Math.floor((Date.now()-join)/86400e3) : null;
+  return { rank: r.rank, name: rankName(r.rank), join, days, promote: r.rank === ROOKIE && (days == null || days >= PROMOTE_DAYS) };
+}
+function rankTag(m){
+  const ri = rankInfo(m); if (!ri) return "";
+  let t = ` <span class="tag rk" title="公會階級">${esc(RANK_NAME[ri.rank] ? RANK_NAME[ri.rank].replace("（會長）","") : ri.name)}</span>`;
+  if (ri.rank === ROOKIE) t += ri.promote
+    ? ` <span class="tag promote" title="加入已滿 ${PROMOTE_DAYS} 天，可以在遊戲裡升為 Power Ranger">⬆ 可升 Power Ranger</span>`
+    : ` <span class="tag" title="加入滿 ${PROMOTE_DAYS} 天可升 Power Ranger">加入第 ${ri.days + 1} 天</span>`;
+  return t;
+}
+function promoteHtml(){
+  const list = members.filter((m)=>{ const ri = rankInfo(m); return ri && ri.promote; });
+  if (!list.length) return "";
+  return `<div class="panel" style="border-color:var(--gold)"><h2>⬆ 待升階提醒 <span class="meta">Rookie 加入滿 ${PROMOTE_DAYS} 天可升 Power Ranger</span></h2>
+    <p style="margin:0">${list.map((m)=>{ const ri = rankInfo(m); return `<b>${esc(m.name)}</b>（${ri.days == null ? "加入超過 30 天" : "加入 " + ri.days + " 天"}）`; }).join("、")}</p>
+    <p class="help" style="margin:6px 0 0">只是提醒，請會長或幹部在遊戲裡手動調整階級；調整後下一次比對（每小時）就會從這裡消失。</p></div>`;
+}
 function glogHtml(){
   if (!glog) return "";
   const ev = (glog.events||[]).slice().reverse();
@@ -1326,7 +1355,7 @@ function renderFeed(){
   }
   items.sort((x,y)=>y.a.at - x.a.at);
   if (!glogTried) loadGlog().then(()=>{ if (currentTab === "feed") renderFeed(); });
-  $("#feedBody").innerHTML = newsHtml() + glogHtml() + (items.length ? `<div class="panel"><h2>傳承挑戰動態</h2><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 完成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
+  $("#feedBody").innerHTML = newsHtml() + promoteHtml() + glogHtml() + (items.length ? `<div class="panel"><h2>傳承挑戰動態</h2><table>${items.slice(0,40).map(({m,a})=>`<tr><td class="n" style="white-space:nowrap;text-align:left">${esc(ago(a.at))}</td><td>${nameCell(m)} 完成 <b style="color:var(--gold)">${esc(a.name)}</b></td></tr>`).join("")}</table>
     <p class="help">傳承挑戰（永恆版的成就）是<b>帳號共用</b>的，大小號會拿到同一份清單，所以同一個玩家只列一次：職業挑戰掛在該職業的角色、專業挑戰掛在有那個專業的角色，其他（例如探索）掛在大號。完整清單和進度看「永恆新系統」→「🏅 傳承挑戰」。資料：MetaForge，角色登出遊戲後才會更新。</p></div>` : '<div class="empty">還沒有傳承挑戰紀錄</div>');
 }
 
