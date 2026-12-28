@@ -137,4 +137,5 @@ node scripts/addon-favor.cjs /tmp/names.json
 
 ## 其他
 
+- **新增推薦插件卡片時，一定要自己去 CurseForge 抓縮圖**（專案頁的 avatar，`media.forgecdn.net/avatars/thumbnails/.../256/256/...`，放進卡片的 `<img>`），不要留空、也不要再請會長提醒。
 - 網站的「插件」分頁推薦了其他插件（Questie、Auctionator、TSM、WowHandbook 等）。成員反映過「跟 NPC 對話會自動接任務」，八成是 WowHandbook 的自動任務功能（Questie 的自動接任務是關著的）。
