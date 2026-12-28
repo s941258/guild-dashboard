@@ -1539,6 +1539,10 @@ async function loadAll(){
           results.push(Object.assign({ key: snap.key, name: snap.name, level: snap.level, className: snap.className, classId: snap.classId || EN[snap.className],
             itemLevel: snap.itemLevel, lastLogin: snap.lastLogin, raceId: snap.raceId, raceName: snap.raceName, realm: snap.realm,
             professions: (snap.profs||[]).map((p)=>({name:p.name, skill:p.skill, max:p.max, secondary:p.secondary})) }, extra, { _stale: true })); stale++;
+        } else if (entry.fallback && entry.fallback.level){
+          // 剛加入、等級很低（暴雪 10 級以下通常查不到、MetaForge 也還沒收錄）：先用公會名單的基本資料顯示
+          const fb = entry.fallback, lab = labelOf(entry.url);
+          results.push(Object.assign({ key: slugKey(entry.url), name: String(lab).split(/[-－ ]/)[0], level: fb.level, classId: fb.classId, className: fb.className, professions: [] }, extra, { _stale: true, _basic: true })); stale++;
         } else {
           errs.push({ url: entry.url, label: labelOf(entry.url), error: String(e.message || e) });
         }
