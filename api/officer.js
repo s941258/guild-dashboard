@@ -194,13 +194,13 @@ module.exports = async (req, res) => {
     }
     if (act === "dailyPreview") {
       const r = await daily.run({ dry: true });
-      return send(200, { ok: true, text: r.text });
+      return send(200, { ok: true, text: r.text, aiErr: r.aiErr });
     }
     if (act === "dailyTest") {
       if (!isAdmin) return send(403, { ok: false, error: "只有會長能寄測試日報。" });
       const r = await daily.run();
       await audit(me.user.name, "寄出測試日報", `寄給 ${r.sent.length} 人${r.failed.length ? `，失敗 ${r.failed.length}：${r.failed.map((f) => f.err).join("；")}` : ""}`);
-      return send(200, { ok: true, sent: r.sent.length, failed: r.failed, text: r.text });
+      return send(200, { ok: true, sent: r.sent.length, failed: r.failed, text: r.text, aiErr: r.aiErr });
     }
 
     // 帳號管理：只有會長

@@ -466,7 +466,7 @@ $("#dPrev").onclick = async () => {
   $("#dRes").textContent = "產生中…（約 5～10 秒）";
   const r = await api("dailyPreview");
   $("#dRes").innerHTML = r.ok ? "" : `<span class="err">${esc(r.error)}</span>`;
-  if (r.ok) { $("#dText").textContent = r.text; $("#dText").classList.remove("hide"); }
+  if (r.ok) { $("#dText").textContent = r.text; $("#dText").classList.remove("hide"); if (r.aiErr) $("#dRes").innerHTML = `<span class="err">AI 彙整沒有產生：${esc(r.aiErr)}</span>`; }
 };
 $("#dTest").onclick = async () => {
   if (!confirm("現在就寄一份日報給勾選的人？（每寄一人會用掉一則 LINE 訊息額度）")) return;
@@ -475,6 +475,7 @@ $("#dTest").onclick = async () => {
   if (!r.ok) return ($("#dRes").innerHTML = `<span class="err">${esc(r.error)}</span>`);
   $("#dRes").innerHTML = r.sent ? `<span class="ok">已寄給 ${r.sent} 人</span>` : `<span class="err">沒有寄出：${r.failed && r.failed.length ? esc(r.failed.map((f) => f.err).join("；")) : "還沒有勾選收件人"}</span>`;
   $("#dText").textContent = r.text; $("#dText").classList.remove("hide");
+  if (r.aiErr) $("#dRes").innerHTML += ` <span class="err">AI 彙整沒有產生：${esc(r.aiErr)}</span>`;
 };
 
 boot();
