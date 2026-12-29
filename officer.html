@@ -162,6 +162,13 @@ footer{max-width:1000px;margin:auto;padding:20px 16px;color:var(--muted);font-si
         <pre id="dText" class="hide" style="white-space:pre-wrap;background:#0f0c09;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px;font-family:inherit;font-size:14px"></pre>
         <p class="help">LINE 免費方案每月訊息則數有限，收件人建議 5 人以內。沒看到自己的話：先加天崩小幫手好友，私訊它綁定角色（跟以前委託單綁定一樣），再回來重新整理。</p>
       </div>
+      <div class="panel adminOnly">
+        <h2>📱 LINE 選單</h2>
+        <p class="help">私訊天崩小幫手時，聊天室下方會出現六格按鈕：查角色、查價格、問小幫手（按了會跳出鍵盤、指令已經填好，只要接著打名字）、伺服器、最新公告、公會網站。群組裡不會顯示。改了選單圖或按鈕之後，按一次下面的按鈕就會更新給所有人。</p>
+        <p><img src="/img/line-richmenu.jpg" alt="LINE 選單預覽" style="width:100%;max-width:420px;border-radius:8px;border:1px solid var(--line)"></p>
+        <div class="row"><button class="primary" id="rmApply">套用 LINE 選單</button><span id="rmRes"></span></div>
+
+      </div>
     </div>
 
     <div id="tUsers" class="hide">
@@ -476,6 +483,13 @@ $("#dTest").onclick = async () => {
   $("#dRes").innerHTML = r.sent ? `<span class="ok">已寄給 ${r.sent} 人</span>` : `<span class="err">沒有寄出：${r.failed && r.failed.length ? esc(r.failed.map((f) => f.err).join("；")) : "還沒有勾選收件人"}</span>`;
   $("#dText").textContent = r.text; $("#dText").classList.remove("hide");
   if (r.aiErr) $("#dRes").innerHTML += ` <span class="err">AI 彙整沒有產生：${esc(r.aiErr)}</span>`;
+};
+
+$("#rmApply").onclick = async () => {
+  if (!confirm("把這個選單套用到天崩小幫手？（會取代舊的選單）")) return;
+  $("#rmRes").textContent = "設定中…";
+  const r = await api("richmenu");
+  $("#rmRes").innerHTML = r.ok ? '<span class="ok">已套用！重新打開小幫手的聊天室就會看到</span>' : `<span class="err">${esc(r.error)}</span>`;
 };
 
 boot();

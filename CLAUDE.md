@@ -35,6 +35,7 @@
   - `member.js`：角色資料（含大頭照、PvP、統計、角色面板、坐騎、獵人寵物）。即時資料用暴雪官方 API，天賦、成就、每日成長紀錄用 MetaForge（保留長期曲線）。
   - `bitem.js`：暴雪官方物品搜尋與說明框；`item.js`：wowf.io 物品屬性（暴雪資料庫缺的物品用它，含製造技能）；`wsearch.js`：Wowhead 搜尋建議（暴雪資料庫幾乎沒有副本掉落的裝備，名稱搜尋靠它補，成員搜尋時才查、快取 1 天）。
   - `line.js`、`orders.js`：LINE 機器人與它的委託單。暴雪即時指令在 `lib/linewow.js`：`!查`（公會成員打名字，其他角色打「名字-姓氏」，查不到時退回每日快照）、`!價格`（ah-data 的 ah.json）、`!傳承`、`!伺服器`、`!公告`；回覆都標「資料來源：Blizzard」，只即時查、不另外存。`scripts/line-probe.cjs`（probe.yml）可以在 GitHub Actions 上實測這些指令。
+  - `lib/richmenu.js`：LINE 圖文選單（私訊才看得到的六格按鈕：查角色／查價格／問小幫手按了跳鍵盤預填指令，伺服器、公告、網站）。圖是 `img/line-richmenu.jpg`（2500×1686，原稿 `scripts/design/line-richmenu.html`）；會長在幹部專區「公會日報」分頁按「套用 LINE 選單」才會更新（LINE 金鑰只在 Vercel，所以從網站套用）。
   - `daily.js` ＋ `lib/daily.js`：**公會日報**。Vercel 排程每天 UTC 0:00（台灣 8 點左右；免費方案排程可能晚到一小時內）產生前一天的動態（進出、階級變動、待升階、昨天升級、5 天沒上線、倉庫進出、拍賣場熱銷、官方公告＋Claude Haiku 寫 2～4 句重點），由 LINE 小幫手私訊給收件人（Redis `daily:to`，會長在幹部專區「公會日報」勾選，只能選綁定過角色的人）。一天最多寄一次（`daily:sent:<日期>` 鎖）；有設 `CRON_SECRET` 時只接受 Vercel 排程呼叫。
   - `officer.js` ＋ `officer.html`（網址 `/officer`，頁尾有小連結）＋ `lib/gbank.js`：**幹部專區＝公會倉庫紀錄**，只給會長／幹部參考，不公開、不做貢獻點或分帳。
     - 帳號：會長第一次用設定碼（Vercel 環境變數 `OFFICER_SETUP_CODE`，至少 8 字）開會長帳號；會長在網站替幹部產生邀請碼（7 天有效），幹部自己設定密碼。密碼只存 scrypt 雜湊；登入 12 小時（Redis `off:sess:*`，Cookie 只送 `/api/officer`）；失敗 8 次鎖 15 分鐘。

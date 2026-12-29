@@ -7,6 +7,7 @@ const crypto = require("crypto");
 const store = require("../lib/store");
 const gb = require("../lib/gbank");
 const daily = require("../lib/daily");
+const richmenu = require("../lib/richmenu");
 
 const SESSION_SEC = 12 * 3600;
 const INVITE_SEC = 7 * 86400;
@@ -201,6 +202,17 @@ module.exports = async (req, res) => {
       const r = await daily.run();
       await audit(me.user.name, "寄出測試日報", `寄給 ${r.sent.length} 人${r.failed.length ? `，失敗 ${r.failed.length}：${r.failed.map((f) => f.err).join("；")}` : ""}`);
       return send(200, { ok: true, sent: r.sent.length, failed: r.failed, text: r.text, aiErr: r.aiErr });
+    }
+
+    if (act === "richmenu") {
+      if (!isAdmin) return send(403, { ok: false, error: "只有會長能設定 LINE 選單。" });
+      try {
+        const r = await richmenu.install();
+        await audit(me.user.name, "套用 LINE 選單", r.removed ? `取代舊選單 ${r.removed} 個` : "");
+        return send(200, { ok: true, removed: r.removed });
+      } catch (e) {
+        return send(500, { ok: false, error: String(e.message || e) });
+      }
     }
 
     // 帳號管理：只有會長
