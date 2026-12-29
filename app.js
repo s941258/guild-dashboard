@@ -8,6 +8,20 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function toast(t){ const el=$("#toast"); el.textContent=t; el.style.display="block"; clearTimeout(toast.t); toast.t=setTimeout(()=>el.style.display="none",3200); }
 const cls = (m) => CLASSES[m.classId] || [m.className || "未知", "#888"];
+
+// 成員卡片背景的職業剪影（原創圖，2026/12 會長選定）
+const CLASS_WM = {
+  9: '<path d="M14 8 C22 22 26 30 34 36 C40 32 60 32 66 36 C74 30 78 22 86 8 C88 26 84 38 76 46 C80 54 80 64 76 72 L64 90 L58 84 L50 92 L42 84 L36 90 L24 72 C20 64 20 54 24 46 C16 38 12 26 14 8 Z M34 54 L46 60 L36 64 Z M66 54 L54 60 L64 64 Z M44 74 L50 80 L56 74 Z" fill-rule="evenodd"/>',
+  3: '<path d="M22 8 C62 18 82 38 92 78 L86 80 C77 44 58 26 24 15 Z"/><path d="M23 11 L89 79" stroke="currentColor" stroke-width="2" fill="none"/><path d="M10 90 L74 26 L70 20 L86 14 L80 30 L76 28 L14 94 Z"/><path d="M10 90 L4 88 L8 82 L14 86 Z M14 94 L12 100 L18 96 Z"/>',
+  2: '<path d="M30 10 L70 10 L78 18 L78 36 L70 44 L30 44 L22 36 L22 18 Z M44 44 L56 44 L56 92 L50 98 L44 92 Z"/>',
+  1: '<path d="M50 2 L58 14 L58 64 L42 64 L42 14 Z M24 64 L76 64 L76 72 L24 72 Z M45 72 L55 72 L55 90 L45 90 Z M50 88 A7 7 0 1 1 49.9 88 Z"/>',
+  5: '<path d="M50 4 C66 4 74 9 74 14 C74 19 66 24 50 24 C34 24 26 19 26 14 C26 9 34 4 50 4 Z M50 9 C38 9 32 12 32 14 C32 16 38 19 50 19 C62 19 68 16 68 14 C68 12 62 9 50 9 Z" fill-rule="evenodd"/><path d="M46 34 L54 34 L56 92 L44 92 Z"/><path d="M44 40 C30 30 16 32 4 44 C14 44 20 48 24 54 C18 54 12 58 8 64 C20 62 28 64 34 70 C36 62 40 54 44 50 Z"/><path d="M56 40 C70 30 84 32 96 44 C86 44 80 48 76 54 C82 54 88 58 92 64 C80 62 72 64 66 70 C64 62 60 54 56 50 Z"/>',
+  7: '<path d="M36 4 L64 4 L66 26 L34 26 Z M41 12 L47 12 L47 17 L41 17 Z M53 12 L59 12 L59 17 L53 17 Z M10 26 L90 26 L80 36 L20 36 Z M34 36 L66 36 L68 62 L32 62 Z M40 44 L48 50 L40 54 Z M60 44 L52 50 L60 54 Z M42 56 L58 56 L58 59 L42 59 Z M32 62 L68 62 L64 98 L36 98 Z M42 72 L58 72 L58 76 L42 76 Z M42 82 L58 82 L58 86 L42 86 Z" fill-rule="evenodd"/>',
+  11: '<ellipse cx="50" cy="66" rx="22" ry="18"/><ellipse cx="24" cy="40" rx="9" ry="12" transform="rotate(-20 24 40)"/><ellipse cx="40" cy="26" rx="9" ry="12" transform="rotate(-6 40 26)"/><ellipse cx="60" cy="26" rx="9" ry="12" transform="rotate(6 60 26)"/><ellipse cx="76" cy="40" rx="9" ry="12" transform="rotate(20 76 40)"/>',
+  8: '<path d="M50 2 L56 14 L70 16 L60 26 L62 40 L50 33 L38 40 L40 26 L30 16 L44 14 Z"/><path d="M46 38 L54 38 L56 98 L44 98 Z"/><path d="M40 48 L60 48 L58 54 L42 54 Z"/>',
+  4: '<g transform="rotate(-35 50 50)"><path d="M50 4 L57 20 L57 62 L43 62 L43 20 Z M34 62 L66 62 L66 68 L34 68 Z M46 68 L54 68 L54 90 L46 90 Z"/></g><g transform="rotate(35 50 50)"><path d="M50 4 L57 20 L57 62 L43 62 L43 20 Z M34 62 L66 62 L66 68 L34 68 Z M46 68 L54 68 L54 90 L46 90 Z"/></g>',
+};
+const classWm = (m) => CLASS_WM[m.classId] ? `<svg class="cwm" viewBox="0 0 100 100" aria-hidden="true">${CLASS_WM[m.classId]}</svg>` : "";
 function ago(ts){ if(!ts) return "—"; const d=(Date.now()-ts)/1000; if(d<0) return "剛剛"; if(d<3600) return Math.max(1,Math.floor(d/60))+" 分鐘前"; if(d<86400) return Math.floor(d/3600)+" 小時前"; if(d<86400*30) return Math.floor(d/86400)+" 天前"; return new Date(ts).toLocaleDateString("zh-TW"); }
 const fmtDate = (ts) => ts ? new Date(ts).toLocaleString("zh-TW",{hour12:false}) : "—";
 const CACHE_KEY = "guild-site-cache-v1";
@@ -130,7 +144,7 @@ function render(){
   { const el = document.getElementById("promote"); if (el) el.innerHTML = promoteHtml(); }
   $("#cards").innerHTML = list.length ? list.map((m)=>{
     const [cn,color]=cls(m), online = m.lastLogin && now-m.lastLogin<86400e3;
-    return `<div class="card${m._isMain?"":" is-alt"}${cardGlow(m)}${m.titleStyle?" aura-"+esc(m.titleStyle):""}" style="--cc:${color}" data-key="${esc(m.key)}">${(awards[m.key]||[]).some((a)=>a.title==="升級王")?`<div class="ribbon">MVP</div>`:""}
+    return `<div class="card${m._isMain?"":" is-alt"}${cardGlow(m)}${m.titleStyle?" aura-"+esc(m.titleStyle):""}" style="--cc:${color}" data-key="${esc(m.key)}">${classWm(m)}${(awards[m.key]||[]).some((a)=>a.title==="升級王")?`<div class="ribbon">MVP</div>`:""}
       ${avatarHtml(m, cn, color)}
       <div><div class="name" style="color:${color}">${esc(m.name)}${m.title?` <span class="ctitle t-${esc(m.titleStyle||"gold")}" title="公會會長">${m.titleStyle==="thunder"?"⚡":"★"} ${esc(m.title)}</span>`:""}${awardBadges(m)}${m.note?` <span class="tag">${esc(m.note)}</span>`:""}${rankTag(m)}${m._stale?` <span class="tag alt" title="MetaForge 暫時沒回應">上次資料</span>`:""}${!m._isMain?` <span class="tag alt">${esc(m.player || m._mainName)} 的小號</span>`:(m._alts?` <span class="tag">大號${m.player?" · "+esc(m.player):""}</span>`:"")}</div>
       <div class="meta">${esc(RACES[m.raceId]||m.raceName||"")} ${esc(cn)} · ${esc(m.realm||"")}</div>

@@ -121,6 +121,9 @@ code{background:#0f0c09;padding:1px 5px;border-radius:4px}
 [hidden]{display:none!important}
 .tag.alt{color:var(--muted);border-style:dashed}
 .card.is-alt{opacity:.85}
+.card{background:linear-gradient(120deg,color-mix(in srgb,var(--cc,#888) 30%,#16120d) 0%,color-mix(in srgb,var(--cc,#888) 12%,#16120d) 55%,var(--panel) 100%)}
+.card .cwm{position:absolute;right:-10px;bottom:-16px;width:118px;height:118px;fill:var(--cc,#888);color:var(--cc,#888);opacity:.2;transform:rotate(-10deg);pointer-events:none;z-index:0}
+.card>*:not(.cwm):not(.ribbon){position:relative;z-index:1}
 .card.err{border-left-color:var(--red);cursor:default}
 #errors{display:grid;gap:10px;margin-bottom:10px}
 button:disabled{opacity:.5}
