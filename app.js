@@ -1306,7 +1306,10 @@ function rankInfo(m){
 }
 function rankTag(m){
   const ri = rankInfo(m); if (!ri) return "";
-  let t = ` <span class="tag rk" title="公會階級">${esc(RANK_NAME[ri.rank] ? RANK_NAME[ri.rank].replace("（會長）","") : ri.name)}</span>`;
+  // 會長的 Black Parade：黑底白字（致敬 My Chemical Romance《The Black Parade》），滑鼠移上去才有彩蛋
+  let t = ri.rank === 0
+    ? ` <span class="tag bp egg" data-egg="Welcome to the Black Parade" tabindex="0">BLACK PARADE</span>`
+    : ` <span class="tag rk" title="公會階級">${esc(RANK_NAME[ri.rank] ? RANK_NAME[ri.rank].replace("（會長）","") : ri.name)}</span>`;
   if (ri.rank === ROOKIE) t += ri.promote
     ? ` <span class="tag promote" title="加入已滿 ${PROMOTE_DAYS} 天，可以在遊戲裡升為 Power Ranger">⬆ 可升 Power Ranger</span>`
     : ` <span class="tag" title="加入滿 ${PROMOTE_DAYS} 天可升 Power Ranger">加入第 ${ri.days + 1} 天</span>`;
@@ -1629,3 +1632,22 @@ async function loadSrv(){
 }
 loadSrv(); setInterval(loadSrv, 300e3);
 
+
+// 彩蛋提示：卡片有 overflow:hidden，所以提示框掛在 body 上；手機點一下標籤顯示 2.5 秒（不會打開成員詳情）
+(function(){
+  let tip = null, timer = null;
+  const show = (el)=>{
+    if (!tip){ tip = document.createElement("div"); tip.className = "egg-tip"; document.body.appendChild(tip); }
+    tip.textContent = el.dataset.egg;
+    const r = el.getBoundingClientRect();
+    tip.style.left = (r.left + r.width/2 + window.scrollX) + "px";
+    tip.style.top = (r.top + window.scrollY - 8) + "px";
+    tip.classList.add("on");
+  };
+  const hide = ()=>{ if (tip) tip.classList.remove("on"); };
+  document.addEventListener("mouseover",(e)=>{ const el = e.target.closest && e.target.closest("[data-egg]"); if (el) show(el); });
+  document.addEventListener("mouseout",(e)=>{ const el = e.target.closest && e.target.closest("[data-egg]"); if (el) hide(); });
+  document.addEventListener("focusin",(e)=>{ const el = e.target.closest && e.target.closest("[data-egg]"); if (el) show(el); });
+  document.addEventListener("focusout",hide);
+  document.addEventListener("click",(e)=>{ const el = e.target.closest && e.target.closest("[data-egg]"); if (!el) return; e.stopPropagation(); show(el); clearTimeout(timer); timer = setTimeout(hide, 2500); }, true);
+})();
