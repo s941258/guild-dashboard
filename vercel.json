@@ -20,5 +20,11 @@
       "source": "/officer",
       "destination": "/officer.html"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/daily",
+      "schedule": "0 0 * * *"
+    }
   ]
 }

@@ -107,6 +107,7 @@ footer{max-width:1000px;margin:auto;padding:20px 16px;color:var(--muted);font-si
       <button data-t="log" class="on">倉庫紀錄</button>
       <button data-t="report">報表</button>
       <button data-t="paste">貼上代碼</button>
+      <button data-t="daily">公會日報</button>
       <button data-t="users" class="adminOnly">帳號管理</button>
       <button data-t="audit">操作紀錄</button>
       <button data-t="me">我的帳號</button>
@@ -149,6 +150,17 @@ footer{max-width:1000px;margin:auto;padding:20px 16px;color:var(--muted);font-si
         <p class="help">遊戲裡打 <code>/tb 倉庫</code> → 按「匯出到網站（新的）」→「全選」→ Ctrl+C，貼到下面。同一筆重複貼不會重複記；兩位幹部都有記到的同一筆會標成「已比對」。</p>
         <textarea id="pCode" placeholder="TB1:..."></textarea>
         <div class="row" style="margin-top:8px"><button class="primary" id="pGo">更新紀錄</button><span id="pRes"></span></div>
+      </div>
+    </div>
+
+    <div id="tDaily" class="hide">
+      <div class="panel">
+        <h2>📜 公會日報（LINE 私訊）</h2>
+        <p class="help">每天早上 8 點左右，天崩小幫手會把前一天的公會動態（進出、升級、待升階、沒上線、倉庫、熱銷、官方公告，加上幾句 AI 重點）私訊給下面勾選的人。只列出加了小幫手好友、而且綁定過角色的人；收件人只有會長能改，每次異動都記在操作紀錄。</p>
+        <div id="dList" style="margin:10px 0"></div>
+        <div class="row"><button id="dPrev">預覽今天的日報</button><button class="primary adminOnly" id="dTest">立即寄一份給勾選的人</button><span id="dRes"></span></div>
+        <pre id="dText" class="hide" style="white-space:pre-wrap;background:#0f0c09;border:1px solid var(--line);border-radius:8px;padding:12px;margin-top:10px;font-family:inherit;font-size:14px"></pre>
+        <p class="help">LINE 免費方案每月訊息則數有限，收件人建議 5 人以內。沒看到自己的話：先加天崩小幫手好友，私訊它綁定角色（跟以前委託單綁定一樣），再回來重新整理。</p>
       </div>
     </div>
 
@@ -254,7 +266,7 @@ $("#mGo").onclick = async () => {
 };
 
 // ---------- 分頁 ----------
-const TABS = { log: "#tLog", report: "#tReport", paste: "#tPaste", users: "#tUsers", audit: "#tAudit", me: "#tMe" };
+const TABS = { log: "#tLog", report: "#tReport", paste: "#tPaste", daily: "#tDaily", users: "#tUsers", audit: "#tAudit", me: "#tMe" };
 $("#tabs").onclick = (e) => {
   const t = e.target.closest("button[data-t]"); if (!t) return;
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b === t));
@@ -262,6 +274,7 @@ $("#tabs").onclick = (e) => {
   if (t.dataset.t === "log") loadLog();
   if (t.dataset.t === "report") { if (LOG) renderReport(); else loadLog().then(renderReport); }
   if (t.dataset.t === "users") loadUsers();
+  if (t.dataset.t === "daily") loadDaily();
   if (t.dataset.t === "audit") loadAudit();
 };
 
@@ -435,6 +448,34 @@ $("#rCsv").onclick = () => {
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 };
 $("#rPrint").onclick = () => window.print();
+
+// ---------- 公會日報 ----------
+async function loadDaily() {
+  const r = await api("dailyList");
+  if (!r.ok) return ($("#dList").innerHTML = `<span class="err">${esc(r.error)}</span>`);
+  $("#dList").innerHTML = r.people.length ? `<table><thead><tr><th>收日報</th><th>玩家</th><th>綁定角色</th></tr></thead><tbody>${r.people.sort((a, b) => (b.on - a.on) || String(a.player).localeCompare(String(b.player), "zh-Hant")).map((p) =>
+    `<tr><td><input type="checkbox" data-did="${esc(p.id)}" ${p.on ? "checked" : ""} ${r.canEdit ? "" : "disabled"}></td><td>${esc(p.player || "")}</td><td>${esc(p.char || "")}</td></tr>`).join("")}</tbody></table>`
+    : '<p class="help">還沒有人綁定過小幫手。請先加天崩小幫手好友並綁定角色。</p>';
+}
+$("#dList").onchange = async (e) => {
+  const c = e.target.closest("input[data-did]"); if (!c) return;
+  const r = await api("dailySet", { id: c.dataset.did, on: c.checked });
+  if (!r.ok) { c.checked = !c.checked; $("#dRes").innerHTML = `<span class="err">${esc(r.error)}</span>`; } else $("#dRes").innerHTML = '<span class="ok">已更新收件人</span>';
+};
+$("#dPrev").onclick = async () => {
+  $("#dRes").textContent = "產生中…（約 5～10 秒）";
+  const r = await api("dailyPreview");
+  $("#dRes").innerHTML = r.ok ? "" : `<span class="err">${esc(r.error)}</span>`;
+  if (r.ok) { $("#dText").textContent = r.text; $("#dText").classList.remove("hide"); }
+};
+$("#dTest").onclick = async () => {
+  if (!confirm("現在就寄一份日報給勾選的人？（每寄一人會用掉一則 LINE 訊息額度）")) return;
+  $("#dRes").textContent = "寄送中…";
+  const r = await api("dailyTest");
+  if (!r.ok) return ($("#dRes").innerHTML = `<span class="err">${esc(r.error)}</span>`);
+  $("#dRes").innerHTML = r.sent ? `<span class="ok">已寄給 ${r.sent} 人</span>` : `<span class="err">沒有寄出：${r.failed && r.failed.length ? esc(r.failed.map((f) => f.err).join("；")) : "還沒有勾選收件人"}</span>`;
+  $("#dText").textContent = r.text; $("#dText").classList.remove("hide");
+};
 
 boot();
 </script>

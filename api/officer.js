@@ -6,6 +6,7 @@
 const crypto = require("crypto");
 const store = require("../lib/store");
 const gb = require("../lib/gbank");
+const daily = require("../lib/daily");
 
 const SESSION_SEC = 12 * 3600;
 const INVITE_SEC = 7 * 86400;
@@ -174,6 +175,32 @@ module.exports = async (req, res) => {
     if (act === "audit") {
       const list = ((await store.cmd("LRANGE", "off:audit", "0", "299")) || []).map(parse).filter(Boolean);
       return send(200, { ok: true, list });
+    }
+
+    // 公會日報（LINE 私訊）：收件人只有會長能改
+    if (act === "dailyList") {
+      const binds = await store.allBindings();
+      const to = new Set(await daily.recipients());
+      return send(200, { ok: true, canEdit: isAdmin, people: binds.map((b) => ({ id: b.userId, char: b.char, player: b.player, on: to.has(b.userId) })), extra: [...to].filter((u) => !binds.some((b) => b.userId === u)).length });
+    }
+    if (act === "dailySet") {
+      if (!isAdmin) return send(403, { ok: false, error: "只有會長能設定日報收件人。" });
+      const binds = await store.allBindings();
+      const b = binds.find((x) => x.userId === body.id);
+      if (!b) return send(404, { ok: false, error: "找不到這個 LINE 使用者。" });
+      await store.cmd(body.on ? "SADD" : "SREM", "daily:to", b.userId);
+      await audit(me.user.name, body.on ? "新增日報收件人" : "移除日報收件人", `${b.player || b.char}（角色 ${b.char}）`);
+      return send(200, { ok: true });
+    }
+    if (act === "dailyPreview") {
+      const r = await daily.run({ dry: true });
+      return send(200, { ok: true, text: r.text });
+    }
+    if (act === "dailyTest") {
+      if (!isAdmin) return send(403, { ok: false, error: "只有會長能寄測試日報。" });
+      const r = await daily.run();
+      await audit(me.user.name, "寄出測試日報", `寄給 ${r.sent.length} 人${r.failed.length ? `，失敗 ${r.failed.length}：${r.failed.map((f) => f.err).join("；")}` : ""}`);
+      return send(200, { ok: true, sent: r.sent.length, failed: r.failed, text: r.text });
     }
 
     // 帳號管理：只有會長
