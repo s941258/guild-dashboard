@@ -39,7 +39,15 @@ async function line(path, body, method = "POST") {
   return r.headers.get("content-type")?.includes("json") ? r.json() : null;
 }
 const text = (t) => ({ type: "text", text: t.length > 4900 ? t.slice(0, 4900) + "…" : t });
-const reply = (token, t) => line("/message/reply", { replyToken: token, messages: [text(t)] });
+// t 可以是文字，或 { text, quick: [[按鈕文字, 點了送出的訊息], …] }（LINE 快速回覆按鈕，最多 13 個）
+const reply = (token, t) => {
+  if (t && typeof t === "object") {
+    const m = text(t.text);
+    if (t.quick && t.quick.length) m.quickReply = { items: t.quick.slice(0, 13).map(([label, msg]) => ({ type: "action", action: { type: "message", label: String(label).slice(0, 20), text: msg } })) };
+    return line("/message/reply", { replyToken: token, messages: [m] });
+  }
+  return line("/message/reply", { replyToken: token, messages: [text(t)] });
+};
 const push = (to, t) => line("/message/push", { to, messages: [text(t)] }).catch(() => null); // 對方沒加好友時會失敗，略過
 async function displayName(src) {
   try {
