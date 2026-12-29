@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const store = require("../lib/store.js");
 const ai = require("../lib/ai.js");
 const guild = require("../lib/guildinfo.js");
+const wow = require("../lib/linewow.js");
 
 const SECRET = process.env.LINE_CHANNEL_SECRET || "";
 const TOKEN = process.env.LINE_CHANNEL_ACCESS_TOKEN || "";
@@ -55,7 +56,11 @@ const HELP = [
   "!問 問題　　問魔獸相關問題（AI 回答），也可以直接 @我",
   "",
   "【公會】",
-  "!查 角色名　看等級、職業、專業",
+  "!查 角色名　即時等級、裝等、專業（其他公會打「名字-姓氏」）",
+  "!價格 物品　部落拍賣場現價、24 小時賣出量",
+  "!傳承 角色名　傳承點數、最接近完成的挑戰",
+  "!伺服器　　伺服器狀態（是不是在維護）",
+  "!公告　　　最新官方公告、熱修正",
   "!排行　　　最近 7 天升級排行",
   "!工匠 專業　誰會做、技能幾點",
   "!網站　　　公會儀表板",
@@ -116,9 +121,16 @@ async function handle(ev) {
   if (["說明", "help", "指令"].includes(cmdWord)) return reply(ev.replyToken, HELP);
   if (["問", "q", "ask"].includes(cmdWord)) return reply(ev.replyToken, await ai.ask(uid, arg, guild.contextJSON()));
   if (cmdWord === "查") {
-    const c = guild.findChar(arg);
-    return reply(ev.replyToken, c ? guild.describe(c) : `名冊裡找不到「${arg}」。打完整角色名試試，例如：!查 夜曲`);
+    if (!arg) return reply(ev.replyToken, "請輸入角色名，例如：!查 夜曲（其他公會的角色打「名字-姓氏」）");
+    return reply(ev.replyToken, await wow.lookup(arg));
   }
+  if (["價格", "價錢", "行情"].includes(cmdWord)) return reply(ev.replyToken, await wow.price(arg));
+  if (["伺服器", "server", "維護"].includes(cmdWord)) return reply(ev.replyToken, await wow.server());
+  if (["傳承", "成就"].includes(cmdWord)) {
+    if (!arg) return reply(ev.replyToken, "請輸入角色名，例如：!傳承 夜曲");
+    return reply(ev.replyToken, await wow.legacy(arg));
+  }
+  if (["公告", "熱修正", "新聞"].includes(cmdWord)) return reply(ev.replyToken, await wow.news());
   if (["排行", "肝帝", "升級"].includes(cmdWord)) return reply(ev.replyToken, guild.rankText(7));
   if (cmdWord === "黑話" || cmdWord === "簡稱") return reply(ev.replyToken, "📖 簡稱對照（想新增跟會長說）\n" + require("../lib/slang.js").slangText());
   if (cmdWord === "網站") return reply(ev.replyToken, "🌐 公會儀表板：" + (SITE || "（尚未設定網址）"));
