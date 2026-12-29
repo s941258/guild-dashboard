@@ -85,6 +85,11 @@ a.btn.primary{background:linear-gradient(#8a2a22,#5e1a15);border-color:#c0473c;c
 .honor-icon{font-size:34px;line-height:1;filter:drop-shadow(0 0 6px rgba(255,220,120,.6));animation:bob 2.6s ease-in-out infinite}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 .honor-label{font-weight:900;font-size:16px;letter-spacing:1px}
+.honor{position:relative;overflow:hidden;min-height:86px;background:linear-gradient(120deg,color-mix(in srgb,var(--cc,#888) 32%,#16120d) 0%,color-mix(in srgb,var(--cc,#888) 12%,#16120d) 60%,rgba(0,0,0,.25) 100%)!important}
+.honor .hwm{position:absolute;right:-8px;bottom:-14px;width:104px;height:104px;fill:var(--hc,#ffd76a);opacity:.18;transform:rotate(-10deg);pointer-events:none}
+.honor .honor-body{position:relative;z-index:1}.honor .honor-names{font-size:15px}
+.honor.a-king{--hc:#ffd76a}.honor.a-rich{--hc:#c9a6ff}.honor.a-fire{--hc:#ff9a5c}.honor.a-new{--hc:#8fdcff}.honor.a-master{--hc:#6fe8db}.honor.a-pvp{--hc:#ff7a7a;border-color:#ff5e5e}.honor.a-dun{--hc:#e8c37a;border-color:#c79a4a}.honor.a-leg{--hc:#ffe08a;border-color:#e8b84a}
+.honor.a-pvp .honor-label{color:#ff9a9a}.honor.a-dun .honor-label{color:#f0d199}.honor.a-leg .honor-label{color:#ffe08a}
 .honor.a-king .honor-label{color:#ffd76a}.honor.a-rich .honor-label{color:#c9a6ff}.honor.a-fire .honor-label{color:#ff9a5c}.honor.a-new .honor-label{color:#8fdcff}.honor.a-top .honor-label{color:#ff8a8a}.honor.a-master .honor-label{color:#6fe8db}
 .honor-desc{font-size:12px;color:var(--muted)}
 .honor-names{margin-top:3px;font-size:14px}

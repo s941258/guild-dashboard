@@ -45,7 +45,7 @@ function tagPlayers(){
 }
 
 // ===== 稱號：把排行榜結果直接掛在成員卡片上 =====
-const AWARD_STYLE = { 升級王:"a-king", 裝等暴漲:"a-rich", 衝刺中:"a-fire", 新血:"a-new", 公會最高等:"a-top", 專業大師:"a-master" };
+const AWARD_STYLE = { 升級王:"a-king", 裝等暴漲:"a-rich", 衝刺中:"a-fire", 新血:"a-new", 公會最高等:"a-top", 專業大師:"a-master", 野外殺手:"a-pvp", 副本常客:"a-dun", 傳承獵人:"a-leg" };
 // 顯示用的誇張稱號（內部仍用原本的名稱計算）
 const AWARD_META = {
   升級王:   { icon:"👑", label:"本週肝帝",   desc:"本週升最多級" },
@@ -54,6 +54,20 @@ const AWARD_META = {
   新血:     { icon:"✨", label:"剛穿越來的", desc:"最近加入公會" },
   公會最高等:{ icon:"⚔️", label:"公會天花板", desc:"全公會等級最高" },
   專業大師: { icon:"⚒️", label:"專業宗師",   desc:"單一專業點數全公會最高" },
+  野外殺手: { icon:"⚔️", label:"野外殺手",   desc:"本週榮譽擊殺增加最多" },
+  副本常客: { icon:"🏰", label:"副本常客",   desc:"本週進地城最多次" },
+  傳承獵人: { icon:"🏅", label:"傳承獵人",   desc:"本週傳承點數拿最多（以玩家計）" },
+};
+// 本週表揚卡片的背景剪影（原創圖）
+const HONOR_WM = {
+  升級王: '<path d="M8 30 L28 52 L50 18 L72 52 L92 30 L84 80 L16 80 Z M16 86 L84 86 L84 94 L16 94 Z"/>',
+  裝等暴漲: '<path d="M28 10 L72 10 L92 34 L50 94 L8 34 Z M8 34 L92 34 M36 10 L28 34 L50 94 L72 34 L64 10" stroke="#000" stroke-opacity=".25" stroke-width="2"/>',
+  衝刺中: '<path d="M52 4 C58 22 76 30 78 54 C80 78 64 96 48 96 C30 96 18 82 20 64 C22 48 34 42 36 28 C44 36 46 44 46 52 C54 44 56 26 52 4 Z"/>',
+  新血: '<path d="M50 4 L58 38 L94 46 L58 54 L50 92 L42 54 L6 46 L42 38 Z M82 8 L85 18 L95 21 L85 24 L82 34 L79 24 L69 21 L79 18 Z"/>',
+  專業大師: '<path d="M20 30 L64 30 L76 42 L76 50 L58 50 L54 58 L66 58 L66 66 L28 66 L28 58 L40 58 L36 50 L20 50 Z M30 74 L66 74 L70 88 L26 88 Z"/>',
+  野外殺手: '<g transform="rotate(-40 50 50)"><path d="M47 6 L53 6 L54 66 L46 66 Z M36 66 L64 66 L64 71 L36 71 Z M47 71 L53 71 L53 90 L47 90 Z"/></g><g transform="rotate(40 50 50)"><path d="M47 6 L53 6 L54 66 L46 66 Z M36 66 L64 66 L64 71 L36 71 Z M47 71 L53 71 L53 90 L47 90 Z"/></g>',
+  副本常客: '<path d="M10 92 L10 36 L18 36 L18 28 L26 28 L26 36 L34 36 L34 20 L42 20 L42 12 L50 12 L50 4 L58 12 L58 20 L66 20 L66 36 L74 36 L74 28 L82 28 L82 36 L90 36 L90 92 L60 92 L60 70 C60 62 40 62 40 70 L40 92 Z"/>',
+  傳承獵人: '<path d="M32 4 L46 4 L54 30 L46 34 Z M68 4 L54 4 L46 30 L54 34 Z M50 30 A30 30 0 1 1 49.9 30 Z M50 42 L56 54 L69 55 L59 64 L62 77 L50 70 L38 77 L41 64 L31 55 L44 54 Z" fill-rule="evenodd"/>',
 };
 const awardText = (t)=>{ const a = AWARD_META[t]; return a ? `${a.icon} ${a.label}` : t; };
 let awards = {}, awardList = [];
@@ -82,10 +96,31 @@ function computeAwards(){
   // 新血：網站開始記錄兩天後才出現、且是最近 7 天加入的
   if (earliest){
     const e2 = taipeiDate(new Date(Date.parse(earliest) + 2*86400e3));
-    for (const x of g) if (x.first && x.first >= newSince && x.first > e2) give(x.m, "新血", "");
+    // 小號不算新血（老成員開的角色，不是新人）
+    for (const x of g) if (x.m._isMain && x.first && x.first >= newSince && x.first > e2) give(x.m, "新血", "");
   }
-  const maxLv = Math.max(...members.map((m)=>m.level||0));
-  for (const m of members) if (m.level === maxLv && maxLv > 0) give(m, "公會最高等", `${maxLv} 級`);
+  // 「公會天花板」每週都是同一個人，2026/12 換成每週會變的獎項
+  // 野外殺手、副本常客：暴雪官方統計（funhist，每天一筆）7 天內的增加量
+  if (funHist) {
+    const dates = Object.keys(funHist).sort(), last = dates[dates.length-1];
+    let base = null; for (const d of dates) if (d <= cutoff) base = d; if (!base) base = dates[0];
+    if (last && base && last !== base) {
+      const delta = (i)=>members.map((m)=>{ const a = funHist[base][slugOf(m)], b = funHist[last][slugOf(m)]; return a && b ? { m, v: (b[i]||0)-(a[i]||0) } : null; }).filter((x)=>x && x.v > 0);
+      const best = (arr)=>{ const mx = Math.max(0, ...arr.map((x)=>x.v)); return mx > 0 ? arr.filter((x)=>x.v === mx) : []; };
+      for (const x of best(delta(0))) give(x.m, "野外殺手", `本週 +${x.v} 殺`);
+      for (const x of best(delta(3))) give(x.m, "副本常客", `本週 ${x.v} 次`);
+    }
+  }
+  // 傳承獵人：本週完成的傳承挑戰點數（帳號共用，以玩家計，掛在大號）
+  if (legacyCat && legById) {
+    const since = Date.now() - 7*86400e3, rows = [];
+    for (const m of members) { if (!m._isMain) continue;
+      const L = playerLegacy(m._player); let v = 0;
+      for (const it of legacyCat.items) { const ts = L.done.get(it.key); if (ts && ts >= since) v += it.pts; }
+      if (v > 0) rows.push({ m, v }); }
+    const mx = Math.max(0, ...rows.map((x)=>x.v));
+    for (const x of rows) if (x.v === mx && mx > 0) give(x.m, "傳承獵人", `本週 +${x.v} 點`);
+  }
   let best = 0, bestList = [];
   for (const m of members) for (const p of m.professions||[]){
     if (p.secondary) continue;
@@ -99,11 +134,13 @@ const cardGlow = (m)=>{ const t = (awards[m.key]||[]).map((a)=>a.title); return 
 function renderHonors(){
   const box = $("#honors"); if (!box) return;
   if (!awardList.length){ box.innerHTML = ""; return; }
-  const order = ["升級王","裝等暴漲","衝刺中","公會最高等","專業大師","新血"];
+  if (!funTried) loadFun().then(()=>{ if (funHist) render(); });
+  if (!legacyTried) loadLegacy().then(()=>{ if (legacyCat) render(); });
+  const order = ["升級王","裝等暴漲","衝刺中","野外殺手","副本常客","傳承獵人","專業大師","新血"];
   const byTitle = {};
   for (const a of awardList) (byTitle[a.title] = byTitle[a.title] || []).push(a);
   box.innerHTML = `<div class="panel honors"><h2 class="honors-title">🏆 本週表揚 🏆</h2><div class="honor-grid">${order.filter((t)=>byTitle[t]).map((t)=>
-    `<div class="honor ${AWARD_STYLE[t]}"><div class="honor-icon">${AWARD_META[t].icon}</div><div class="honor-body"><div class="honor-label">${esc(AWARD_META[t].label)}</div><div class="honor-desc">${esc(AWARD_META[t].desc)}</div><div class="honor-names">${byTitle[t].map((a)=>`<span class="link" data-open="${esc(a.m.key)}" style="color:${cls(a.m)[1]}">${esc(a.m.name)}</span>${a.detail?`<span class="meta"> ${esc(a.detail)}</span>`:""}`).join("、")}</div></div></div>`).join("")}</div></div>`;
+    `<div class="honor ${AWARD_STYLE[t]}" style="--cc:${cls(byTitle[t][0].m)[1]}">${HONOR_WM[t] ? `<svg class="hwm" viewBox="0 0 100 100" aria-hidden="true">${HONOR_WM[t]}</svg>` : ""}<div class="honor-body"><div class="honor-label">${esc(AWARD_META[t].label)}</div><div class="honor-desc">${esc(AWARD_META[t].desc)}</div><div class="honor-names">${byTitle[t].map((a)=>`<span class="link" data-open="${esc(a.m.key)}" style="color:${cls(a.m)[1]}">${esc(a.m.name)}</span>${a.detail?`<span class="meta"> ${esc(a.detail)}</span>`:""}`).join("、")}</div></div></div>`).join("")}</div></div>`;
 }
 
 function render(){
