@@ -14,6 +14,7 @@ module.exports = async (req, res) => {
   const lock = await store.cmd("SET", "daily:sent:" + day, String(Date.now()), "NX", "EX", String(36 * 3600));
   if (lock !== "OK") return send(200, { ok: true, skipped: "今天已經寄過了" });
   try {
+    await require("../lib/richmenu.js").ensure();
     const r = await daily.run();
     await store.cmd("LPUSH", "off:audit", JSON.stringify({ ts: Math.floor(Date.now() / 1000), who: "系統", act: "寄出公會日報", detail: `寄給 ${r.sent.length} 人${r.failed.length ? `，${r.failed.length} 人失敗` : ""}` }));
     await store.cmd("LTRIM", "off:audit", "0", "999");

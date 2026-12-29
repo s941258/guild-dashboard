@@ -208,6 +208,7 @@ module.exports = async (req, res) => {
       if (!isAdmin) return send(403, { ok: false, error: "只有會長能設定 LINE 選單。" });
       try {
         const r = await richmenu.install();
+        await richmenu.markInstalled();
         await audit(me.user.name, "套用 LINE 選單", r.removed ? `取代舊選單 ${r.removed} 個` : "");
         return send(200, { ok: true, removed: r.removed });
       } catch (e) {

@@ -243,6 +243,7 @@ module.exports = async (req, res) => {
   const sig = String(req.headers["x-line-signature"] || "");
   const expect = crypto.createHmac("sha256", SECRET).update(body).digest("base64");
   if (!sig || sig.length !== expect.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expect))) return res.status(401).send("bad signature");
+  await require("../lib/richmenu.js").ensure(); // 選單版本不同時自動換新（平常只讀一次 Redis）
   let events = [];
   try { events = JSON.parse(body.toString("utf8")).events || []; } catch (e) {}
   for (const ev of events) {
