@@ -159,8 +159,8 @@ async function handle(ev) {
   if (!store.configured()) return reply(ev.replyToken, "訂單資料庫還沒設定好，請會長完成設定 🙏");
 
   if (cmdWord === "綁定") {
-    const c = (roster.chars || []).find((x) => x.name === arg);
-    if (!c) return reply(ev.replyToken, `名冊裡找不到「${arg}」，請確認角色名稱，或請會長先把角色加進名單。`);
+    const c = require("../lib/guildinfo").findChar(arg, true); // 名字、名字 姓氏、名字-姓氏、大小寫都可以
+    if (!c) return reply(ev.replyToken, `名冊裡找不到「${arg}」。打角色名字就好（例如 !綁定 Maat），如果確定沒打錯，可能是名單還沒更新，請找會長。`);
     const taken = (await store.allBindings()).find((b) => b.char === c.name && b.userId !== uid);
     if (taken) return reply(ev.replyToken, `「${c.name}」已經被其他 LINE 帳號綁定了。如果那不是你本人，請找會長處理。`);
     await store.setBinding(uid, { char: c.name, player: c.player || c.name, key: c.key });
