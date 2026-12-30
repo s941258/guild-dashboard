@@ -11,11 +11,12 @@ module.exports = async (req, res) => {
   if (secret && req.headers.authorization !== `Bearer ${secret}`) return send(401, { ok: false });
   if (!store.configured()) return send(200, { ok: false, error: "沒有設定 Redis" });
   const day = new Date(Date.now() + 8 * 3600e3).toISOString().slice(0, 10);
-  const lock = await store.cmd("SET", "daily:sent:" + day, String(Date.now()), "NX", "EX", String(36 * 3600));
+  const lock = await store.cmd("SET", "daily:sent:" + day, String(Date.now()), "NX", "EX", "600"); // 先鎖 10 分鐘；萬一中途被中斷，鎖會自己解開
   if (lock !== "OK") return send(200, { ok: true, skipped: "今天已經寄過了" });
   try {
     await require("../lib/richmenu.js").ensure();
     const r = await daily.run();
+    await store.cmd("EXPIRE", "daily:sent:" + day, String(36 * 3600)); // 寄成功才鎖整天
     await store.cmd("LPUSH", "off:audit", JSON.stringify({ ts: Math.floor(Date.now() / 1000), who: "系統", act: "寄出公會日報", detail: `寄給 ${r.sent.length} 人${r.failed.length ? `，${r.failed.length} 人失敗` : ""}` }));
     await store.cmd("LTRIM", "off:audit", "0", "999");
     return send(200, { ok: true, sent: r.sent.length, failed: r.failed.length });

@@ -3,6 +3,12 @@
     "api/line.js": {
       "maxDuration": 60,
       "includeFiles": "{index.html,data/guides.json,data/materials.json,data/favor.json,data/writs.json,data/camping.json,data/news-manual.json}"
+    },
+    "api/daily.js": {
+      "maxDuration": 60
+    },
+    "api/officer.js": {
+      "maxDuration": 60
     }
   },
   "headers": [
