@@ -1301,18 +1301,64 @@ function whoHtml(){
     <div class="who-c">${r.who.map((m)=>`<span data-open="${esc(m.key)}">${esc(m.name)}${!m._isMain?`<small>（${esc(m.player||m._mainName||"")} 的小號）</small>`:""}</span>`).join("")}</div></div>`).join("") || '<div class="empty">公會裡還沒有人會做，或是名稱打法不一樣（中英文都可以搜）</div>';
   return html + `</div>`;
 }
+// ===== 🎁 配方送給誰：倉庫收到配方時，找出公會裡最適合學的人 =====
+let giftQ = "", giftRid = null, giftSkill = {};
+const giftStrip = (s)=>String(s||"").trim().replace(/^(配方|圖樣|設計圖|公式|食譜|手冊|卷軸)\s*[:：]\s*/, "");
+function giftFind(q){
+  q = giftStrip(q).toLowerCase(); if (!q || !rcat || !rcat.items) return [];
+  const out = [];
+  for (const [iid, list] of Object.entries(rcat.items)) for (const [prof, cat, rid, rname] of list)
+    if (String(rname).toLowerCase().includes(q)) out.push({ iid, prof, cat, rid, name: rname, exact: String(rname).toLowerCase() === q });
+  return out.sort((a,b)=> (b.exact - a.exact) || a.name.length - b.name.length).slice(0, 8);
+}
+function giftHtml(){
+  if (!rcatTried) { loadRcat().then(()=>{ if (currentTab === "profs") renderProfs(); }); }
+  const hits = giftFind(giftQ);
+  const pick = giftRid === -1 ? null : hits.find((h)=>h.rid === giftRid) || (hits.length === 1 || (hits[0] && hits[0].exact) ? hits[0] : null);
+  let body = "";
+  if (giftQ && !rcat) body = '<div class="empty">配方目錄讀取中…</div>';
+  else if (giftQ && !hits.length) body = '<div class="empty">找不到這個配方，換個關鍵字試試（例如「無敵藥水」）。</div>';
+  else if (!pick && hits.length) body = `<div class="fv-filter">${hits.map((h)=>`<button data-gift="${h.rid}">${esc(h.name)}<span class="meta">・${esc(h.prof)}</span></button>`).join("")}</div>`;
+  if (pick) {
+    const need = giftSkill[pick.iid];
+    if (need === undefined) { giftSkill[pick.iid] = null; fetch("/api/item?v=3&id=" + pick.iid).then((r)=>r.ok?r.json():null).catch(()=>null).then((w)=>{ giftSkill[pick.iid] = (w && w.craft && w.craft.skill) || 0; if (currentTab === "profs") renderProfs(); }); }
+    const rows = [];
+    for (const m of members) for (const p of m.professions||[]) {
+      if (p.name !== pick.prof) continue;
+      const known = ((m.recipes||{})[pick.prof] || []).some((k)=>recId(k) === pick.rid);
+      rows.push({ m, p, known });
+    }
+    const req = need || 0;
+    const groups = [
+      ["✅ 現在就能學", rows.filter((r)=>!r.known && req && r.p.skill >= req)],
+      ["⏳ 快可以學（差 25 點內）", rows.filter((r)=>!r.known && req && r.p.skill < req && req - r.p.skill <= 25)],
+      ["🌱 還要再衝一陣子", rows.filter((r)=>!r.known && (!req || req - r.p.skill > 25))],
+      ["👌 已經會了", rows.filter((r)=>r.known)],
+    ];
+    const line = (r)=>`<tr><td class="pname">${nameCell(r.m)}</td><td>${profBar(r.p.skill, r.p.max)}</td><td class="n">${r.p.skill}/${r.p.max}${req && !r.known && r.p.skill < req ? `<span class="meta"> 差 ${req - r.p.skill}</span>` : ""}</td></tr>`;
+    body = `<p style="margin:6px 0"><b>${esc(pick.name)}</b> <span class="meta">${esc(pick.prof)}・${esc(pick.cat)}・${need === null || need === undefined ? "查詢需要技能中…" : need ? `需要 ${need} 點` : "查不到需要的技能點數"}</span>${hits.length > 1 ? ` <span class="link" data-gift="0">換一個</span>` : ""}</p>
+      ${rows.length ? groups.filter(([,g])=>g.length).map(([t,g])=>`<h4 style="margin:10px 0 4px">${t}</h4><table class="ptable"><colgroup><col class="c-name"><col><col class="c-num"></colgroup>${g.sort((a,b)=>b.p.skill-a.p.skill).map(line).join("")}</table>`).join("")
+        : `<div class="empty">公會裡還沒有人學${esc(pick.prof)}。</div>`}
+      <p class="help" style="margin-top:6px">專業點數和已學配方來自暴雪官方資料，角色登出遊戲後才會更新；小號也列出來，給誰由會長決定。</p>`;
+  }
+  return `<div class="panel"><h2>🎁 配方送給誰 <span class="meta">倉庫收到配方時用</span></h2>
+    <input id="giftQ" class="search" placeholder="輸入配方名稱，例如：有限無敵藥水、配方：強效敏捷藥劑" value="${esc(giftQ)}">${body}</div>`;
+}
+document.addEventListener("click", (e)=>{ const b = e.target.closest("[data-gift]"); if (!b) return; giftRid = +b.dataset.gift || null; if (!giftRid) { giftRid = -1; } renderProfs(); });
+
 function renderProfs(){
   tagPlayers();
   if (!recTried && members.some((m)=>m.recipes)) loadRec().then(()=>{ if (currentTab === "profs") renderProfs(); });
   const by = {};
   for (const m of members) for (const p of m.professions||[]) (by[p.name] = by[p.name] || {sec: p.secondary || SECONDARY.has(p.name), rows: []}).rows.push({m, p});
   const names = Object.keys(by).sort((a,b)=> (by[a].sec - by[b].sec) || (by[b].rows.length - by[a].rows.length));
-  $("#profsBody").innerHTML = (members.some((m)=>m.recipes) ? whoHtml() : "") + (names.length ? names.map((n)=>{
+  $("#profsBody").innerHTML = giftHtml() + (members.some((m)=>m.recipes) ? whoHtml() : "") + (names.length ? names.map((n)=>{
     const rows = by[n].rows.sort((a,b)=>(b.p.skill||0)-(a.p.skill||0));
     return `<div class="panel"><h2>${esc(n)}${by[n].sec?' <span class="meta">次要技能</span>':""} <span class="meta">· ${rows.length} 人</span></h2>
       <table class="ptable"><colgroup><col class="c-name"><col><col class="c-num"></colgroup>${rows.map(({m,p})=>`<tr><td class="pname">${nameCell(m)}</td><td>${profBar(p.skill, p.max)}</td><td class="n">${p.skill}/${p.max}</td></tr>`).join("")}</table></div>`;
   }).join("") : '<div class="empty">還沒有成員資料</div>');
   bindSearch("#whoQ", (v)=>{ whoQ = v; }, renderProfs);
+  bindSearch("#giftQ", (v)=>{ giftQ = v; giftRid = null; }, renderProfs);
 }
 
 // ===== 📢 官方公告（魔獸世界台灣官網新聞，只列《永恆》相關；ah-data/news.json 每小時更新）=====
