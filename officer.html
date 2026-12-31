@@ -533,26 +533,64 @@ async function renderGift() {
   const q = $("#gQ").value, hits = giftFind(q);
   const pick = gPick === -1 ? null : (gPick && hits.find((h) => h.rid === gPick)) || (hits.length === 1 || (hits[0] && hits[0].exact) ? hits[0] : null);
   const at = `<p class="help">專業資料：${fmtFull(PROFD.at / 1000)} 向暴雪查的（每 3 小時更新；角色登出遊戲後暴雪才會更新）。</p>`;
-  if (!q.trim()) { box.innerHTML = at; return; }
+  if (!q.trim()) { box.innerHTML = await bankRecipesHtml() + at; return; }
   if (!hits.length) { box.innerHTML = '<p class="help">找不到這個配方，換個關鍵字試試。</p>' + at; return; }
   if (!pick) { box.innerHTML = `<div class="row" style="flex-wrap:wrap">${hits.map((h) => `<button class="sm" data-gpick="${h.rid}">${esc(h.name)}・${esc(h.prof)}</button>`).join("")}</div>` + at; return; }
-  if (gSkill[pick.iid] === undefined) {
-    gSkill[pick.iid] = null;
-    fetch("/api/item?v=3&id=" + pick.iid).then((r) => r.ok ? r.json() : null).catch(() => null).then((w) => { gSkill[pick.iid] = (w && w.craft && w.craft.skill) || 0; renderGift(); });
+  box.innerHTML = giftDetail(pick, hits.length > 1) + at;
+}
+function needSkill(iid) {
+  if (gSkill[iid] === undefined) {
+    gSkill[iid] = null;
+    fetch("/api/item?v=3&id=" + iid).then((r) => r.ok ? r.json() : null).catch(() => null).then((w) => { gSkill[iid] = (w && w.craft && w.craft.skill) || 0; clearTimeout(needSkill.t); needSkill.t = setTimeout(renderGift, 150); });
   }
-  const need = gSkill[pick.iid], req = need || 0;
+  return gSkill[iid];
+}
+function giftGroups(pick) {
+  const need = needSkill(pick.iid), req = need || 0;
   const rows = [];
   for (const c of PROFD.chars) for (const [pn, sk, mx] of c.p) if (pn === pick.prof) rows.push({ c, sk, mx, known: ((c.k || {})[pn] || []).includes(pick.rid) });
-  const groups = [
+  return { need, req, rows, groups: [
     ["✅ 現在就能學", rows.filter((r) => !r.known && req && r.sk >= req)],
     ["⏳ 快可以學（差 25 點內）", rows.filter((r) => !r.known && req && r.sk < req && req - r.sk <= 25)],
     ["🌱 還要再衝一陣子", rows.filter((r) => !r.known && (!req || req - r.sk > 25))],
     ["👌 已經會了", rows.filter((r) => r.known)],
-  ];
-  const who = (c) => `${esc(c.n)}${c.alt ? ` <span class="help">（${esc(c.player)} 的小號）</span>` : ""} <span class="help">${c.lv} 級</span>`;
-  box.innerHTML = `<p><b>${esc(pick.name)}</b> <span class="help">${esc(pick.prof)}・${esc(pick.cat)}・${need == null ? "查詢需要技能中…" : need ? `需要 ${need} 點` : "查不到需要的點數"}</span>${hits.length > 1 ? ` <span class="link sm" data-gpick="-1">換一個</span>` : ""}</p>` +
+  ] };
+}
+const whoName = (c) => `${esc(c.n)}${c.alt ? ` <span class="help">（${esc(c.player)} 的小號）</span>` : ""}`;
+function giftDetail(pick, canSwitch) {
+  const { need, req, rows, groups } = giftGroups(pick);
+  const who = (c) => `${whoName(c)} <span class="help">${c.lv} 級</span>`;
+  return `<p><b>${esc(pick.name)}</b> <span class="help">${esc(pick.prof)}・${esc(pick.cat)}・${need == null ? "查詢需要技能中…" : need ? `需要 ${need} 點` : "查不到需要的點數"}</span>${canSwitch ? ` <span class="link sm" data-gpick="-1">換一個</span>` : ""}</p>` +
     (rows.length ? groups.filter(([, g]) => g.length).map(([t, g]) => `<h3 style="margin:12px 0 4px">${t}</h3><table><tbody>${g.sort((a, b) => b.sk - a.sk).map((r) => `<tr><td>${who(r.c)}</td><td class="num">${r.sk}/${r.mx}${req && !r.known && r.sk < req ? ` <span class="help">差 ${req - r.sk}</span>` : ""}</td></tr>`).join("")}</tbody></table>`).join("")
-      : `<p class="help">公會裡還沒有人學${esc(pick.prof)}。</p>`) + at;
+      : `<p class="help">公會裡還沒有人學${esc(pick.prof)}。</p>`);
+}
+// 倉庫裡的配方：依紀錄推算（存入減取出），每張列出建議人選
+async function bankRecipesHtml() {
+  if (!LOG) await loadLog();
+  if (!LOG) return "";
+  const map = new Map();
+  for (const e of LOG.entries) {
+    if (e.k === "M" || !RECIPE_RE.test(e.in || "")) continue;
+    const it = map.get(e.in) || { name: e.in, net: 0, last: 0, by: "" };
+    if (e.t === "deposit") { it.net += e.c || 1; if (e.ts > it.last) { it.last = e.ts; it.by = e.n; } }
+    else if (e.t === "withdraw") it.net -= e.c || 1;
+    map.set(e.in, it);
+  }
+  const list = [...map.values()].filter((x) => x.net > 0).sort((a, b) => b.last - a.last);
+  if (!list.length) return '<h3>📦 倉庫裡的配方</h3><p class="help">紀錄裡目前沒有「存入後還沒被取出」的配方。</p>';
+  const rows = list.map((x) => {
+    const hs = giftFind(x.name), pick = hs.find((h) => h.exact) || (hs.length === 1 ? hs[0] : null);
+    if (!pick) return `<tr><td>${esc(x.name)} ×${x.net}</td><td class="help" colspan="2">配方目錄裡找不到這張，請手動查</td></tr>`;
+    const { need, groups } = giftGroups(pick);
+    const names = (g, n = 3) => g.sort((a, b) => b.sk - a.sk).slice(0, n).map((r) => whoName(r.c)).join("、") + (g.length > n ? ` 等 ${g.length} 人` : "");
+    const [now, soon, , known] = groups.map((g) => g[1]);
+    const sugg = need == null ? '<span class="help">查詢中…</span>'
+      : now.length ? `✅ ${names(now)}` : soon.length ? `⏳ ${names(soon)}` : `<span class="help">${known.length ? "會的人都已經學了" : "目前沒有適合的人"}</span>`;
+    return `<tr><td><span class="link" data-giftq="${esc(x.name)}">${esc(pick.name)}</span> ×${x.net}<br><span class="help">${esc(pick.prof)}${need ? ` ${need} 點` : ""}・${esc(x.by === "?" ? "（名字讀不到）" : x.by)} ${fmt(x.last)} 存入</span></td><td>${sugg}</td></tr>`;
+  }).join("");
+  return `<h3>📦 倉庫裡的配方 <span class="help">共 ${list.length} 種</span></h3>
+    <table><thead><tr><th>配方</th><th>建議給誰</th></tr></thead><tbody>${rows}</tbody></table>
+    <p class="help">依倉庫紀錄推算（存入減掉取出），開始記錄以前就在倉庫的配方不會出現。點配方名稱看完整名單。</p>`;
 }
 $("#gQ").oninput = () => { gPick = null; renderGift(); };
 $("#gRefresh").onclick = async () => { $("#gBody").innerHTML = '<p class="help">重新向暴雪查詢中…</p>'; await giftLoad(true); renderGift(); };
