@@ -133,12 +133,11 @@ async function handle(ev) {
     if (it.kind === "small") return reply(ev.replyToken, ["不客氣~", "👍", "收到~", "有問題再叫我"][Math.floor(Math.random() * 4)]);
     if (it.kind === "hello") return reply(ev.replyToken, "嗨~ 直接問就好，例如「符文布多少錢」「夜曲幾級」「伺服器有開嗎」「術士 40 級去哪練」。");
     if (it.kind === "help") return reply(ev.replyToken, HELP);
-    if (it.kind === "price") return reply(ev.replyToken, await wow.price(it.arg));
-    if (it.kind === "server") return reply(ev.replyToken, await wow.server());
-    if (it.kind === "news") return reply(ev.replyToken, await wow.news());
-    if (it.kind === "legacy") return reply(ev.replyToken, await wow.legacy(it.arg));
-    if (it.kind === "lookup") return reply(ev.replyToken, await wow.lookup(it.arg));
-    return;
+    const r = it.kind === "price" ? await wow.price(it.arg) : it.kind === "server" ? await wow.server() : it.kind === "news" ? await wow.news()
+      : it.kind === "legacy" ? await wow.legacy(it.arg) : it.kind === "lookup" ? await wow.lookup(it.arg) : null;
+    if (!r) return;
+    await ai.pushHist(uid, raw, typeof r === "string" ? r : r.text);   // 記進對話，之後問「那魔紋布呢」才接得上
+    return reply(ev.replyToken, r);
   }
   const [cmdWord, ...rest] = raw.slice(1).trim().split(/\s+/);
   const arg = rest.join(" ").trim();
