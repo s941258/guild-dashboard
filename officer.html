@@ -7,6 +7,7 @@
 <title>幹部專區｜天崩開局穿越整頓聯盟</title>
 <style>
 :root{--bg:#14110d;--panel:#1f1a14;--panel2:#2a231a;--line:#3d3324;--text:#efe6d4;--muted:#a8997e;--gold:#e8b84a;--red:#d9534f;--green:#4caf50;--radius:10px}
+.pchip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:13px;font-weight:700;color:#fff;background:var(--pc,#6b5a3e);margin-right:6px;vertical-align:1px;letter-spacing:1px}
 .link{color:var(--gold);cursor:pointer;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at top,#2a1f13 0,var(--bg) 60%);color:var(--text);font:15px/1.5 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh}
@@ -512,6 +513,8 @@ $("#rmApply").onclick = async () => {
 };
 
 // ---------- 配方送誰 ----------
+const PROF_COLOR = { 鍊金術: "#3f9a5b", 裁縫: "#8a5cc7", 製皮: "#a8662f", 鍛造: "#6f7d8c", 工程學: "#c78a1d", 附魔: "#4a78d0", 烹飪: "#c2483f", 急救: "#c95a8a", 採礦: "#7a6a55", 草藥學: "#5d8f2e", 剝皮: "#8c5a3c", 釣魚: "#2f8fa6" };
+const profChip = (n) => `<span class="pchip" style="--pc:${PROF_COLOR[n] || "#6b5a3e"}">${esc(n)}</span>`;
 const RECIPE_RE = /^(配方|圖樣|設計圖|公式|食譜|手冊)\s*[:：]\s*/;
 const giftLink = (name) => RECIPE_RE.test(String(name || "")) ? ` <span class="link sm" data-giftq="${esc(name)}">🎁 給誰</span>` : "";
 let RCAT = null, PROFD = null, gSkill = {}, gPick = null;
@@ -535,7 +538,7 @@ async function renderGift() {
   const at = `<p class="help">專業資料：${fmtFull(PROFD.at / 1000)} 向暴雪查的（每 3 小時更新；角色登出遊戲後暴雪才會更新）。</p>`;
   if (!q.trim()) { box.innerHTML = await bankRecipesHtml() + at; return; }
   if (!hits.length) { box.innerHTML = '<p class="help">找不到這個配方，換個關鍵字試試。</p>' + at; return; }
-  if (!pick) { box.innerHTML = `<div class="row" style="flex-wrap:wrap">${hits.map((h) => `<button class="sm" data-gpick="${h.rid}">${esc(h.name)}・${esc(h.prof)}</button>`).join("")}</div>` + at; return; }
+  if (!pick) { box.innerHTML = `<div class="row" style="flex-wrap:wrap">${hits.map((h) => `<button class="sm" data-gpick="${h.rid}">${profChip(h.prof)}${esc(h.name)}</button>`).join("")}</div>` + at; return; }
   box.innerHTML = giftDetail(pick, hits.length > 1) + at;
 }
 function needSkill(iid) {
@@ -564,7 +567,7 @@ const whoName = (c) => `${esc(c.n)}${c.alt ? ` <span class="help">（${esc(c.pla
 function giftDetail(pick, canSwitch) {
   const { need, req, rows, groups } = giftGroups(pick);
   const who = (c) => `${whoName(c)} <span class="help">${c.lv} 級</span>`;
-  return `<p><b>${esc(pick.name)}</b> <span class="help">${esc(pick.prof)}・${esc(pick.cat)}・${need == null ? "查詢需要技能中…" : need ? `需要 ${need} 點` : "查不到需要的點數"}</span>${canSwitch ? ` <span class="link sm" data-gpick="-1">換一個</span>` : ""}</p>` +
+  return `<p>${profChip(pick.prof)}<b>${esc(pick.name)}</b> <span class="help">${esc(pick.cat)}・${need == null ? "查詢需要技能中…" : need ? `需要 ${need} 點` : "查不到需要的點數"}</span>${canSwitch ? ` <span class="link sm" data-gpick="-1">換一個</span>` : ""}</p>` +
     (rows.length ? groups.filter(([, g]) => g.length).map(([t, g]) => `<h3 style="margin:12px 0 4px">${t}</h3><table><tbody>${g.sort((a, b) => b.sk - a.sk).map((r) => `<tr><td>${who(r.c)}</td><td class="num">${r.sk}/${r.mx}${req && !r.known && r.sk < req ? ` <span class="help">差 ${req - r.sk}</span>` : ""}</td></tr>`).join("")}</tbody></table>`).join("")
       : `<p class="help">公會裡還沒有人學${esc(pick.prof)}。</p>`);
 }
@@ -594,7 +597,7 @@ async function bankRecipesHtml() {
     if (lvl.length) lines.push(`🔒 ${lvl.sort((a, b) => b.sk - a.sk).slice(0, 3).map((r) => `${whoName(r.c)} <span class="help">${r.c.lv} 級</span>`).join("、")}${lvl.length > 3 ? ` 等 ${lvl.length} 人` : ""}`);
     const sugg = need == null ? '<span class="help">查詢中…</span>'
       : lines.length ? lines.join("<br>") : `<span class="help">${known.length ? "會的人都已經學了" : "目前沒有適合的人"}</span>`;
-    return `<tr><td><span class="link" data-giftq="${esc(x.name)}">${esc(pick.name)}</span> ×${x.net}<br><span class="help">${esc(pick.prof)}${need ? ` ${need} 點` : ""}・${esc(x.by === "?" ? "（名字讀不到）" : x.by)} ${fmt(x.last)} 存入</span></td><td>${sugg}</td></tr>`;
+    return `<tr><td>${profChip(pick.prof)}<span class="link" data-giftq="${esc(x.name)}">${esc(pick.name)}</span> ×${x.net}<br><span class="help">${need ? `需要 ${need} 點・` : ""}${esc(x.by === "?" ? "（名字讀不到）" : x.by)} ${fmt(x.last)} 存入</span></td><td>${sugg}</td></tr>`;
   }).join("");
   return `<h3>📦 倉庫裡的配方 <span class="help">共 ${list.length} 種</span></h3>
     <table><thead><tr><th>配方</th><th>建議給誰</th></tr></thead><tbody>${rows}</tbody></table>
