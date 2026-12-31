@@ -7,6 +7,7 @@
 <title>幹部專區｜天崩開局穿越整頓聯盟</title>
 <style>
 :root{--bg:#14110d;--panel:#1f1a14;--panel2:#2a231a;--line:#3d3324;--text:#efe6d4;--muted:#a8997e;--gold:#e8b84a;--red:#d9534f;--green:#4caf50;--radius:10px}
+.link{color:var(--gold);cursor:pointer;text-decoration:underline;text-underline-offset:2px;white-space:nowrap}
 *{box-sizing:border-box}
 body{margin:0;background:radial-gradient(ellipse at top,#2a1f13 0,var(--bg) 60%);color:var(--text);font:15px/1.5 "PingFang TC","Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif;min-height:100vh}
 header{max-width:1000px;margin:auto;padding:20px 16px 4px;display:flex;flex-wrap:wrap;gap:8px;align-items:flex-end;justify-content:space-between}
@@ -106,6 +107,7 @@ footer{max-width:1000px;margin:auto;padding:20px 16px;color:var(--muted);font-si
     <div class="tabs" id="tabs">
       <button data-t="log" class="on">倉庫紀錄</button>
       <button data-t="report">報表</button>
+      <button data-t="gift">配方送誰</button>
       <button data-t="paste">貼上代碼</button>
       <button data-t="daily">公會日報</button>
       <button data-t="users" class="adminOnly">帳號管理</button>
@@ -153,6 +155,14 @@ footer{max-width:1000px;margin:auto;padding:20px 16px;color:var(--muted);font-si
       </div>
     </div>
 
+    <div id="tGift" class="hide">
+      <div class="panel">
+        <h2>🎁 配方送給誰</h2>
+        <p class="help">倉庫收到配方時，看公會裡誰最適合學。可以直接貼物品名（例如「配方：有限無敵藥水」），打一部分也行。倉庫紀錄和報表裡的配方旁邊也有「🎁 給誰」可以點。</p>
+        <div class="row"><input id="gQ" placeholder="輸入配方名稱" style="flex:1"><button class="sm" id="gRefresh" title="重新向暴雪查一次專業資料">重新整理專業資料</button></div>
+        <div id="gBody"></div>
+      </div>
+    </div>
     <div id="tDaily" class="hide">
       <div class="panel">
         <h2>📜 公會日報（LINE 私訊）</h2>
@@ -275,7 +285,7 @@ $("#mGo").onclick = async () => {
 };
 
 // ---------- 分頁 ----------
-const TABS = { log: "#tLog", report: "#tReport", paste: "#tPaste", daily: "#tDaily", users: "#tUsers", audit: "#tAudit", me: "#tMe" };
+const TABS = { log: "#tLog", report: "#tReport", gift: "#tGift", paste: "#tPaste", daily: "#tDaily", users: "#tUsers", audit: "#tAudit", me: "#tMe" };
 $("#tabs").onclick = (e) => {
   const t = e.target.closest("button[data-t]"); if (!t) return;
   document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("on", b === t));
@@ -285,6 +295,7 @@ $("#tabs").onclick = (e) => {
   if (t.dataset.t === "users") loadUsers();
   if (t.dataset.t === "daily") { loadDaily(); loadBotStatus(); }
   if (t.dataset.t === "audit") loadAudit();
+  if (t.dataset.t === "gift") renderGift();
 };
 
 // ---------- 倉庫紀錄 ----------
@@ -328,7 +339,7 @@ function renderLog() {
   const N = LOG ? LOG.names : {};
   $("#logBody").innerHTML = list.slice(0, 500).map((e) => {
     const cls = e.k === "M" ? (/^deposit/.test(e.t) ? "t-dep" : "t-wd") : e.t === "deposit" ? "t-dep" : e.t === "withdraw" ? "t-wd" : "t-mv";
-    const what = e.k === "M" ? money(e.a) : `${esc(e.in || ("物品 " + (e.i || "?")))} ×${esc(e.c || 1)}${e.t === "move" ? `（第${esc(e.t1)}頁→第${esc(e.t2)}頁）` : ""}`;
+    const what = e.k === "M" ? money(e.a) : `${esc(e.in || ("物品 " + (e.i || "?")))} ×${esc(e.c || 1)}${e.t === "move" ? `（第${esc(e.t1)}頁→第${esc(e.t2)}頁）` : ""}${giftLink(e.in)}`;
     const where = e.k === "M" ? "金幣" : `第${esc(e.k)}頁${N[e.k] ? "「" + esc(N[e.k]) + "」" : ""}`;
     const src = (e.src || []).length >= 2 ? `<span class="tag ok2" title="${esc(e.src.join("、"))}">已比對 ${e.src.length}</span>` : `<span class="tag" title="${esc((e.src || []).join("、"))}">單一來源</span>`;
     return `<tr><td>${fmt(e.ts)}</td><td>${esc(e.n)}</td><td class="${cls}">${esc(TYPE[e.t] || e.t)}</td><td>${what}</td><td class="wide">${where}</td><td class="wide">${src}</td></tr>`;
@@ -441,7 +452,7 @@ function renderReport() {
     </tbody></table></div>
     <h2 style="margin-top:14px">依物品</h2>
     <div style="overflow-x:auto"><table><thead><tr><th>物品</th><th class="num">存入</th><th class="num">取出</th><th class="num">淨增減</th></tr></thead><tbody>
-    ${its.map((x) => { const d = x.inQ - x.outQ; return `<tr><td>${esc(x.n)}</td><td class="num">${x.inQ || "-"}</td><td class="num">${x.outQ || "-"}</td><td class="num ${d > 0 ? "t-dep" : d < 0 ? "t-wd" : ""}">${d > 0 ? "+" : ""}${d}</td></tr>`; }).join("") || '<tr><td colspan="4" class="help">這段期間沒有物品進出。</td></tr>'}
+    ${its.map((x) => { const d = x.inQ - x.outQ; return `<tr><td>${esc(x.n)}${giftLink(x.n)}</td><td class="num">${x.inQ || "-"}</td><td class="num">${x.outQ || "-"}</td><td class="num ${d > 0 ? "t-dep" : d < 0 ? "t-wd" : ""}">${d > 0 ? "+" : ""}${d}</td></tr>`; }).join("") || '<tr><td colspan="4" class="help">這段期間沒有物品進出。</td></tr>'}
     </tbody></table></div>`;
 }
 document.querySelectorAll("[data-rq]").forEach((b) => b.onclick = () => quick(b.dataset.rq));
@@ -499,6 +510,58 @@ $("#rmApply").onclick = async () => {
   const r = await api("richmenu");
   $("#rmRes").innerHTML = r.ok ? '<span class="ok">已套用！重新打開小幫手的聊天室就會看到</span>' : `<span class="err">${esc(r.error)}</span>`;
 };
+
+// ---------- 配方送誰 ----------
+const RECIPE_RE = /^(配方|圖樣|設計圖|公式|食譜|手冊)\s*[:：]\s*/;
+const giftLink = (name) => RECIPE_RE.test(String(name || "")) ? ` <span class="link sm" data-giftq="${esc(name)}">🎁 給誰</span>` : "";
+let RCAT = null, PROFD = null, gSkill = {}, gPick = null;
+async function giftLoad(force) {
+  if (!RCAT) RCAT = await fetch("https://raw.githubusercontent.com/s941258/guild-dashboard/ah-data/recipecat.json", { cache: "no-cache" }).then((r) => r.ok ? r.json() : null).catch(() => null);
+  if (!PROFD || force) { const r = await api("profData", force ? { force: 1 } : {}); PROFD = r.ok ? r : { err: r.error }; }
+}
+function giftFind(q) {
+  q = String(q || "").trim().replace(RECIPE_RE, "").toLowerCase(); if (!q || !RCAT) return [];
+  const out = [];
+  for (const [iid, list] of Object.entries(RCAT.items || {})) for (const [prof, cat, rid, rname] of list)
+    if (String(rname).toLowerCase().includes(q)) out.push({ iid, prof, cat, rid, name: rname, exact: String(rname).toLowerCase() === q });
+  return out.sort((a, b) => (b.exact - a.exact) || a.name.length - b.name.length).slice(0, 10);
+}
+async function renderGift() {
+  const box = $("#gBody");
+  if (!RCAT || !PROFD) { box.innerHTML = '<p class="help">讀取配方目錄和成員專業資料中…（第一次要向暴雪查每隻角色，約 10～20 秒）</p>'; await giftLoad(); }
+  if (PROFD.err) { box.innerHTML = `<p class="err">${esc(PROFD.err)}</p>`; return; }
+  const q = $("#gQ").value, hits = giftFind(q);
+  const pick = gPick === -1 ? null : (gPick && hits.find((h) => h.rid === gPick)) || (hits.length === 1 || (hits[0] && hits[0].exact) ? hits[0] : null);
+  const at = `<p class="help">專業資料：${fmtFull(PROFD.at / 1000)} 向暴雪查的（每 3 小時更新；角色登出遊戲後暴雪才會更新）。</p>`;
+  if (!q.trim()) { box.innerHTML = at; return; }
+  if (!hits.length) { box.innerHTML = '<p class="help">找不到這個配方，換個關鍵字試試。</p>' + at; return; }
+  if (!pick) { box.innerHTML = `<div class="row" style="flex-wrap:wrap">${hits.map((h) => `<button class="sm" data-gpick="${h.rid}">${esc(h.name)}・${esc(h.prof)}</button>`).join("")}</div>` + at; return; }
+  if (gSkill[pick.iid] === undefined) {
+    gSkill[pick.iid] = null;
+    fetch("/api/item?v=3&id=" + pick.iid).then((r) => r.ok ? r.json() : null).catch(() => null).then((w) => { gSkill[pick.iid] = (w && w.craft && w.craft.skill) || 0; renderGift(); });
+  }
+  const need = gSkill[pick.iid], req = need || 0;
+  const rows = [];
+  for (const c of PROFD.chars) for (const [pn, sk, mx] of c.p) if (pn === pick.prof) rows.push({ c, sk, mx, known: ((c.k || {})[pn] || []).includes(pick.rid) });
+  const groups = [
+    ["✅ 現在就能學", rows.filter((r) => !r.known && req && r.sk >= req)],
+    ["⏳ 快可以學（差 25 點內）", rows.filter((r) => !r.known && req && r.sk < req && req - r.sk <= 25)],
+    ["🌱 還要再衝一陣子", rows.filter((r) => !r.known && (!req || req - r.sk > 25))],
+    ["👌 已經會了", rows.filter((r) => r.known)],
+  ];
+  const who = (c) => `${esc(c.n)}${c.alt ? ` <span class="help">（${esc(c.player)} 的小號）</span>` : ""} <span class="help">${c.lv} 級</span>`;
+  box.innerHTML = `<p><b>${esc(pick.name)}</b> <span class="help">${esc(pick.prof)}・${esc(pick.cat)}・${need == null ? "查詢需要技能中…" : need ? `需要 ${need} 點` : "查不到需要的點數"}</span>${hits.length > 1 ? ` <span class="link sm" data-gpick="-1">換一個</span>` : ""}</p>` +
+    (rows.length ? groups.filter(([, g]) => g.length).map(([t, g]) => `<h3 style="margin:12px 0 4px">${t}</h3><table><tbody>${g.sort((a, b) => b.sk - a.sk).map((r) => `<tr><td>${who(r.c)}</td><td class="num">${r.sk}/${r.mx}${req && !r.known && r.sk < req ? ` <span class="help">差 ${req - r.sk}</span>` : ""}</td></tr>`).join("")}</tbody></table>`).join("")
+      : `<p class="help">公會裡還沒有人學${esc(pick.prof)}。</p>`) + at;
+}
+$("#gQ").oninput = () => { gPick = null; renderGift(); };
+$("#gRefresh").onclick = async () => { $("#gBody").innerHTML = '<p class="help">重新向暴雪查詢中…</p>'; await giftLoad(true); renderGift(); };
+document.addEventListener("click", (e) => {
+  const p = e.target.closest("[data-gpick]"); if (p) { gPick = +p.dataset.gpick; renderGift(); return; }
+  const g = e.target.closest("[data-giftq]"); if (!g) return;
+  $("#gQ").value = g.dataset.giftq; gPick = null;
+  document.querySelector('#tabs button[data-t="gift"]').click();
+});
 
 boot();
 </script>

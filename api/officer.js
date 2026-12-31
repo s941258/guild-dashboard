@@ -204,6 +204,11 @@ module.exports = async (req, res) => {
       return send(200, { ok: true, sent: r.sent.length, failed: r.failed, text: r.text, aiErr: r.aiErr });
     }
 
+    if (act === "profData") {
+      try { return send(200, { ok: true, ...(await require("../lib/profdata").get(!!body.force)) }); }
+      catch (e) { return send(500, { ok: false, error: "讀不到專業資料：" + e.message }); }
+    }
+
     if (act === "botStatus") {
       let err = null;
       try { err = JSON.parse((await store.cmd("GET", "ai:lasterr")) || "null"); } catch (e) {}
