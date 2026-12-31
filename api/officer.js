@@ -204,6 +204,12 @@ module.exports = async (req, res) => {
       return send(200, { ok: true, sent: r.sent.length, failed: r.failed, text: r.text, aiErr: r.aiErr });
     }
 
+    if (act === "botStatus") {
+      let err = null;
+      try { err = JSON.parse((await store.cmd("GET", "ai:lasterr")) || "null"); } catch (e) {}
+      return send(200, { ok: true, gemini: !!process.env.GEMINI_API_KEY, lastErr: err });
+    }
+
     if (act === "richmenu") {
       if (!isAdmin) return send(403, { ok: false, error: "只有會長能設定 LINE 選單。" });
       try {
