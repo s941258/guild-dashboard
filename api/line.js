@@ -58,9 +58,12 @@ async function displayName(src) {
 
 // ---------- 指令 ----------
 const HELP = [
-  "🛠 天崩小幫手指令",
+  "🛠 天崩小幫手",
   "",
-  "【問答】",
+  "私訊直接問就好，不用打指令，例如：",
+  "「符文布多少錢」「夜曲幾級」「伺服器有開嗎」「術士 40 級去哪練」",
+  "",
+  "【指令（習慣用的也可以）】",
   "!問 問題　　問魔獸相關問題（AI 回答），也可以直接 @我",
   "",
   "【公會】",
@@ -122,7 +125,21 @@ async function handle(ev) {
     const q = (raw.slice(0, mention.index) + raw.slice(mention.index + mention.length)).trim();
     return reply(ev.replyToken, await ai.ask(uid, q, guild.contextJSON()));
   }
-  if (!raw.startsWith("!")) return; // 只處理 ! 開頭的指令，不打擾一般聊天
+  if (!raw.startsWith("!")) {
+    // 群組／社群裡只處理「!」指令和 @；私訊不用打「!」，小幫手自己判斷題型
+    if (src.type !== "user") return;
+    const it = require("../lib/intent.js").route(raw);
+    if (!it) return reply(ev.replyToken, await ai.ask(uid, raw, guild.contextJSON()));
+    if (it.kind === "small") return reply(ev.replyToken, ["不客氣~", "👍", "收到~", "有問題再叫我"][Math.floor(Math.random() * 4)]);
+    if (it.kind === "hello") return reply(ev.replyToken, "嗨~ 直接問就好，例如「符文布多少錢」「夜曲幾級」「伺服器有開嗎」「術士 40 級去哪練」。");
+    if (it.kind === "help") return reply(ev.replyToken, HELP);
+    if (it.kind === "price") return reply(ev.replyToken, await wow.price(it.arg));
+    if (it.kind === "server") return reply(ev.replyToken, await wow.server());
+    if (it.kind === "news") return reply(ev.replyToken, await wow.news());
+    if (it.kind === "legacy") return reply(ev.replyToken, await wow.legacy(it.arg));
+    if (it.kind === "lookup") return reply(ev.replyToken, await wow.lookup(it.arg));
+    return;
+  }
   const [cmdWord, ...rest] = raw.slice(1).trim().split(/\s+/);
   const arg = rest.join(" ").trim();
 
