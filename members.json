@@ -208,5 +208,17 @@
       "className": "法師"
     },
     "player": "喧嘩上等"
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/木木-牧",
+    "note": "",
+    "player": "木木",
+    "main": true
+  },
+  {
+    "url": "https://metaforge.app/wow-forever/zh-tw/characters/tw/艾克索-羅斯",
+    "note": "",
+    "player": "艾克索",
+    "main": true
   }
 ]
